@@ -19,6 +19,16 @@ Dataset harus mencakup sinyal diterima dan ditolak beserta alasan, bukan hanya t
 
 EA tidak pernah mengubah parameternya sendiri saat live. Kandidat .set bukan persetujuan untuk deploy live.
 
+## Hash parameter kanonik (B0)
+
+Hash memakai SHA-256 atas payload UTF-8 kanonik; urutan dan presisi ditetapkan di docs/param-hash.md. Python dan skrip MT5 berbagi lima golden fixture.
+
+```bash
+python tools/param_hash.py tests/fixtures/param_hash/case_01.set
+python -m pytest -q
+python scripts/lint_includes.py
+```
+
 ## Perintah
 
 ```bash
