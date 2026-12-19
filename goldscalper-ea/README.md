@@ -58,4 +58,15 @@ scripts/                   Integrasi repo dengan folder data MT5
 - `docs/amendments/`: proposal A01-A06; belum normatif sampai diincorporate ke ADR-002.
 - `docs/audit/independent-audit-handoff.md`: ruang lingkup audit independen.
 - `docs/governance/`: tata kelola dan kebersihan repository.
+- `docs/governance/project-roles-and-workflow.md`: pembagian tanggung jawab Project Owner, ChatGPT, tim audit independen, serta alur persetujuan dan validasi.
 - `docs/audit/remediation-register-2026-12-20.md`: status tindak lanjut per 45 temuan audit independen.
+
+## Peran, Audit, dan Validasi
+
+- **Project Owner** memegang keputusan akhir, menyetujui ADR/coding plan, dan melakukan compile serta validasi langsung melalui MetaEditor MT5.
+- **ChatGPT** mengoordinasikan ADR, spesifikasi, coding plan, dan analisis temuan audit; tidak mengubah keputusan terkunci tanpa persetujuan.
+- **Independent Audit Team** memeriksa kesesuaian terhadap baseline dan ADR, menjalankan pengujian yang tersedia, serta melaporkan temuan dengan bukti. Auditor tidak mengubah arah proyek atau aturan strategi.
+- Modul `SKELETON` dinilai berdasarkan ruang lingkup B0 yang disepakati; status tersebut tidak otomatis menjadi kegagalan audit.
+- Hasil compile MT5 hanya dinyatakan terverifikasi jika tersedia bukti dari MetaEditor. Pemeriksaan statis atau tes Python bukan pengganti compile/runtime MT5.
+
+Lihat [Project Roles and Workflow](docs/governance/project-roles-and-workflow.md) untuk ketentuan lengkap.
