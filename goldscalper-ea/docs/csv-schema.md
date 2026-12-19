@@ -20,6 +20,7 @@ Relasi: `run_id -> zone_id -> signal_id -> basket_id -> ticket`. ID peristiwa pa
 | File/grup | Penulis | Rekaman minimum untuk evaluasi |
 |---|---|---|
 | `config_snapshot` (G0) | EA saat OnInit | seluruh input optimasi mentah, versi EA/indikator, simbol/timeframe, history source dan model yang dideklarasikan, broker/server, mata uang dan mode akun, spesifikasi simbol, serta param_hash/logic_hash/constants_hash |
+| `run_manifest` (G0) | EA saat OnDeinit | waktu mulai/selesai yang diamati EA, sumber data/model yang dideklarasikan, catatan kualitas history, jumlah gap yang diketahui, dan log_errors |
 | `zones` (G1) | ZoneEngine | zone_id, pivot asal, tipe, batas, ATR, amplitudo, touch count, umur, status/transisi, waktu break/invalid/lock |
 | `signals` (G2) | SignalBuilder | semua kandidat termasuk reject; zone/mode/arah, skor total dan komponen, pola, struktur M5, konteks harga/ATR/spread/sesi/news, keputusan, reject_reason |
 | `baskets`, `orders` (G3) | BasketManager, ExitManager, OrderExecutor | OP1/2/3, harga rencana/fill/close, lot, SL/TP, fill/cancel reason, komisi, swap, slippage, MAE/MFE, R, profit/loss, durasi |
