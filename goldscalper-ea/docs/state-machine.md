@@ -1,34 +1,42 @@
-# State Machine
+# State Machine — Ringkasan ADR-002
 
-## Zona (diputuskan hanya saat close H1)
-| Dari | Kejadian | Ke |
+Dokumen normatif lengkap adalah ADR-002. Jika ringkasan ini berbeda, ADR-002 yang berlaku.
+
+## Urutan waktu
+
+T0 setiap tick: snapshot tick dan guard bitmask.
+T1 hari baru: tulis equity_log kemarin, reset penghitung dan tetapkan ekuitas awal hari.
+T2 close H1: PivotReader -> ZoneEngine -> ModeSwitch -> batalkan pending zona INVALID -> catat zones.
+T3 close M30: hitung/cache ScoreM30 per zone_id dan bar.
+T4 close M5: StructureM5 -> aturan pembatalan pending -> PatternM5 -> SignalBuilder.
+T5 tick setelah T4: sinyal yang masih berlaku dan basket IDLE dievaluasi RiskGate; jika approved, buat basket dan buka OP1.
+T6 setiap tick: batalkan pending lebih dulu, jalankan exit/proteksi, lalu proses fill pending melalui RiskGate.
+
+Hanya bar yang sudah close (index 1) dipakai untuk pivot, skor, dan pola. H1 diproses sebelum M30/M5.
+
+## Zona dan mode
+
+| Status zona | Mode | Keterangan |
 |---|---|---|
-| (baru) | Pivot lolos filter amplitudo, masuk 4 zona terdekat | UTUH |
-| UTUH | Harga masuk zona, tertahan | UTUH (sentuhan +1, maks 2) |
-| UTUH | Close H1 di luar zona + buffer tembus | TERTEMBUS |
-| UTUH / TERTEMBUS | Close H1 kembali ke dalam atau sisi lawan | INVALID (lock 12 bar H1) |
-| INVALID | Lock berakhir | dihapus |
+| UTUH | BOUNCE | pola balik arah; status/mode dievaluasi hanya saat close H1 |
+| TERTEMBUS | TREND | pola searah tembusan |
+| INVALID | NONE | pending zona dibatalkan; zona mengikuti lock dan penghapusan ADR-002 |
 
-Satu arah saja. Tidak ada INVALID -> UTUH atau TERTEMBUS -> UTUH.
+Transisi zona hanya maju: UTUH -> TERTEMBUS -> INVALID, atau UTUH -> INVALID. Mode basket dikunci selama basket hidup.
 
-## Switch mode (satu-satunya tempat mode ditentukan)
-| Status | Mode | Skor | Pola M5 | SL | Pembatalan pending |
-|---|---|---|---|---|---|
-| UTUH | BOUNCE | ScoreBounce (melemah) | pin bar / engulfing balik arah | luar zona + buffer | close M5 di luar zona |
-| TERTEMBUS | TREND | ScoreTrend (searah) | engulfing / break minor structure | sisi jauh zona + buffer | close M5 kembali ke sisi jauh |
-| INVALID | tidak ada | - | - | - | semua pending zona dibatalkan |
+## Sinyal
 
-Mode dikunci seumur hidup basket. Mode berubah hanya saat close H1.
+SignalBuilder menghasilkan satu objek Signal dengan keputusan dan alasan. Ia tidak mengirim order dan tidak menilai guard. Kandidat yang ditolak tetap dicatat; taksonomi alasan mengikuti ADR-002 §3.3.
 
-## Basket
-IDLE -> OP1_AKTIF -> OP2_AKTIF -> OP3_AKTIF -> BE_AKTIF -> CLOSED -> (jeda 6 bar M5) -> IDLE
-- OP2/OP3 virtual pending dari pivot M5 searah OP1 di antara OP1 dan SL, di dalam zona.
-- BE dari struktur M5 yang terbentuk sebelum zona H1 lawan; jika tidak ada, saat TP3 tercapai.
-- Overlay (tidak mengganti state utama): NEWS_TIGHTEN, DAILY_FLATTEN.
+## Basket dan order
 
-## Guard global (prioritas, tertinggi menang)
-1 DAILY_LOCK | 2 FRIDAY_CLOSE | 3 NEWS_BLOCK | 4 SESSION_OFF | 5 SPREAD_WIDE | 6 MARGIN_LOW
+Maksimal satu basket aktif per simbol; tidak ada basket arah lawan. Basket dapat berisi OP1/OP2/OP3 dengan satu SL bersama. OP2/OP3 virtual pending mengikuti syarat struktur, jarak, zona, dan pembatalan pada ADR-002 §5.4.
 
-## Urutan evaluasi
-Hari baru -> H1 close -> M30 close -> M5 close -> setiap tick. H1 selalu lebih dulu supaya
-sinyal M5 melihat status zona dan mode yang sudah final.
+- Open/fill: wajib melewati RiskGate dan validasi GateDecision/request_hash.
+- Close/modify protektif: langsung melalui OrderExecutor tanpa RiskGate.
+- Pembatalan pending selalu mendahului fill pada tick yang sama.
+- SL hanya bergerak ke arah proteksi.
+
+## Guard
+
+Prioritas: DAILY_LOCK, FRIDAY_CLOSE, NEWS_BLOCK, SESSION_OFF, SPREAD_WIDE, MARGIN_LOW. Efek guard terhadap entry/pending/fill mengikuti ADR-002 §5.5. Guard tidak pernah menolak close atau modify protektif.
