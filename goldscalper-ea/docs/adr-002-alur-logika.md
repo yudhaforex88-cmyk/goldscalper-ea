@@ -310,7 +310,7 @@ Item terbuka lama di `docs/open-items.md` (re-entry, jam sesi, bobot skor, atura
 
 | Tanggal | Bagian | Perubahan | Alasan |
 |---|---|---|---|
-| 2026-12-19 | semua | Versi awal | Hasil audit keterhubungan repo 0.1.0-skeleton |
+| 2026-12-19 | semua | Versi awal | Hasil audit keterhubungan repo 0.1.0-skeleton |\n| 2026-12-19 | §13 | Menambahkan register amandemen dan tautan spesifikasi turunan; tidak mengubah aturan strategi | Menjaga traceability dan satu sumber normatif sambil menunggu audit/persetujuan pemilik strategi |
 
 ## 13. Register amandemen dan status proposal
 
