@@ -311,3 +311,20 @@ Item terbuka lama di `docs/open-items.md` (re-entry, jam sesi, bobot skor, atura
 | Tanggal | Bagian | Perubahan | Alasan |
 |---|---|---|---|
 | 2026-12-19 | semua | Versi awal | Hasil audit keterhubungan repo 0.1.0-skeleton |
+
+## 13. Register amandemen dan status proposal
+
+ADR-002 tetap menjadi satu-satunya sumber normatif arsitektur. Dokumen di `docs/amendments/` adalah rekaman proposal yang dapat ditelusuri; isi proposal belum mengubah aturan strategi sampai disetujui pemilik strategi dan dimasukkan ke bagian normatif ADR-002.
+
+| Dokumen | Temuan | Ruang lingkup | Status |
+|---|---|---|---|
+| ADR-002-A01 | L-01, L-02, L-10, L-11, L-12 | kepemilikan keputusan, sinyal vs entry attempt, T5, pemetaan alasan, tipe bersama | Proposed |
+| ADR-002-A02 | L-03, L-04, L-06 | jendela konfirmasi, touch counter, geometri/state zona | Proposed |
+| ADR-002-A03 | L-08, L-09, L-13 | exit vs modify, state per OP, fill/cancel/skip | Proposed |
+| ADR-002-A04 | L-05, L-07 | kepemilikan DD, pemisahan Friday entry block dan flatten | Proposed |
+
+Keputusan G-01 sampai G-12 dicatat pada `docs/decisions/strategy-decision-register.md`. Daftar itu non-normatif; semua item tetap OPEN sampai ada keputusan eksplisit. `docs/open-items.md` adalah indeks ringkas menuju register tersebut.
+
+Spesifikasi evaluasi CSV berada di `docs/evaluation/`; kontrak coding B0 dan roadmap berada di `docs/coding/`. Dokumen turunan tersebut tidak boleh mengalahkan ADR-002. Jika ditemukan konflik, hentikan implementasi terkait dan amandemen ADR-002 terlebih dahulu.
+
+Amandemen hanya boleh berstatus INCORPORATED setelah teks normatifnya hadir di bagian terkait ADR-002 dan riwayat di bawah mencatat tanggal, bagian, perubahan, dan alasan. Status Proposed pada ADR-002 tetap berlaku sampai seluruh persetujuan dan audit yang diperlukan selesai.
