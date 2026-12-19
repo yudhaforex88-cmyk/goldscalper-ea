@@ -1,3 +1,5 @@
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. Amandemen A01–A06 saat ini DRAFT/PROPOSED dan belum berlaku sampai disetujui serta diincorporate ke ADR-002. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
+
 # Kontrak CSV — mengikuti ADR-002 §7
 
 CSV adalah telemetry/dataset evaluasi, bukan bagian dari mesin keputusan. EA dan indikator MT5 hanya merekam fakta, parameter, keputusan, alasan, dan outcome. Pipeline Python terpisah memvalidasi, menggabungkan, memberi label split, mengevaluasi, dan menghasilkan kandidat `.set`.
