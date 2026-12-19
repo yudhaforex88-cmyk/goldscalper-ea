@@ -149,3 +149,33 @@
 ## Execution boundary
 
 This plan creates and reconciles documentation only. It does not implement MQL5 strategy behavior. Once the documentation set is consistent and the independent audit is complete, prepare a separate code implementation plan for the approved B0 changes. User approval is required before code implementation.
+
+
+---
+
+## Execution record — 2026-12-19
+
+**Documentation drafting:** Completed for the amendment, decision, evaluation, coding and audit-handoff artifacts listed below.
+
+**Created:**
+- `docs/amendments/ADR-002-A01-decision-ownership.md`
+- `docs/amendments/ADR-002-A02-zone-state-machine.md`
+- `docs/amendments/ADR-002-A03-basket-execution.md`
+- `docs/amendments/ADR-002-A04-risk-guard.md`
+- `docs/decisions/strategy-decision-register.md`
+- `docs/evaluation/csv-evaluation-protocol.md`
+- `docs/evaluation/dataset-manifest-spec.md`
+- `docs/evaluation/trial-ledger-spec.md`
+- `docs/coding/ADR-CODING-B0.md`
+- `docs/coding/implementation-roadmap.md`
+- `docs/audit/independent-audit-handoff.md`
+
+**Updated:**
+- `docs/adr-002-alur-logika.md`: added amendment/subordinate-specification register and history entry; no strategy formula, threshold or behavior was changed.
+- `docs/open-items.md`: aligned as an index to the G-01..G-12 decision register.
+  
+**Verification performed:** Created/updated files were fetched back from the target branch; all 12 G decisions were present; the CSV protocol now maps O-01..O-14 individually; the audit handoff defines six separate audit types (A–F); ADR-002 history formatting was re-fetched and corrected.
+
+**Not performed / not claimed:** No MetaEditor compilation, MT5 runtime parity, CI execution, MQL5 implementation, or B0 gate certification was performed in this documentation phase. Those remain separate evidence requirements. No PR merge is authorized.
+
+**Audit readiness:** The documentation set is prepared for independent review using `docs/audit/independent-audit-handoff.md`. Readiness means the documents can be audited; it does not mean the proposals are approved, the architecture is conflict-free, or B0 is complete.
