@@ -46,3 +46,11 @@ The pipeline must be able to report:
 - any trial started before split freeze or referencing a consumed holdout.
 
 A missing ledger entry makes the associated experiment ineligible for final comparative claims.
+
+## 6. Duplicate run and post-hoc analysis controls
+
+- Each trial/run record includes a deterministic `run_key` computed from full parameter values, compatibility identity and exact data interval.
+- Ingest rejects duplicate `run_key` by default. A technical retry links to the original registered trial; a distinct research hypothesis or configuration is separately registered and justified.
+- Freeze an analysis plan before reviewing metrics. It lists primary metrics, candidate-selection rules, planned regime/time slices, neighbor tests, stress tests and any inferential method.
+- Every post-hoc slice, newly introduced hypothesis, changed stress assumption or changed neighbor definition is recorded as an additional research attempt before it is used to support a conclusion.
+- The analysis plan, dataset manifest and split manifest are versioned and hashed together. A change creates a new analysis-plan identity.
