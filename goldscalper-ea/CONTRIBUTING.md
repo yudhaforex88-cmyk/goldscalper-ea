@@ -7,13 +7,13 @@
 
 ## Cabang
 - main: cabang stabil/protected; hanya melalui pull request yang memenuhi acceptance gates.
-- build/<batch>-<scope>: implementasi satu batch (contoh build/b0-foundation).
-- docs/<scope>: perubahan dokumentasi/ADR tanpa implementasi (contoh docs/adr-audit-remediation).
-- fix/<scope>: perbaikan non-strategi yang terisolasi.
+- `build/<batch>-<scope>`: implementasi satu batch (contoh build/b0-foundation).
+- `docs/<scope>`: perubahan dokumentasi/ADR tanpa implementasi (contoh docs/adr-audit-remediation).
+- `fix/<scope>`: perbaikan non-strategi yang terisolasi.
 - Satu branch dan satu issue per batch. Branch tidak langsung digabung ke main tanpa review dan bukti acceptance.
 
 ## Commit
-Format: <tipe>(<scope>): <ringkasan>
+Format: `<tipe>(<scope>): <ringkasan>`
 Tipe: feat, fix, refactor, docs, test, chore.
 Contoh:
 - docs(goldscalper): revise ADR amendment after audit
