@@ -1,99 +1,117 @@
 # CSV Evaluation Protocol and Anti-Overfitting Controls
 
 **Status:** Proposed subordinate protocol; ADR-002 remains normative.  
-**Findings covered:** O-01 through O-14.  
-**Purpose:** Evaluate EA behavior without leaking future information, undercounting experiments, or letting telemetry affect trading.
+**Findings covered:** O-01 through O-14 and CV-01 through CV-09.  
+**Evidence labels:** [V] existing ADR/repository rule; [I] derived risk/counterexample; [U] proposed control requiring approval where it affects strategy/evaluation policy.
 
 ## 1. Separation of responsibilities
 
-MT5 Strategy Tester generates the actual EA decisions and raw telemetry. Python validates provenance, joins records, constructs datasets, computes evaluation metrics, and manages experiment accounting. Python must not fabricate missing EA decisions or infer fills that were not recorded. CSV logging is passive and must never be read back by the EA as a decision input.
+MT5 Strategy Tester generates actual EA decisions and raw telemetry. Python validates provenance, joins records, constructs datasets, computes evaluation metrics and manages experiment accounting. Python must not fabricate missing EA decisions or infer fills that were not recorded. CSV logging is passive and must never be read back by the EA as a decision input.
 
 ## 2. Required record families
 
-- `signals`: every evaluated signal candidate, accepted or rejected, with source bar and market context.
-- `entry_attempts`: every attempt to convert an accepted signal into exposure, including risk-gate rejections, expiry, request rejection, and successful basket creation.
-- `zones`: zone identity, geometry, state transitions and touch history.
-- `baskets` and `orders`: per-basket and per-OP planned/actual lifecycle, fills, cancellations, close reasons, costs and outcomes.
-- `equity_log`: account equity, peak/DD and risk-lock events.
-- `config_snapshot` and `run_manifest`: immutable run provenance.
-- `counterfactual_outcomes`: optional passive outcomes for rejected/otherwise unexecuted signals, explicitly marked hypothetical and never mixed with realized trades.
-- `trial_ledger`: one record per attempted research candidate, including discarded candidates.
+- signals: every evaluated signal candidate, accepted or rejected, with source bar and market context.
+- entry_attempts: every consequential attempt to convert an accepted signal or pending OP into exposure, including gate rejection, expiry, defer/skip result and broker request outcome. It has basket_id/op_index/attempt_kind keys where available.
+- zones: zone identity, geometry, state transitions and touch history.
+- baskets and orders: per-basket and per-OP planned/actual lifecycle, fills, cancellations, close reasons, costs and outcomes.
+- equity_log: account equity, peak/DD and risk-lock events.
+- config_snapshot and run_manifest: immutable run provenance.
+- counterfactual_outcomes: outcome labels for eligible unexecuted signal candidates; these are hypothetical and never count as realized trades. This family is required before T2 threshold selection relies on offline evaluation of rejected/low-score signals.
+- trial_ledger: one record per registered research attempt/pass under the owner-approved MT5 optimizer policy.
 
-Each record must include stable IDs, schema version and run linkage. Keep decision-time facts separate from outcomes learned later.
+A decision-time fact must remain distinct from an outcome learned later. Do not overwrite a signal rejection with a later gate/entry outcome.
 
-## 3. Counterfactual outcome semantics
+## 3. Counterfactual outcomes — O-01 / CV-01
 
-Counterfactual outcomes are observational labels, not trades. Their specification must declare:
-- evaluation horizon and its start event;
-- price series and bid/ask convention;
-- hypothetical entry reference and whether spread/slippage/commission are included;
-- MFE/MAE calculation window and price-side convention;
-- hypothetical exit rule and hypothetical R denominator;
-- censoring when the horizon is truncated by dataset end, missing bars, market closure, or unresolved execution assumptions;
-- whether the signal would have been blocked by a contemporaneous basket/guard (recorded context, not reconstructed from future state).
+[V] ADR-002 §7.2(4) relies on recorded low-score/otherwise rejected candidates for offline threshold re-evaluation. Without outcomes for candidates below the run's threshold, T2 precision estimates are selected from only the signals that passed the original threshold.
 
-A counterfactual must never be labeled as a filled order or included in realized basket/OP trade counts. If required inputs are absent, outcome is NULL with a reason; do not impute.
+[U] Counterfactual outcomes are not optional for any T2 selection or score-threshold comparison that claims to use the full candidate population. If the outcome convention is absent, the T2 selection step is blocked.
 
-## 4. Dataset construction and leakage controls
+The convention must define all of the following under G-23:
+- horizon start event and number/time of bars;
+- source price series and bid/ask side;
+- hypothetical entry reference and whether spread/slippage/commission are applied;
+- MFE/MAE window and price-side convention;
+- hypothetical exit rule and R denominator;
+- censoring at split boundary, dataset end, missing bars, market closure or unresolved assumptions;
+- which signals are structurally executable candidates versus blocked by basket state, opposite basket, cooldown or daily limits;
+- computation owner (offline Python using exported bars, or a passive EA outcome monitor).
 
-- Freeze a versioned `split_manifest.json` before any parameter search or candidate selection.
-- The manifest records dataset identity, date boundaries, timezone, included symbols, history source, tester model, spread assumptions, and split policy.
-- Preserve chronological ordering. Any labels/outcomes using a forward horizon must not cross from one split into another. Apply purge/embargo at least as long as the maximum outcome horizon; the exact duration is derived from the approved horizon, not guessed.
-- The final holdout is the last three months as stated in ADR-002 §8.3. It remains sealed until one final candidate is selected under a predeclared protocol.
-- Do not use holdout results to adjust rules, features, thresholds, parameter ranges, or candidate selection. If the holdout is inspected and used to change the system, it is consumed and a new untouched holdout is required.
-- Do not use OOS/holdout trade-level loss analysis to change logic; ADR-002 currently limits logic changes to IS evidence.
-- Do not combine runs with incompatible logic/constants identities, instrument specifications, tester models, history sources, spread assumptions, or account/risk settings.
+**Do not pool all counterfactuals as if independently executable.** A signal rejected because BASKET_ACTIVE or OPPOSITE_BASKET may have a hypothetical price path but could not have been executed under the same live state. Store its eligibility classification and contemporaneous state. T2 precision aggregation must separate price-path potential outcomes from strategy-executable candidate outcomes. The exact weighting/exclusion rule remains OPEN under G-23.
 
-## 5. Metrics and unit of analysis
+Counterfactual records are never filled orders and never count toward OP/basket trade counts. Missing inputs produce NULL with a censor reason; no imputation.
 
-Report metrics at both OP and basket level where records permit. Keep denominators explicit:
-- realized basket count;
-- filled OP count;
-- signal count;
-- entry-attempt count;
-- rejected-signal count;
-- counterfactual count (separate);
-- research trial count (from trial_ledger, not distinct hashes).
+## 4. Dataset split and holdout protection — O-03/O-09/CV-02/CV-03
 
-Report profit factor, drawdown, R distribution, MAE/MFE, slippage/costs, exposure and sample counts with period and split labels. ADR-002's stated thresholds (max DD, PF, minimum sample) are carried as existing criteria; this protocol does not create additional statistical cutoffs.
+Use a two-phase pre-run freeze to avoid circular manifest dependencies:
 
-## 6. Research and selection discipline
+1. **history_inventory_manifest (pre-run):** record available symbol/source/date coverage, timezone, data quality and gaps that can be established without running the EA. Hash and freeze this inventory.
+2. **split_manifest (pre-run):** freeze absolute IS/OOS/final-holdout timestamps, timezone and boundary convention against the inventory hash before the first EA trial.
+3. **dataset_manifest (post-run):** record actual source run ids, actual observed intervals and per-run provenance. It references the frozen split; it does not decide or move the split boundaries.
 
-1. Register each candidate before running it.
-2. Record parent candidate, hypothesis, parameter diff, code/logic/constants identity, dataset/split manifest, run IDs, start/end, status and disposition.
-3. Count failed, interrupted, abandoned and discarded candidates as trials once they have been attempted.
-4. Do not count unique hashes as a proxy for trials: repeated candidates, changed hypotheses, or reruns may be distinct research attempts and must be represented individually.
-5. Keep a complete immutable history; corrections append superseding records rather than erasing previous trials.
-6. Report all tested candidates and selection criteria, not only the winner.
-7. Any threshold not explicitly in ADR-002 or owner-approved is OPEN; do not invent bootstrap confidence bounds, stability percentages, stress-cost multipliers, or multiple-testing cutoffs.
+The final holdout is expressed as absolute timestamps at freeze time. The “last three months” rule may be used to propose boundaries once, but must not shift when the dataset is extended.
 
-## 7. Reproducibility and audit evidence
+All development, tuning and B3–B6 acceptance runs exclude the sealed holdout interval. The final candidate receives one separate holdout run. A holdout inspected for any decision is CONSUMED; later changes require a new untouched holdout. Development datasets must be labeled NOT_FOR_FINAL_SELECTION if they include a holdout or are missing split provenance.
 
-A result is reproducible only when raw inputs, EA build/version, param/logic/constants hashes, fractal version, symbol specification, tester model, history provenance, spread/cost assumptions, account settings, split manifest, trial record and pipeline version are retained. Missing provenance means the run is not eligible for comparative selection.
+Labels are assigned by signal decision time. Purge any basket/outcome whose forward horizon or open lifecycle crosses a split boundary. Embargo must be derived from the approved outcome horizon, INVALID-zone lock and maximum basket lifecycle. State carry-over (equity peak, DD tier, daily lock, zone lock, confirmation window, cooldown) must be handled by an explicit reset/warm-up/exclusion policy. Exact policy/duration remains OPEN under G-23/G-26.
 
-## 8. O-series traceability
+## 5. Trial accounting — O-02/CV-07
 
-O-01..O-14 are addressed by controls in §§2–7: all-candidate telemetry, counterfactual labeling, immutable provenance, chronological split freeze, purge/embargo, one-time holdout, explicit trade/basket denominators, trial ledger accounting, compatibility checks, passive logging, and reproducible reporting. The independent auditor should map each numbered O finding to its exact control and identify any uncovered item before approval.
+- Every research candidate/pass is counted, including failed, interrupted, abandoned, discarded and unexported attempts where the optimizer exposes them.
+- Do not derive n_trials from distinct param_hash values or successful ingested runs.
+- A manual/registered sweep can create a trial record before each run.
+- For MT5 Optimization, a parent optimization_job record must contain the declared search space, optimizer settings, date, tester mode and data split. Each generated pass must have a pass record with the full parameter vector, pass identity, result/status and disposition. Count all generated passes, including passes that were not exported as final candidate .set files.
+- If the MT5 optimizer cannot expose and preserve the full pass set, it must not be used for final selection until G-27 is decided and the accounting mechanism is independently verified.
+- Technical retries of the same registered execution link to the existing trial; a distinct hypothesis/configuration is a distinct trial.
+- Ledger corrections append superseding records; they do not erase history.
 
-## 9. Explicit O-01 through O-14 traceability
+## 6. Metric units and risk policy — O-04/O-08/CV-06
 
-The table below maps each original audit finding to a control. A proposal in the final column is not an approved numeric threshold or strategy decision.
+Report OP count and basket count separately. The independence unit for statistical claims is not assumed until G-12 is decided; OPs sharing one basket SL are not automatically independent.
 
-| Finding | Required control in this protocol | OPEN / approval boundary |
+No separate “research risk mode” is part of the current ADR-002. This protocol does not introduce a second risk behavior. Do not disable or override DD tiers for research without an approved amendment and owner decision G-24. If a normalized R metric is required, its numerator/denominator and treatment of risk multipliers must be derived from recorded facts under G-04/G-12; do not invent an R formula.
+
+Report sample counts, profit factor, drawdown, R distribution, MAE/MFE, costs, exposure and split labels with explicit denominators. Any inferential method, bootstrap procedure, clustering, multi-test correction or threshold not approved in ADR-002/G-25 remains OPEN.
+
+## 7. One compatibility key and run identity — O-05/O-12/O-14/CV-04/CV-05
+
+A05 defines the proposed hash hierarchy. This protocol must reference that single definition; it must not maintain a different list of compatibility fields.
+
+At dataset level, only fields required to be uniform across every included run belong in the dataset header. Per-run param_hash, run_fingerprint, test interval, tester mode, run_key and individual provenance belong in a runs table/collection. A dataset may contain many param_hash values.
+
+The compatibility key must cover the approved dimensions, including symbol specification, tester model/mode, history source/quality, spread and transaction-cost assumptions, account context, news-file SHA-256/source/version, fractal identity, risk-policy identity and schema interpretation as relevant to the metric. Reject UNSPECIFIED tester model for final candidate selection.
+
+A deterministic run_key is computed from canonical full parameters, compatibility identity and exact data interval/test mode. Ingest rejects duplicate run_key unless a separately registered hypothesis/configuration justifies it.
+
+## 8. Research plan and post-hoc analysis — O-13
+
+Freeze and hash an analysis plan before looking at candidate results. It lists primary metrics, selection rules, planned time/regime slices, neighbor tests, stress tests, inferential methods and acceptance criteria. Each new post-hoc slice, hypothesis, stress assumption or neighbor definition is registered as an additional research attempt before it supports a conclusion.
+
+No new numeric stability percentage, bootstrap bound, stress multiplier, regime concentration cap or multiple-testing threshold is invented here. These remain G-25 OPEN and must be frozen before the relevant data are inspected.
+
+## 9. Passive telemetry verification — CV-09
+
+[U] Add a differential test using the same deterministic tester scenario with full telemetry and minimal telemetry. The ordered signal/basket/order decisions and state transitions must be identical. Telemetry row counts may differ. Look-ahead buffering used to calculate a counterfactual must not be read by strategy-decision modules.
+
+## 10. O-series traceability
+
+| Finding | Control | Remaining boundary |
 |---|---|---|
-| O-01 | Passive counterfactual MFE/MAE/R outcomes for rejected signals, with fixed horizon and censor_reason; never label as realized trades | Horizon, price-side convention, hypothetical exit and R denominator require approval |
-| O-02 | Pre-registered trial_ledger; count every attempted candidate, including discarded/failed; never count unique hashes only | Trial identity and technical retry grouping must be implemented/tested |
-| O-03 | Freeze and hash split_manifest before first trial; keep final three-month holdout sealed; record MT5 optimization/forward/visual modes | Holdout access control and operator process require independent verification |
-| O-04 | Report OP and basket counts separately; use basket as the independent aggregation unit where OPs share a basket SL | Exact interpretation of ADR's "200 trades per period" and period definition remain OPEN under G-12 |
-| O-05 | Compatibility key includes logic/constants, symbol, tester model, history source/quality, spread mode, deposit, leverage and news-file identity; reject unspecified tester model for final selection | Final selection should use real-tick modeling as proposed by auditor; owner/audit approval and reproducible MT5 evidence required |
-| O-06 | Freeze and fingerprint every behavior-affecting constant before first dataset; a change creates a new constants identity and experiment family | Missing strategy constants (sessions, spread/margin, score weights, DD table, zone geometry) remain OPEN; do not fabricate values |
-| O-07 | Predeclare neighbor definition and stability analysis before seeing results; record every neighbor trial | Auditor's ±1-step and X%/Y% criteria are proposals only; X/Y remain OPEN and must be predeclared |
-| O-08 | Report R per basket and risk mode; distinguish fixed-risk research comparison from production-risk validation; report uncertainty and multiple-testing context | Bootstrap method, clustering, correction method and all acceptance bounds require pre-registration; do not invent cutoffs |
-| O-09 | Label records by signal decision time; purge baskets crossing split boundaries; handle zone/window/equity state carry-over explicitly; apply embargo based on approved lock and maximum basket horizon | Reset-vs-warmup policy and exact embargo duration remain OPEN until horizons and state policy are approved |
-| O-10 | Record stressed spread/slippage/commission assumptions in manifest and trial ledger; report base and stressed results separately | Auditor's example stress multipliers are [U], not adopted. No stress factor or pass threshold is set here |
-| O-11 | Store regime descriptors with zone/signal context and report performance by predeclared time/regime slices | Feature definitions and any concentration limits remain OPEN; each exploratory slice is a trial |
-| O-12 | Store news file SHA-256, source and version in config/dataset provenance; include in compatibility key | A missing or mutable news identity makes the run ineligible for cross-run selection |
-| O-13 | Freeze analysis plan and planned slices/hypotheses before inspecting results; add each post-hoc slice/hypothesis to trial_ledger | No unregistered exploratory claim may be presented as confirmatory evidence |
-| O-14 | Compute deterministic run_key from full parameters, compatibility key and data interval; ingest rejects duplicate run_key unless explicitly registered as a distinct run | Canonical run_key serialization and retry semantics require implementation tests |
+| O-01 | Counterfactual outcome family and mandatory gate for T2 selection | G-23 convention and aggregation |
+| O-02 | Trial ledger counts discarded/failed/pass attempts | MT5 optimizer pass capture G-27 |
+| O-03 | Frozen absolute split and one-time holdout | access control and acceptance-period enforcement |
+| O-04 | OP and basket counts reported separately | G-12 independence unit |
+| O-05 | Single compatibility key | exact A05 schema and final tester model |
+| O-06 | Freeze/classify/hash every behavior constant | OPEN constants prevent final hash/selection |
+| O-07 | Predeclare neighbor/stability method | G-25 |
+| O-08 | No invented research-risk mode; explicit metric denominator | G-04/G-12/G-24/G-25 |
+| O-09 | Signal-time labels, purge/embargo and state policy | G-23/G-26 |
+| O-10 | Record base/stressed costs separately | G-25; no stress value selected |
+| O-11 | Version regime descriptors and predeclare slices | G-25 |
+| O-12 | News-file hash/source/version in provenance | implementation in B0/B7 |
+| O-13 | Frozen analysis plan and ledger registration | post-hoc slices counted as trials |
+| O-14 | Deterministic run_key and duplicate rejection | A05 canonical hierarchy |
 
-The O-07 stability percentages, O-08 inferential cutoffs, O-10 stress magnitudes, O-11 concentration limits and O-09 embargo duration are deliberately not assigned values in this document.
+## 11. Selection boundary
+
+Any result missing required provenance, frozen split, full trial accounting, counterfactual convention required for T2, or approved metric denominator is NOT_ELIGIBLE_FOR_SELECTION. No conclusion in this protocol constitutes a claim that the current EA data is statistically valid or free of overfitting.
