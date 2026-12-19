@@ -1,64 +1,87 @@
-# ADR-002-A03 — Basket, per-OP execution, and exit/modify semantics
+# ADR-002-A03 — Basket and per-OP execution semantics
 
-**Status:** Proposed amendment; not effective until strategy-owner approval and incorporation into ADR-002.  
-**Date:** 2026-12-19  
-**Findings:** L-08, L-09, L-13
+**Status:** Draft proposal — incomplete; terminal event and retry behavior require owner decisions.  
+**Date:** 2026-12-20  
+**Findings:** L-08, L-09, L-13; TS-03, TS-04, TS-06.  
+**Evidence labels:** [V] current ADR text; [I] risk trace; [U] proposed correction.
 
-## Evidence boundary
+## 1. Evidence boundary
 
-ADR-002 §5.2 says invalidating a zone cancels pending orders while opened OPs continue under SL/TP/BE. §5.5 says news tightening modifies SL. Yet current `ExitReason` contains `EXIT_ZONE_INVALID` and `EXIT_NEWS_TIGHTEN`. §5.4 expresses the basket as a mostly linear state sequence, which cannot fully represent OP2/OP3 independently filled, skipped, cancelled, or closed.
+[V] ADR-002 §5.2 states that zone invalidation cancels pending orders while already-open OPs continue under SL/TP/BE. ADR-002 §5.5 says news tightening tightens protection, which is a modify action, not a close.
 
-## A03.1 Exit versus modify
+[I] A linear OP1→OP2→OP3 basket state cannot represent partial fills, per-OP skip/rejection, partial closes, or terminal basket events while virtual pending OPs remain.
 
-Use disjoint taxonomies:
+## 2. Exit versus modify versus pending cancellation — L-08
 
-- `ExitReason`: actual close trigger/result, such as SL, TP, BE, daily flatten, Friday flatten, broker/manual close.
-- `ModifyReason`: protective or administrative modification, such as news tightening, BE movement, trailing/protective SL update.
-- Zone invalidation is a pending-cancellation cause, not an exit reason for already-open positions, unless a future owner-approved rule explicitly changes that behavior.
-- Remove `EXIT_ZONE_INVALID` and `EXIT_NEWS_TIGHTEN` from the exit taxonomy when the implementation is amended. Preserve historical CSV tokens through schema/version mapping rather than silently reinterpreting old rows.
+Keep separate reason families:
+- ExitReason: actual position close trigger/outcome (SL, TP, BE, flatten, manual/broker close).
+- ModifyReason: protective or administrative change (BE move, news tightening, protective SL update).
+- PendingCancelReason: cancellation of an unfilled virtual OP (zone invalidation, news start, daily/Friday guard, session end, or another owner-approved cause).
 
-## A03.2 Per-OP state model
+Zone invalidation alone is a pending-cancellation reason; it does not close an already-open OP under the current ADR. News tightening is a modify reason; it is not an exit reason.
 
-Each OP has its own lifecycle: `NOT_PLANNED`, `PENDING`, `FILL_REQUESTED`, `OPEN`, `CANCELLED`, `SKIPPED`, `CLOSED`, `REJECTED`. Basket-level state is an aggregate, not a substitute for per-OP status. Track terminal reason and event time per OP.
+## 3. Per-OP lifecycle — L-09 / TS-04
 
-Basket-level flags are orthogonal: `active`, `daily_lock_seen`, `friday_flatten_due`, `news_tighten_applied`, `shared_sl_active`, `cooldown_started`. The aggregate basket state must be derived deterministically from OP states and basket flags; no OP state may be overwritten merely because another OP fills or closes.
+Proposed lifecycle states:
+NOT_PLANNED, PENDING, FILL_REQUESTED, PARTIALLY_FILLED, OPEN, PARTIALLY_CLOSED, CANCELLED, SKIPPED, CLOSED, REJECTED.
 
-## A03.3 Fill/cancel/skip precedence
+Required per-OP fields:
+- op_index;
+- requested_volume, filled_volume, remaining_volume, closed_volume;
+- request/fill/partial-fill/close timestamps and prices;
+- current state and terminal reason;
+- pending identity and linked entry_attempt IDs.
 
-For each tick, preserve ADR-002 ordering: cancel pending first, evaluate protective exits/modifications, then attempt eligible fills through RiskGate. If cancellation and fill eligibility occur on the same tick, cancellation wins.
+A partial fill must not be represented as OPEN at the requested volume. A partial close must not be represented as fully CLOSED. Exact broker partial-fill handling, retry and remainder policy is G-20 OPEN.
 
-| Event | OP pending behavior | Open OP behavior | Required telemetry |
-|---|---|---|---|
-| Zone INVALID | cancel all unfilled OPs in zone | continue to SL/TP/BE | cancel reason ZONE_INVALID |
-| News window starts | cancel pending as ADR-002 currently specifies | apply approved protective modification only | cancel and modify events separately |
-| DAILY_LOCK | cancel pending | apply the ADR-002 daily flatten rule | per-OP flatten outcome |
-| Friday flatten time | cancel pending | close all per ADR-002 | per-OP close result |
-| SPREAD_WIDE | retain pending; defer fill per ADR-002 | continue management | deferred fill attempt |
-| MARGIN_LOW | retain pending but skip current fill attempt per ADR-002; do not silently convert to filled | continue management | one recorded skip/defer result per defined attempt policy |
-| Broker rejection | retain/retry/cancel only per an explicit retry policy | no state mutation to OPEN | retcode and request identity |
+## 4. Basket lifecycle and aggregation
 
-The distinction between “skip this tick” and terminal `SKIPPED` must be specified. ADR-002 currently says “lewati, catat fill_reason (sekali per pending)”; this implies a one-time terminal decision but needs owner confirmation before encoding.
+Proposed aggregate states: IDLE, ACTIVE, TERMINATING, CLOSED.
 
-## A03.4 Basket invariants
+Basket flags may include daily_lock_seen, friday_flatten_due, news_tighten_applied, shared_sl_active and cooldown_started, but transitions must be driven by explicit events.
 
-- A basket may have zero, one, two, or three filled OPs; it is not required to advance linearly OP1 -> OP2 -> OP3.
-- One OP may close while another remains open; basket remains active while any OP is open or any permitted pending OP remains.
-- Shared SL changes apply only to currently open OPs and must be monotonic toward protection.
-- A basket is CLOSED only when no OP remains open and no pending OP remains.
-- Cooldown begins at the owner-approved terminal basket event; the current ADR does not define whether this is last OP close, all pending cancellation, or another event. Keep OPEN.
-- Basket TP aggregation and per-OP TP semantics remain OPEN wherever formulas are absent.
+A basket enters TERMINATING when an owner-defined terminal event occurs. It becomes CLOSED only after all open OP volume is closed and all pending OP states are terminal. This avoids "basket CLOSED while pending still exists" and "basket remains open with a live pending after the shared SL has ended".
 
-## L-08/L-09/L-13 disposition
+**What event terminates the basket and what happens to pending OPs on that event is OPEN (G-19).** Do not infer pending cancellation from the proposed aggregate states. The prior A03.4 statement "basket CLOSED only when no OP remains open and no pending OP remains" must be read with this TERMINATING intermediate state; it does not determine which event cancels pending OPs.
 
-- L-08: remove zone invalidation and news tightening from exit reasons; classify as cancel and modify events respectively.
-- L-09: replace a purely linear basket representation with per-OP state plus aggregate basket lifecycle.
-- L-13: preserve current spread/margin/news behavior as written, but require explicit state outcome and retry semantics before coding.
+## 5. Terminal-event matrix — TS-03
 
-## Acceptance tests
+| Event | Existing open OPs | Unfilled OP2/OP3 pending | Basket state | Decision |
+|---|---|---|---|---|
+| Shared SL hit | Close result follows SL execution | OPEN | TERMINATING pending owner rule | G-19 |
+| Full basket TP reached | Close result follows TP execution | OPEN | TERMINATING pending owner rule | G-19 |
+| BE closes all remaining OPs | Close result follows BE execution | OPEN | TERMINATING pending owner rule | G-19 |
+| DAILY_LOCK flatten | Follow current ADR daily flatten rule | ADR says cancel pending; exact OP-level outcomes follow A04/A03 | TERMINATING | G-19/G-21 |
+| Friday flatten | Follow current ADR Friday close rule | Pending cancellation time must be reconciled with G-21 | TERMINATING | G-19/G-21 |
+| Zone INVALID | Continue to SL/TP/BE under ADR | Cancel pending in the zone | ACTIVE if open OP remains | Current ADR behavior |
+| News starts | Existing OP remains and protective modification may apply | Cancel pending under current ADR | ACTIVE if open OP remains | Current ADR behavior |
 
-1. Zone invalidation cancels pending OPs but does not close existing OPs.
-2. News tightening emits a modify event and never a close event by itself.
-3. OP2 may be skipped while OP1 and OP3 have independent valid states.
-4. A partial basket remains active until all open and pending OPs reach terminal states.
-5. Cancellation precedes fill on a shared tick.
-6. Spread and margin outcomes cannot produce an unrecorded fill or silently change pending state.
+The terminal rows marked OPEN must be decided before B6. A shared SL must never coexist with newly filled pending exposure after the owner-defined basket terminal event.
+
+## 6. Fill, defer, skip and broker rejection — L-13 / TS-06
+
+| Event | Existing ADR language | Unresolved state semantics |
+|---|---|---|
+| SPREAD_WIDE at fill check | defer; try next tick | Whether each later tick is a retry, timeout, or terminal skip — G-20 |
+| MARGIN_LOW at fill check | skip and record fill_reason once per pending | Whether pending becomes terminal SKIPPED or remains eligible — G-20 |
+| Broker rejection | no complete explicit policy | retry/cancel/terminal REJECTED and retry count — G-20 |
+| Partial fill | not specified | requested/filled/remaining volume and continuation/cancel behavior — G-20 |
+
+A row must be recorded for each consequential decision, not every unchanged tick; see A01 §4.2. A retry that changes context receives a linked new attempt record.
+
+## 7. Cooldown
+
+ADR-002 states a six-bar M5 re-entry wait but does not establish the precise start event if OPs/pending finish at different times. The start event remains OPEN under G-19. Do not start cooldown from OP1 close if other OPs remain active unless owner approval states so.
+
+## 8. Acceptance and traceability
+
+| Finding | Disposition |
+|---|---|
+| L-08 | Separate exit, modify and pending-cancel reasons |
+| L-09 | Per-OP lifecycle and aggregate basket state proposed |
+| L-13 | Explicit spread/margin/news event families; retry semantics G-20 OPEN |
+| TS-03 | Terminal pending behavior G-19 OPEN |
+| TS-04 | Partial fill/close fields proposed; policy G-20 OPEN |
+| TS-06 | Defer vs terminal skip and cooldown origin G-19/G-20 OPEN |
+
+Acceptance tests must cover partial fill, partial close, OP2 skipped/OP3 filled, basket terminal event with pending OPs, broker rejection, retry, cancellation-before-fill, and cooldown start. A03 is not ready for implementation until G-19/G-20 are resolved and each terminal event has a single outcome.
