@@ -1,5 +1,5 @@
 //+------------------------------------------------------------------+
-//| Optimizable inputs only. Locked strategy constants stay in file. |
+//| Optimizable inputs and non-optimized provenance metadata.        |
 //+------------------------------------------------------------------+
 #ifndef GS_INPUTS_MQH
 #define GS_INPUTS_MQH
@@ -21,6 +21,10 @@ input double InpMinRR          = 0.90;
 
 input group "T3 - Execution"
 input double InpSLBufferAtr    = 0.20;
-input double InpNewsSLFactor   = 0.50;\n\ninput group "Run provenance (not optimized)"\ninput string InpHistorySource = "MT5_TERMINAL_CACHE";\ninput string InpTesterModel = "UNSPECIFIED";
+input double InpNewsSLFactor   = 0.50;
+
+input group "Run provenance (not optimized)"
+input string InpHistorySource = "MT5_TERMINAL_CACHE";
+input string InpTesterModel = "UNSPECIFIED";
 
 #endif // GS_INPUTS_MQH
