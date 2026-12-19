@@ -94,7 +94,7 @@ Sumber: `src/MQL5/Include/GoldScalper/Config/Constants.mqh`. Tipe diturunkan dar
 | `GS_CONSTANTS_CANONICAL` | string | Manifest konstanta hard-coded | Payload untuk `constants_hash` | Harus sinkron dengan daftar konstanta yang diklasifikasikan |
 | `GS_LOGIC_CANONICAL` | string | Manifest logika hard-coded | Payload `logic_hash` saat ini | Belum menggantikan manifest file-level yang diwajibkan A05 |
 
-Catatan: `GS_CONSTANTS_CANONICAL` saat ini memuat daftar nilai yang tidak identik dengan seluruh macro di atas. Ini perlu rekonsiliasi manifest sebelum `constants_hash` dapat dianggap lengkap. Jangan mengubah string atau macro secara terpisah.
+Catatan: `GS_CONSTANTS_CANONICAL` saat ini memuat 13 nilai numerik yang bersesuaian dengan macro di §4, tetapi memakai nama field/serialisasi ringkas tersendiri. Sebelum `constants_hash` dianggap lengkap, perlu ada pemetaan satu-ke-satu yang diuji otomatis dari setiap macro behavior-affecting ke field manifest, klasifikasi semua macro `GS_*`, dan tautan ke keputusan ADR yang disetujui. Jangan mengubah string atau macro secara terpisah.
 
 ## 5. Parameter strategi yang sudah disebut tetapi belum terinventaris sebagai input kode final
 
