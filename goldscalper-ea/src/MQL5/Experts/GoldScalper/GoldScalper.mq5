@@ -43,7 +43,7 @@ int OnInit()
       Print("GoldScalper: failed to calculate configuration hashes.");
       return INIT_FAILED;
      }
-   g_run_started_at=TimeCurrent();\n   string run_id=_Symbol+"_"+IntegerToString((int)TimeLocal());
+   g_run_started_at=TimeCurrent();\n   string run_id=_Symbol+"_"+IntegerToString((int)TimeLocal())+"_"+IntegerToString((int)GetTickCount());
    GS_CsvInit(run_id);
    GS_WriteConfigSnapshot(g_config,_Symbol,EnumToString(_Period),
                           g_config.logic_hash,g_config.constants_hash);
