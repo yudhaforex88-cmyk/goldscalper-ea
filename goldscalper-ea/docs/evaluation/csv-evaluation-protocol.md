@@ -74,3 +74,26 @@ A result is reproducible only when raw inputs, EA build/version, param/logic/con
 ## 8. O-series traceability
 
 O-01..O-14 are addressed by controls in §§2–7: all-candidate telemetry, counterfactual labeling, immutable provenance, chronological split freeze, purge/embargo, one-time holdout, explicit trade/basket denominators, trial ledger accounting, compatibility checks, passive logging, and reproducible reporting. The independent auditor should map each numbered O finding to its exact control and identify any uncovered item before approval.
+
+## 9. Explicit O-01 through O-14 traceability
+
+The table below maps each original audit finding to a control. A proposal in the final column is not an approved numeric threshold or strategy decision.
+
+| Finding | Required control in this protocol | OPEN / approval boundary |
+|---|---|---|
+| O-01 | Passive counterfactual MFE/MAE/R outcomes for rejected signals, with fixed horizon and censor_reason; never label as realized trades | Horizon, price-side convention, hypothetical exit and R denominator require approval |
+| O-02 | Pre-registered trial_ledger; count every attempted candidate, including discarded/failed; never count unique hashes only | Trial identity and technical retry grouping must be implemented/tested |
+| O-03 | Freeze and hash split_manifest before first trial; keep final three-month holdout sealed; record MT5 optimization/forward/visual modes | Holdout access control and operator process require independent verification |
+| O-04 | Report OP and basket counts separately; use basket as the independent aggregation unit where OPs share a basket SL | Exact interpretation of ADR's "200 trades per period" and period definition remain OPEN under G-12 |
+| O-05 | Compatibility key includes logic/constants, symbol, tester model, history source/quality, spread mode, deposit, leverage and news-file identity; reject unspecified tester model for final selection | Final selection should use real-tick modeling as proposed by auditor; owner/audit approval and reproducible MT5 evidence required |
+| O-06 | Freeze and fingerprint every behavior-affecting constant before first dataset; a change creates a new constants identity and experiment family | Missing strategy constants (sessions, spread/margin, score weights, DD table, zone geometry) remain OPEN; do not fabricate values |
+| O-07 | Predeclare neighbor definition and stability analysis before seeing results; record every neighbor trial | Auditor's ±1-step and X%/Y% criteria are proposals only; X/Y remain OPEN and must be predeclared |
+| O-08 | Report R per basket and risk mode; distinguish fixed-risk research comparison from production-risk validation; report uncertainty and multiple-testing context | Bootstrap method, clustering, correction method and all acceptance bounds require pre-registration; do not invent cutoffs |
+| O-09 | Label records by signal decision time; purge baskets crossing split boundaries; handle zone/window/equity state carry-over explicitly; apply embargo based on approved lock and maximum basket horizon | Reset-vs-warmup policy and exact embargo duration remain OPEN until horizons and state policy are approved |
+| O-10 | Record stressed spread/slippage/commission assumptions in manifest and trial ledger; report base and stressed results separately | Auditor's example stress multipliers are [U], not adopted. No stress factor or pass threshold is set here |
+| O-11 | Store regime descriptors with zone/signal context and report performance by predeclared time/regime slices | Feature definitions and any concentration limits remain OPEN; each exploratory slice is a trial |
+| O-12 | Store news file SHA-256, source and version in config/dataset provenance; include in compatibility key | A missing or mutable news identity makes the run ineligible for cross-run selection |
+| O-13 | Freeze analysis plan and planned slices/hypotheses before inspecting results; add each post-hoc slice/hypothesis to trial_ledger | No unregistered exploratory claim may be presented as confirmatory evidence |
+| O-14 | Compute deterministic run_key from full parameters, compatibility key and data interval; ingest rejects duplicate run_key unless explicitly registered as a distinct run | Canonical run_key serialization and retry semantics require implementation tests |
+
+The O-07 stability percentages, O-08 inferential cutoffs, O-10 stress magnitudes, O-11 concentration limits and O-09 embargo duration are deliberately not assigned values in this document.
