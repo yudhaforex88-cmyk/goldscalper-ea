@@ -12,7 +12,7 @@
 #include <GoldScalper/Core/Clock.mqh>
 #include <GoldScalper/Logging/CsvWriter.mqh>
 
-Config g_config;
+Config g_config;\ndatetime g_run_started_at=0;
 
 bool GS_LoadConfig()
   {
@@ -43,7 +43,7 @@ int OnInit()
       Print("GoldScalper: failed to calculate configuration hashes.");
       return INIT_FAILED;
      }
-   string run_id=_Symbol+"_"+IntegerToString((int)TimeLocal());
+   g_run_started_at=TimeCurrent();\n   string run_id=_Symbol+"_"+IntegerToString((int)TimeLocal());
    GS_CsvInit(run_id);
    GS_WriteConfigSnapshot(g_config,_Symbol,EnumToString(_Period),
                           g_config.logic_hash,g_config.constants_hash);
@@ -56,7 +56,7 @@ int OnInit()
 
 void OnDeinit(const int reason)
   {
-   // No trading modules are active in B0. G0 rows are flushed on write.
+   // Final manifest captures observed run interval and current log error count.\n   GS_WriteRunManifest(g_config,_Symbol,EnumToString(_Period),\n                       (MQLInfoInteger(MQL_TESTER) ? "MT5_STRATEGY_TESTER" : "LIVE"),\n                       (MQLInfoInteger(MQL_TESTER) ? "STRATEGY_TESTER_HISTORY" : "BROKER_TERMINAL"),\n                       TimeToString(g_run_started_at,TIME_DATE|TIME_MINUTES),\n                       TimeToString(TimeCurrent(),TIME_DATE|TIME_MINUTES));
   }
 
 void OnTick()
