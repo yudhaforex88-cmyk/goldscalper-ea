@@ -1,6 +1,6 @@
 # ADR-CODING-B0 — Foundation implementation contract
 
-**Status:** Proposed coding specification; subordinate to ADR-002 and proposed amendments A05/A06.  
+**Status:** Proposed coding specification; subordinate to ADR-002 and proposed A06. A05's G-22 identity decision is approved and incorporated into ADR-002 §8.4.  
 **Scope:** D-01 through D-09 and audit findings BC-01 through BC-09.  
 **No code changes authorized:** This document is a coding contract, not proof that B0 gates pass.
 
@@ -14,9 +14,9 @@ No code change based on A01–A06 is allowed until the relevant amendment and ow
 
 ### 2.1 Identity hierarchy
 
-The current ADR-002 §8.4 and current MQL5/Python implementation include constants_hash, ea_version and fractal_version in param_hash. The proposed separation in A05 conflicts with that current contract. Until G-22 and A05 are approved, retain the existing implementation only as the current versioned contract; do not silently change it.
+The current B0 MQL5/Python implementation still includes constants_hash, ea_version and fractal_version in param_hash. This is a legacy implementation that conflicts with the approved ADR-002 §8.4 contract. Do not silently change it; a separate approved coding plan must migrate it to the new identity hierarchy and a new hash format version.
 
-A05 proposes these distinct identities:
+The approved ADR-002 §8.4 contract defines these distinct identities:
 - param_hash: canonical optimized parameter vector;
 - constants_hash: canonical behavior-affecting constants manifest;
 - logic_hash: explicit versioned manifest of approved logic sources/contracts and build inputs;
@@ -24,15 +24,13 @@ A05 proposes these distinct identities:
 - compatibility_key: approved dimensions for pooling comparisons;
 - run_key: deterministic identity over full parameters, compatibility identity, exact interval and test mode.
 
-A05 is Proposed, not adopted. G-22 must decide the exact contents and relationship among these fields before a code change.
+The identity hierarchy and field purposes are approved under G-22. Exact machine-readable manifests, canonical serialization and implementation details remain engineering deliverables. Do not implement until a separate coding plan is approved.
 
 ### 2.2 Precision policy — BC-01
 
 The option “serialize exactly the decimal text typed by the user” is not viable for MQL5 input double: the EA receives a binary double value, not the original UI text. Reformatting that value cannot recover whether the user typed 0.1 or 0.1000000000000000.
 
-[U] Preferred engineering candidate: fixed per-parameter integer scales; Python rejects excess precision and MQL5 rejects values that do not match an approved scaled integer exactly. The scale and comparison policy for each input are not set here. Do not silently round to two decimal places.
-
-G-22 remains OPEN. Hash parity cannot be declared until the policy is approved and implemented identically in MQL5 and Python.
+[APPROVED PRINCIPLE] Use fixed per-parameter scaled-integer canonicalization; reject excess precision and do not silently round. Numeric scales and comparison tolerance remain OPEN pending review/approval of docs/parameter-inventory.md. Hash parity cannot be declared until the approved scale table is implemented identically in MQL5 and Python.
 
 ### 2.3 Constants completeness and provisional status — BC-02
 
@@ -53,7 +51,7 @@ The B0 gate is “classification mechanism verified and provisional data barred 
 
 The implementation must define a versioned machine-readable logic manifest listing exact relative file paths, SHA-256 content identities and relevant build/compiler inputs. CI must verify the calculated logic_hash against the manifest and fail when a logic-bearing file changes without an intentional manifest/version update.
 
-run_fingerprint must list exact ordered fields and serialization. It must not be an undefined phrase such as “relevant runtime provenance”. A05 defines the proposed hierarchy; the precise manifest and canonical serializer are an engineering deliverable under G-22.
+run_fingerprint must list exact ordered fields and serialization. It must not be an undefined phrase such as “relevant runtime provenance”. ADR-002 §8.4 defines the approved hierarchy; the precise machine-readable manifest and canonical serializer are engineering deliverables. Numeric parameter scales/tolerance remain OPEN.
 
 ## 3. CSV writer contract — D-05 / BC-05
 
