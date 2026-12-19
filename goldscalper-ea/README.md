@@ -2,7 +2,7 @@
 
 EA scalping emas berbasis zona swing H1 dengan mode Bounce/Trend, skor M30, pola M5, basket maksimal 3 OP, satu SL bersama, serta telemetry CSV untuk evaluasi dan optimasi offline.
 
-> **Status: SKELETON.** Source code belum mengimplementasikan spesifikasi perdagangan secara lengkap. Dokumen normatif: `docs/adr-002-alur-logika.md` (ADR-002). ADR-002 melengkapi dan mengklarifikasi ADR-001; alur dasar strategi tetap satu rangkaian Market -> Signal -> Risk -> Trade.
+> **Status: SKELETON.** Source code belum mengimplementasikan spesifikasi perdagangan secara lengkap. Dokumen acuan: ADR-002 sumber; ringkasan penyelarasan repository ada di `docs/adr-002-alignment.md`. ADR-002 melengkapi dan mengklarifikasi ADR-001; alur dasar strategi tetap satu rangkaian Market -> Signal -> Risk -> Trade.
 
 ## Prinsip arsitektur
 
@@ -32,7 +32,7 @@ scripts/                   Integrasi repo dengan folder data MT5
 ## Alur data dan pengembangan
 
 1. Backtest historis di MT5 Strategy Tester (dataset awal target 3-5 tahun, sesuai ketersediaan/kualitas data).
-2. EA dan indikator merekam konteks pasar, pivot, zona, skor, pola, sinyal diterima/ditolak, guard, risiko, basket, order, dan hasil.
+2. EA dan indikator merekam konteks pasar, pivot, zona, mode, skor, pola, sinyal diterima/ditolak, guard, risiko, basket, order, dan hasil.
 3. CSV mentah menjadi input pipeline Python terpisah untuk validasi, join ID, pelabelan IS/OOS/holdout, dan evaluasi.
 4. Hasil evaluasi dipakai untuk memilih parameter dan menghasilkan kandidat file `.set`.
 5. Kandidat harus melalui walk-forward, holdout, dan forward test; hasil optimasi tidak otomatis siap live.
@@ -44,10 +44,10 @@ scripts/                   Integrasi repo dengan folder data MT5
 3. Jalankan Strategy Tester sesuai `tests/tester/README.md`.
 4. Jalankan pipeline Python sesuai `tools/README.md`.
 
-## Dokumen normatif dan pendukung
+## Dokumen
 
-- `docs/adr-002-alur-logika.md`: spesifikasi alur, kontrak modul, CSV, parameter, batch, dan invariant (normatif).
-- `docs/architecture.md`: konteks ADR-001 dan status klarifikasinya oleh ADR-002.
+- `docs/adr-002-alignment.md`: ringkasan penyelarasan repository terhadap ADR-002 sumber.
+- `docs/architecture.md`: konteks ADR-001 dan klarifikasinya oleh ADR-002.
 - `docs/state-machine.md`: ringkasan state machine.
 - `docs/csv-schema.md`: kontrak data mentah dan skema CSV.
 - `docs/parameters.md`: tingkat parameter, parameter terkunci, dan seleksi.
