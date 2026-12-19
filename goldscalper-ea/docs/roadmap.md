@@ -1,3 +1,5 @@
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. Amandemen A01–A06 saat ini DRAFT/PROPOSED dan belum berlaku sampai disetujui serta diincorporate ke ADR-002. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
+
 # Roadmap Pembangunan — ADR-002 §9
 
 Satu branch dan satu issue per batch. Batch berikutnya dimulai setelah kriteria selesai batch sebelumnya terpenuhi. Perubahan kontrak batch yang sudah selesai hanya melalui amandemen ADR-002.
