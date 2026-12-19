@@ -1,3 +1,5 @@
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. Amandemen A01–A06 saat ini DRAFT/PROPOSED dan belum berlaku sampai disetujui serta diincorporate ke ADR-002. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
+
 # ADR-001: Arsitektur EA Berbasis Zona H1 dengan State Machine Tunggal
 
 Status: Proposed (dilengkapi dan diklarifikasi oleh ADR-002) | Tanggal: 2026-12-18
