@@ -58,3 +58,4 @@ scripts/                   Integrasi repo dengan folder data MT5
 - `docs/amendments/`: proposal A01-A06; belum normatif sampai diincorporate ke ADR-002.
 - `docs/audit/independent-audit-handoff.md`: ruang lingkup audit independen.
 - `docs/governance/`: tata kelola dan kebersihan repository.
+- `docs/audit/remediation-register-2026-12-20.md`: status tindak lanjut per 45 temuan audit independen.
