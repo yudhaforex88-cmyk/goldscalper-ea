@@ -38,12 +38,11 @@ bool GS_CsvWriteRow(const string file_name,const string header,const string row)
 bool GS_CsvInit(const string run_id)
   {
    g_gs_run_id=GS_SafeToken(run_id);
-   g_gs_csv_dir="GoldScalper/"+(bool)MQLInfoInteger(MQL_TESTER) ? "tester" : "live";
-   // Build path without relying on operator precedence.
+   // Tester and live output are isolated.
    g_gs_csv_dir="GoldScalper/";
    g_gs_csv_dir+=(MQLInfoInteger(MQL_TESTER) ? "tester" : "live");
-   if(!FolderCreate("GoldScalper",FILE_COMMON) && GetLastError()!=5019) { ResetLastError(); }
-   if(!FolderCreate(g_gs_csv_dir,FILE_COMMON) && GetLastError()!=5019) { ResetLastError(); }
+   FolderCreate("GoldScalper",FILE_COMMON);
+   FolderCreate(g_gs_csv_dir,FILE_COMMON);
    return true;
   }
 
