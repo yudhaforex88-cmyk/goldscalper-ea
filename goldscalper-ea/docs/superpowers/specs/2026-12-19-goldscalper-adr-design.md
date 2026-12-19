@@ -36,7 +36,12 @@ docs/
 │   ├── ADR-002-A01-decision-ownership.md
 │   ├── ADR-002-A02-zone-state-machine.md
 │   ├── ADR-002-A03-basket-execution.md
-│   └── ADR-002-A04-risk-guard.md
+│   ├── ADR-002-A04-risk-guard.md
+│   ├── ADR-002-A05-hash-identity.md
+│   └── ADR-002-A06-csv-schema.md
+├── audit/
+│   ├── independent-audit-handoff.md
+│   └── independent-audit-report-2026-12-19.md
 ├── decisions/
 │   └── strategy-decision-register.md
 ├── evaluation/
@@ -45,7 +50,7 @@ docs/
 │   └── trial-ledger-spec.md
 ├── coding/
 │   ├── ADR-CODING-B0.md
-│   └── dependency-manifest.json
+│   ├── dependency-manifest.json
 │   └── implementation-roadmap.md
 ├── governance/
 │   └── adr-governance-and-repository-hygiene.md
