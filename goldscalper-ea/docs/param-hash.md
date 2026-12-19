@@ -22,7 +22,7 @@ Canonical parameter order and decimal precision:
 
 The payload ends with constants_hash, ea_version, and fractal_version, in that order. Each item is key=value followed by LF. The exact prefix is GS-PARAM-HASH-V1.
 
-The MQL5 and Python implementations must use this same ordering, fixed decimal precision, UTF-8 encoding, and SHA-256. A change to this contract requires an ADR amendment and a new hash format version.
+The MQL5 and Python implementations must use this same ordering, fixed decimal precision, UTF-8 encoding, and SHA-256. A change to this contract requires an ADR amendment and a new hash format version.\n\nThe current B0 logic fingerprint is SHA-256 of the versioned logic-contract identifier in Constants.mqh, not a binary hash of source files. Bump that identifier whenever the approved trading logic contract changes; this prevents datasets from different approved logic generations from being mixed. The constants fingerprint is SHA-256 of the canonical locked-constants manifest in the same file.
 
 ## Golden fixtures
 
