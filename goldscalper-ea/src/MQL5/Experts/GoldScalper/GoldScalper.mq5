@@ -49,7 +49,7 @@ int OnInit()
                  IntegerToString((int)GetTickCount());
    GS_CsvInit(run_id);
    GS_WriteConfigSnapshot(g_config,_Symbol,EnumToString(_Period),
-                          g_config.logic_hash,g_config.constants_hash);
+                          InpHistorySource,(MQLInfoInteger(MQL_TESTER) ? InpTesterModel : "LIVE"));
    Print("GoldScalper B0 initialized. param_hash=",g_config.param_hash);
    return INIT_SUCCEEDED;
   }
