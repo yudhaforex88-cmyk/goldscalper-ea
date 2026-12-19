@@ -1,60 +1,65 @@
 # GoldScalper Implementation Roadmap
 
 **Status:** Proposed execution ordering; no code changes authorized by this document alone.  
-**Normative source:** ADR-002. Strategy decisions in the decision register must be approved before dependent work.
+**Normative source:** ADR-002.  
+**Decision prerequisites:** G-01 through G-30 remain OPEN until owner decisions are recorded and incorporated.
 
 ## B0 — Foundation remediation
 
-Prerequisites: ADR-002 and B0 coding contract approved; strategy behavior unchanged.
+Prerequisites: G-22 hash identity/precision decision; ADR-CODING-B0 and the relevant A05 proposal approved; current code audit D-01..D-09 incorporated into implementation tasks.
 
 Work packages:
-1. Hash model reconciliation: param_hash, constants_hash, logic_hash, run_fingerprint and request_hash boundaries.
-2. MQL5/Python canonicalization and five actual .set golden parity cases.
-3. CSV writer reliability and passive G0 provenance.
-4. Include lint and dependency contract.
-5. UTF-16 LE .set parser and fixtures.
-6. Single-source versioning, changelog and documentation hygiene.
-7. CI checkout/test workflow and repository hygiene review.
-8. Local MetaEditor compile and parity evidence in user's MT5 environment.
+1. Canonical hash identity and precision policy.
+2. Constants classification, provisional status and complete manifest mechanism.
+3. MQL5/Python parity using five genuine MT5-exported .set fixtures and one shared vector source.
+4. CSV writer reliability, concurrency, failure-path recording and passive G0 provenance.
+5. Machine-readable dependency manifest and complete include lint.
+6. UTF-16 LE .set parser and fixtures.
+7. Single-source versioning, changelog and documentation checks.
+8. CI checkout/test workflow for repository object format.
+9. Archive/duplicate directory inventory; no deletion until owner disposition.
+10. Local MetaEditor compile and parity evidence in user's MT5 environment.
 
-Exit gates are exactly those in ADR-CODING-B0 §8. Do not mark B0 complete based on CI alone.
+Exit gates are exactly those in ADR-CODING-B0 §9. Do not mark B0 complete based on CI alone.
 
 ## B1 — Account and time
 
-Prerequisites: G-02 rollover/timezone, broker server/DST policy, G-06 session and broker schedule decisions. Define clock source and deterministic tests before implementing daily reset or Friday schedule.
+Prerequisites: G-02 rollover/timezone/DST; G-06 session and spread/margin units; G-21 broker Friday close source, offset status and pending-cancel/daily-flatten basis.
 
 ## B2 — Pivot
 
-Prerequisites: confirmed PivotFractal parameters/version, no-repaint contract, source-buffer contract and fixture data. Validate chart/tester equivalence.
+Prerequisites: G-01 ATR policy, confirmed PivotFractal parameters/version, no-repaint contract, source-buffer contract and fixture data.
 
 ## B3 — Zone and mode
 
-Prerequisites: G-01 ATR policy, G-03 zone geometry, G-10 zone retention, G-11 invalid-zone lock semantics, A02 approval and full transition table. No implementation while directional predicates remain ambiguous.
+Prerequisites: G-01 ATR policy; G-03 zone geometry; G-10 zone retention/counter lifecycle; G-11 INVALID lock; G-16 orientation/direction/ranking; G-17 pivot-bar touch. A02 must be accepted with every state/orientation/close-class cell resolved and tests.
 
 ## B4 — Signal
 
-Prerequisites: G-05 score components/weights, confirmation-window count convention, A01 timing contract, pattern definitions and rejection taxonomy. Implement SIGNAL_ONLY first; no order path.
+Prerequisites: G-01 ATR policy; G-04 initial plan/RR formulas; G-05 score components/weights; G-14 confirmation-window count; G-15 T5 retry/plan refresh/gap behavior; G-18 numerical M5 patterns; G-23 counterfactual convention if T2 selection uses it; G-28 log_floor boundary; G-29 MinRR owner/stage. A01 and the relevant A06 schema must be approved.
 
 ## B5 — Filters and risk
 
-Prerequisites: G-02/G-06, approved DD thresholds/hysteresis and G-09 equity peak treatment, G-07 request hash and margin/spread semantics. Risk formulas and units must be explicit.
+Prerequisites: G-02 rollover; G-06 session/spread/margin; G-07 request hash and OP1 deviation; G-09 peak/day-start cash-flow policy; G-13 DD thresholds/hysteresis; G-21 Friday and daily flatten basis; G-24 only if a separate research-risk mode is approved.
 
 ## B6 — Basket execution
 
-Prerequisites: G-04 TP/BE/R formulas, A03 per-OP lifecycle, broker retry/slippage policy, complete scenario matrix and approved close/modify reasons. Keep open/fill gated and exits unblocked.
+Prerequisites: G-04 TP/BE/R; G-07 request hash/deviation; G-15 retry/plan refresh; G-19 terminal basket/pending/cooldown behavior; G-20 spread/margin/broker retry and partial fills; G-21 Friday flatten/pending behavior; G-30 shared formula and live state ownership. A03 must define every terminal event and per-OP transition.
 
 ## B7 — Python pipeline
 
-Prerequisites: frozen CSV schema, dataset manifest, trial ledger, split/holdout protocol, actual data fixtures and tests for schema compatibility and leakage controls.
+Prerequisites: G-08 tolerance_used; G-12 evaluation unit; G-22 identity hierarchy; G-23 counterfactual convention; G-26 frozen split/embargo/state policy; approved schema major and manifest/ledger versions. Do not freeze CSV schema while these remain unresolved.
 
 ## B8 — Optimization and forward validation
 
-Prerequisites: B0–B7 accepted, all owner decisions incorporated, data-quality review passed, pre-registered experiment protocol and untouched holdout. Forward test results are reported separately from backtest selection.
+Prerequisites: G-25 inferential/stability/stress/regime policy; G-26 split/embargo/holdout process; G-27 optimizer pass accounting; all prior decisions incorporated; data quality review passed; analysis plan pre-registered; final holdout untouched.
 
-## Dependency rules
+## Cross-batch controls
 
-- A dependent batch cannot begin until its prerequisites are approved and testable.
+- A batch cannot start until all listed prerequisites are approved and testable.
 - Any strategy behavior change requires an ADR-002 amendment before code changes.
-- Each batch has one issue/branch, explicit acceptance tests, independent review and reproducible evidence.
-- Never infer that an audit proposal is approved.
-- No live deployment follows automatically from a passing backtest or optimization result.
+- The independent audit's proposals remain [U] until approved.
+- Development/acceptance runs exclude the sealed final holdout.
+- One issue and one branch per batch; branch naming must follow CONTRIBUTING.
+- Each batch has explicit acceptance tests, independent review and reproducible evidence.
+- Passing a backtest or optimization does not automatically authorize live deployment.
