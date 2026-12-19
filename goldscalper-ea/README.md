@@ -1,48 +1,55 @@
 # GoldScalper EA (MT5, XAUUSD)
 
-EA scalping emas berbasis **zona swing H1** dengan dua mode entry (**Bounce** dan **Trend**),
-konfirmasi skor M30 dan pola M5, basket maksimal 3 OP dengan 1 SL bersama, compounding
-dengan batas risiko 3% per basket, serta pencatatan CSV untuk optimasi offline.
+EA scalping emas berbasis zona swing H1 dengan mode Bounce/Trend, skor M30, pola M5, basket maksimal 3 OP, satu SL bersama, serta telemetry CSV untuk evaluasi dan optimasi offline.
 
-> Status: **SKELETON**. Belum ada logika. Desain lengkap ada di `docs/`.
-> Prinsip utama: satu sumber kebenaran (status zona menentukan mode), satu pintu order (`RiskGate`).
+> **Status: SKELETON.** Source code belum mengimplementasikan spesifikasi perdagangan secara lengkap. Dokumen acuan: ADR-002 sumber; ringkasan penyelarasan repository ada di `docs/adr-002-alignment.md`. ADR-002 melengkapi dan mengklarifikasi ADR-001; alur dasar strategi tetap satu rangkaian Market -> Signal -> Risk -> Trade.
+
+## Prinsip arsitektur
+
+- `ZoneEngine` satu-satunya pemilik status zona; `ModeSwitch` satu-satunya pemilik mode.
+- `SignalBuilder` menghasilkan keputusan sinyal beserta alasan, tetapi tidak mengirim order dan tidak menilai guard.
+- Jalur buka/fill wajib melewati `RiskGate`; `OrderExecutor.Open` memvalidasi `GateDecision` dan `request_hash`.
+- Jalur close/modify protektif tidak melewati RiskGate. Guard tidak boleh menghalangi exit atau perlindungan posisi.
+- Logging pasif: tidak ikut mengambil keputusan dan kegagalan tulis tidak mengubah perdagangan.
+- EA dan indikator mengeluarkan data/telemetry; pengolahan, penilaian, walk-forward, dan optimasi .set dilakukan oleh pipeline Python terpisah.
 
 ## Struktur
 
 ```
-src/MQL5/                  Source MT5 (struktur sama dengan folder data terminal)
-  Experts/GoldScalper/       Entry point EA (hanya orkestrasi)
-  Indicators/GoldScalper/    PivotFractal (indikator terpisah, ditanam ke EA)
-  Include/GoldScalper/       Modul per lapisan: Config, Core, Account, Market,
+src/MQL5/                  Source MT5
+  Experts/GoldScalper/       Orkestrasi EA
+  Indicators/GoldScalper/    PivotFractal
+  Include/GoldScalper/       Modul Config, Core, Account, Market,
                              Signal, Filters, Risk, Trade, Logging
 docs/                      ADR, state machine, skema CSV, parameter, roadmap
-data/news/                 CSV berita High untuk backtest
-presets/                   File .set hasil optimasi yang sudah dikurasi
-tools/                     Pipeline Python offline (ingest, walk-forward, make_set)
-tests/                     Skenario uji (tester MT5) dan unit test Python
-scripts/                   Skrip penghubung repo ke folder data MT5
+data/news/                 CSV berita untuk Strategy Tester
+presets/                   Kandidat/preset .set terkurasi
+tools/                     Pipeline Python offline
+tests/                     Skenario tester dan unit test Python
+scripts/                   Integrasi repo dengan folder data MT5
 ```
+
+## Alur data dan pengembangan
+
+1. Backtest historis di MT5 Strategy Tester (dataset awal target 3-5 tahun, sesuai ketersediaan/kualitas data).
+2. EA dan indikator merekam konteks pasar, pivot, zona, mode, skor, pola, sinyal diterima/ditolak, guard, risiko, basket, order, dan hasil.
+3. CSV mentah menjadi input pipeline Python terpisah untuk validasi, join ID, pelabelan IS/OOS/holdout, dan evaluasi.
+4. Hasil evaluasi dipakai untuk memilih parameter dan menghasilkan kandidat file `.set`.
+5. Kandidat harus melalui walk-forward, holdout, dan forward test; hasil optimasi tidak otomatis siap live.
 
 ## Mulai
 
-1. Hubungkan `src/MQL5` ke folder data terminal MT5 (symlink, tanpa copy manual):
-   - Windows: `scripts/link_to_mt5.ps1 -DataPath "C:\Users\<user>\AppData\Roaming\MetaQuotes\Terminal\<ID>"`
-   - Linux/Wine: `scripts/link_to_mt5.sh <path-data-terminal>`
-2. Buka `GoldScalper.mq5` di MetaEditor dan compile (F7).
-3. Backtest di Strategy Tester (lihat `tests/tester/README.md`).
-4. Jalankan pipeline optimasi di `tools/` (lihat `tools/README.md`).
-
-## Aturan dependensi (wajib)
-
-Core -> Account/Market -> Signal -> Filters -> Risk -> Trade -> Logging.
-Modul tidak boleh memanggil lapisan di atasnya. Hanya `ModeSwitch` menentukan mode,
-hanya `RiskGate` mengizinkan order. Logging tidak pernah memengaruhi keputusan.
+1. Hubungkan `src/MQL5` ke folder data terminal MT5 (lihat `scripts/`).
+2. Buka `GoldScalper.mq5` di MetaEditor dan compile.
+3. Jalankan Strategy Tester sesuai `tests/tester/README.md`.
+4. Jalankan pipeline Python sesuai `tools/README.md`.
 
 ## Dokumen
 
-- `docs/architecture.md`: ringkasan ADR-001
-- `docs/state-machine.md`: zona, switch mode, sinyal, basket, guard global
-- `docs/csv-schema.md`: skema CSV v1.0
-- `docs/parameters.md`: parameter optimasi vs terkunci
-- `docs/roadmap.md`: urutan pembangunan
-- `docs/open-items.md`: keputusan yang masih terbuka
+- `docs/adr-002-alignment.md`: ringkasan penyelarasan repository terhadap ADR-002 sumber.
+- `docs/architecture.md`: konteks ADR-001 dan klarifikasinya oleh ADR-002.
+- `docs/state-machine.md`: ringkasan state machine.
+- `docs/csv-schema.md`: kontrak data mentah dan skema CSV.
+- `docs/parameters.md`: tingkat parameter, parameter terkunci, dan seleksi.
+- `docs/roadmap.md`: batch B0-B8.
+- `docs/open-items.md`: keputusan ADR-002 yang masih menunggu konfirmasi.
