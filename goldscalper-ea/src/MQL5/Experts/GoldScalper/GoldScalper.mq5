@@ -31,7 +31,8 @@ bool GS_LoadConfig()
    g_config.fractal_version=GS_FRACTAL_VERSION;
    if(!GS_SHA256(GS_CONSTANTS_CANONICAL,g_config.constants_hash))
       return false;
-   g_config.logic_hash="UNSET-B0";
+   if(!GS_SHA256(GS_LOGIC_CANONICAL,g_config.logic_hash))
+      return false;
    return GS_CalculateParamHash(g_config,g_config.param_hash);
   }
 
