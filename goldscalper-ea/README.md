@@ -54,4 +54,7 @@ scripts/                   Integrasi repo dengan folder data MT5
 - `docs/csv-schema.md`: kontrak data mentah dan skema CSV.
 - `docs/parameters.md`: tingkat parameter, parameter terkunci, dan seleksi.
 - `docs/roadmap.md`: batch B0-B8.
-- `docs/open-items.md`: keputusan ADR-002 yang masih menunggu konfirmasi.
+- `docs/open-items.md`: indeks keputusan G-01 sampai G-30 yang masih OPEN.
+- `docs/amendments/`: proposal A01-A06; belum normatif sampai diincorporate ke ADR-002.
+- `docs/audit/independent-audit-handoff.md`: ruang lingkup audit independen.
+- `docs/governance/`: tata kelola dan kebersihan repository.
