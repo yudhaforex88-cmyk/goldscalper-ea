@@ -58,13 +58,13 @@ bool GS_WriteConfigSnapshot(const Config &cfg,const string symbol,const string t
 
 bool GS_WriteRunManifest(const Config &cfg,const string symbol,const string period,
                          const string tester_model,const string history_source,
-                         const string history_from,const string history_to)
+                         const string history_from,const string history_to,\n                         const string history_quality_note)
   {
-   string header="run_id;schema_version;symbol;period;ea_version;fractal_version;param_hash;logic_hash;constants_hash;tester_model;history_source;history_from;history_to;log_errors";
+   string header="run_id;schema_version;symbol;period;ea_version;fractal_version;param_hash;logic_hash;constants_hash;tester_model;history_source;history_from;history_to;history_quality_note;history_gap_count;log_errors";
    string row=g_gs_run_id+";"+GS_CSV_SCHEMA_G0+";"+symbol+";"+period+";"+
               cfg.ea_version+";"+cfg.fractal_version+";"+cfg.param_hash+";"+
               cfg.logic_hash+";"+cfg.constants_hash+";"+tester_model+";"+
-              history_source+";"+history_from+";"+history_to+";"+IntegerToString(g_gs_log_errors);
+              history_source+";"+history_from+";"+history_to+";"+history_quality_note+";-1;"+IntegerToString(g_gs_log_errors);
    return GS_CsvWriteRow("run_manifest.csv",header,row);
   }
 
