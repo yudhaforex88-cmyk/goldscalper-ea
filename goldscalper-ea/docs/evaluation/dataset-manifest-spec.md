@@ -1,89 +1,102 @@
 # Dataset Manifest Specification
 
 **Status:** Proposed subordinate specification.  
-**Normative source:** ADR-002 §§7–8.
+**Normative source:** ADR-002 §§7–8; proposed identity hierarchy in A05.  
+**Findings:** O-03/O-05/O-09/O-12/O-14; CV-02 through CV-05.
 
 ## 1. Purpose
 
-A dataset manifest binds raw MT5 exports to their origin, configuration, market assumptions, and predeclared chronological split. It prevents incompatible runs from being silently pooled and prevents split boundaries being adjusted after seeing results.
+Bind raw MT5 exports to origin, configuration, market assumptions and a predeclared chronological split. Avoid incompatible pooling and avoid adjusting the split after candidate results are known.
 
-## 2. Required manifest fields
+## 2. Two-phase pre-run freeze and post-run manifest — CV-02
 
-| Field | Meaning |
-|---|---|
-| manifest_version | Version of this manifest contract |
-| dataset_id | Stable identifier for the assembled dataset |
-| created_at_utc | Manifest creation timestamp |
-| source_run_ids | Exact MT5 run IDs included |
-| symbol / timeframe_scope | Instrument and timeframe coverage |
-| date_start_utc / date_end_utc | Actual covered interval, not intended interval |
-| timezone_policy | Source timezone and conversion rule |
-| history_source | Broker/server/source identity and retrieval provenance |
-| tester_model | MT5 tester modeling mode |
-| spread_policy | Fixed/current/historical spread convention and value/source |
-| commission_policy / swap_policy | Cost assumptions and source |
-| symbol_spec_fingerprint | Digits, point, tick size/value, contract size, volume limits |
-| account_context | Deposit, leverage, account currency/type, research risk mode |
-| ea_version / fractal_version | Executed software identity |
-| param_hash / logic_hash / constants_hash | Run configuration identities |
-| csv_schema_versions | Version per CSV family |
-| pipeline_version | Ingest/evaluation code identity |
-| history_quality | Assessed gaps, missing periods and quality notes |
-| split_manifest | Frozen split reference and checksum |
+### 2.1 history_inventory_manifest (pre-run)
 
-Fields that cannot be established must be explicitly null/UNKNOWN with a reason; do not infer them from a filename or current broker settings.
+Created before EA runs. It records only data availability facts:
+- inventory_version and inventory_id;
+- symbols/timeframes and source identity;
+- earliest/latest available timestamps and timezone;
+- expected coverage, known gaps and quality notes;
+- price/tick data availability and source provenance;
+- creation timestamp and inventory checksum.
 
-## 3. Split manifest
+It must not depend on future EA run_ids, candidate outcomes or a post-run dataset manifest.
 
-The split definition is a separate immutable artifact referenced by checksum. It records:
-- dataset_id and source manifest checksum;
-- timezone and chronological boundary convention;
-- IS, OOS and final holdout start/end timestamps;
-- the three-month final holdout interval required by ADR-002 §8.3;
-- maximum forward-label horizon and corresponding purge/embargo intervals;
-- date coverage exclusions and reasons;
-- creation timestamp and author/approver;
-- status: DRAFT before tuning, FROZEN before first candidate trial, CONSUMED if holdout is inspected for a decision.
+### 2.2 split_manifest (pre-run)
 
-No split boundary may be edited after status FROZEN. A change creates a new manifest version and invalidates prior claims that the new split was untouched.
+Created and frozen before the first candidate trial. It references the frozen history_inventory_manifest checksum and records:
+- dataset research scope and symbol/timeframe scope;
+- timezone and boundary convention;
+- absolute IS/OOS/final-holdout start/end timestamps;
+- maximum outcome horizon policy and planned purge/embargo rule;
+- state reset/warm-up/exclusion policy;
+- data-availability exclusions and reasons;
+- creation timestamp, author/approver, split checksum;
+- status DRAFT, FROZEN or CONSUMED.
 
-## 4. Compatibility key
+Boundaries are absolute once frozen. “Last three months” may be used to calculate candidate dates once, but later dataset expansion cannot move the frozen holdout window.
 
-Runs may be pooled only when the required comparison dimensions are compatible: symbol specification, tester model, history source/quality, spread and transaction-cost assumptions, account context/research risk mode, EA/logic/constants identity, fractal identity, and schema interpretation. If any dimension differs, either separate the dataset or document and pre-approve a justified normalization. Never normalize away logic_hash/constants_hash differences.
+### 2.3 dataset_manifest (post-run)
 
-## 5. Validation
+Created after raw MT5 runs exist. It records actual included run IDs and actual observed intervals. It references, but does not define, the frozen split_manifest. Required fields:
+- manifest_version, dataset_id, created_at_utc;
+- history_inventory_manifest_id/checksum;
+- split_manifest_id/checksum;
+- source_run_ids;
+- actual covered interval and observed first/last tick;
+- pipeline version and schema versions;
+- validation results and exclusions.
 
-Ingest must reject:
-- missing required provenance without an explicit UNKNOWN reason;
-- overlapping or non-chronological split intervals;
-- holdout boundaries not frozen before trial execution;
-- forward labels crossing split boundaries without purge/embargo;
-- mixed incompatible logic/constants identities;
-- source run IDs absent from raw data;
-- manifest checksum mismatch.
+## 3. Dataset header versus per-run records — CV-05
 
-The exact checksum algorithm and serialization must be versioned by the implementation. This document does not prescribe unapproved statistical thresholds.
+A dataset can contain many parameter runs. Therefore:
+- Dataset header stores only values required to be uniform across the dataset (e.g. symbol scope, split identity, shared source identity where applicable).
+- A runs collection contains one record per source run with its own param_hash, run_fingerprint, run_key, EA version/build, fractal version, symbol spec, tester model/modes, actual interval, account/cost assumptions, news identity and quality/completion data.
+- logic_hash/constants_hash may be required to be identical for one strategy-selection cohort; if they differ, partition into separate cohorts rather than storing one misleading value at dataset level.
+
+## 4. Proposed compatibility key — CV-04
+
+The authoritative proposed dimension list is in A05 §3. This document must not duplicate or silently alter it. In summary, compatibility considers symbol specification, tester model/mode, history source/quality, spread and transaction costs, account context, news file identity, risk-policy identity, fractal identity and schema interpretation as required by the metric.
+
+EA patch version is retained in run_fingerprint/provenance. A patch-only log change does not automatically create an incompatible strategy cohort if logic_hash and schema interpretation remain compatible. Final policy requires G-22 approval.
+
+## 5. Split boundary and state policy — CV-03/CV-09
+
+Records are assigned to a split by signal decision timestamp. Any basket or forward outcome crossing a split boundary is purged from that split's outcome metrics unless an owner-approved policy defines otherwise.
+
+Development and B3–B6 acceptance runs must exclude the absolute final holdout interval. The final candidate uses one separate holdout run. A dataset that includes holdout rows during development is marked NOT_FOR_FINAL_SELECTION.
+
+Zones, confirmation windows, DD/peak equity, daily lock, cooldown and basket state must not leak silently across IS/OOS/holdout. The split manifest must state whether each state is reset, warmed up using excluded pre-window data, or excluded until valid. Embargo duration is derived from the approved maximum counterfactual horizon, invalid-zone lock and basket lifecycle. These durations remain OPEN under G-23/G-26.
 
 ## 6. Additional audit-required provenance fields
 
-The manifest must also capture, where applicable:
-
+Capture, where applicable:
 - MT5 tester mode flags: optimization, forward and visual mode;
-- exact tester model, rejecting `UNSPECIFIED` for final candidate selection;
-- risk mode (including whether the run uses fixed-risk research mode or production risk tiers);
+- exact tester model; reject UNSPECIFIED for final candidate selection;
 - news file SHA-256, source and version;
-- spread mode/float-spread status, commission and slippage assumptions;
+- spread mode/float-spread status, commission, swap and slippage assumptions;
 - initial deposit, leverage, account currency/type and contract size;
-- deterministic `run_key` for each source run;
+- deterministic run_key for each source run;
 - actual first/last tick and completion/termination status, distinct from requested date range;
-- regime feature definitions/version if regime-stratified reporting is used.
+- regime feature definitions/version if regime reporting is used;
+- risk-policy identity only for an approved policy; do not create an unapproved research-risk mode.
 
-## 7. Split-boundary and state policy
+Fields that cannot be established must be explicitly null/UNKNOWN with a reason; do not infer them from filenames or current broker settings.
 
-Labels are assigned by the signal decision timestamp, not by the later basket close timestamp. Any basket whose outcome window or open lifecycle crosses a split boundary must be purged from the affected split's outcome metrics unless a pre-approved boundary policy explicitly defines otherwise. Zones, confirmation windows, daily equity peak/tier state and cooldown state must not leak silently across IS/OOS/holdout. The manifest must state whether each window is reset, warmed up using excluded data, or excluded until state is valid.
+## 7. Duplicate-run identity
 
-Embargo duration must be derived from the maximum forward outcome horizon, the INVALID-zone lock, and the maximum permitted basket lifecycle. Because some of those durations are not yet defined, the exact embargo remains OPEN and the dataset cannot be certified leakage-free until specified.
+Use the proposed A05 hierarchy. run_key is versioned and deterministic over canonical full parameter values, compatibility identity, exact data interval and test mode. Ingest rejects duplicate run_key by default. A technical retry links to the original registered trial; a separate research hypothesis/configuration receives a separate trial record.
 
-## 8. Duplicate-run identity
+## 8. Validation
 
-Define a versioned deterministic `run_key` over canonical full parameter values, the compatibility key and exact data interval. Ingest must reject duplicate run_key records by default to prevent duplicate samples. If a repeat is intentionally a distinct experiment (for example, changed hypothesis or tester configuration), it must have a separate registered trial and a compatibility identity that explains the difference. A technical retry of the same execution must be linked as a retry, not silently counted as new independent market evidence.
+Ingest must reject:
+- missing required provenance without explicit UNKNOWN reason;
+- split boundaries not frozen before trial execution;
+- actual dataset interval that violates frozen inventory/split scope;
+- overlapping or non-chronological split intervals;
+- forward labels crossing boundaries without approved purge/embargo;
+- mixed incompatible logic/constants identities;
+- source run IDs absent from raw data;
+- manifest checksum mismatch;
+- duplicate run_key without approved retry/duplicate handling;
+- development or acceptance data containing the sealed holdout interval.
