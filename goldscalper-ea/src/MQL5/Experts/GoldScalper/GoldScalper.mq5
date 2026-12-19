@@ -56,12 +56,13 @@ int OnInit()
 
 void OnDeinit(const int reason)
   {
-   // Final manifest captures the observed run interval and log error count.
+   // The observed run interval and history assessment are metadata, not trading inputs.
    GS_WriteRunManifest(g_config,_Symbol,EnumToString(_Period),
-                       (MQLInfoInteger(MQL_TESTER) ? "MT5_STRATEGY_TESTER" : "LIVE"),
-                       (MQLInfoInteger(MQL_TESTER) ? "STRATEGY_TESTER_HISTORY" : "BROKER_TERMINAL"),
+                       (MQLInfoInteger(MQL_TESTER) ? InpTesterModel : "LIVE"),
+                       InpHistorySource,
                        TimeToString(g_run_started_at,TIME_DATE|TIME_MINUTES),
-                       TimeToString(TimeCurrent(),TIME_DATE|TIME_MINUTES));
+                       TimeToString(TimeCurrent(),TIME_DATE|TIME_MINUTES),
+                       "NOT_ASSESSED_B0");
   }
 
 void OnTick()
