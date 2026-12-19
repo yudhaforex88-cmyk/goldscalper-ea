@@ -205,3 +205,16 @@ This plan creates and reconciles documentation only. It does not implement MQL5 
 - Full cross-document lint/consistency verification is still pending; the independent report identified further work rather than certifying the docs as approved.
 
 **Audit verdict:** The report is acknowledged and addressed as a remediation backlog. This record does not claim that the 45 findings are all closed or that B0 is ready to merge.
+
+
+### Additional artifact inventory after the independent audit
+
+The remediation phase also created/updated:
+- `docs/amendments/ADR-002-A05-hash-identity.md` (PROPOSED).
+- `docs/amendments/ADR-002-A06-csv-schema.md` (PROPOSED).
+- `docs/coding/dependency-manifest.json` (PROPOSED; not yet authoritative for lint).
+- `docs/governance/adr-governance-and-repository-hygiene.md`.
+- `docs/audit/independent-audit-report-2026-12-19.md` (archived source report).
+- `docs/audit/remediation-register-2026-12-20.md` (all 45 new findings tracked individually).
+
+The contribution guide, README, CHANGELOG, hash reference and legacy summaries were also aligned or annotated. No MQL5, Python implementation, test or CI workflow source was changed.
