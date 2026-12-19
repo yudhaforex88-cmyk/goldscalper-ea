@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: b0-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   python-and-source-lint:
     runs-on: ubuntu-latest
@@ -15,6 +19,8 @@ jobs:
         working-directory: goldscalper-ea
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
