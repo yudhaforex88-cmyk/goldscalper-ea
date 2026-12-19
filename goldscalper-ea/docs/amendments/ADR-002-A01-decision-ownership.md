@@ -50,7 +50,7 @@ The TradeMath function inputs/outputs must be pure and versioned. Strategy formu
 |---|---|---|
 | T2 close H1 | EA event dispatcher | PivotReader → ZoneEngine → ModeSwitch; publish immutable Zone/Mode snapshot |
 | T3 close M30 | EA event dispatcher | ScoreM30; cache score by zone and closed bar |
-| T4 close M5 | EA event dispatcher | StructureM5 → PatternM5 → build SignalContext → TradePlanner → SignalBuilder; output Signal + candidate TradePlan |
+| T4 close M5 | EA event dispatcher | StructureM5 → PatternM5 → build SignalContext → TradePlanner; pass immutable candidate TradePlan to SignalBuilder; output Signal + candidate TradePlan |
 | T5 eligible tick | EA event dispatcher | BasketManager receives accepted signal/plan → RiskGate approval → BasketManager creates basket → OrderExecutor opens OP1 |
 | T6 each tick | EA event dispatcher | BasketManager cancellation phase → ExitManager → BasketManager fill requests via RiskGate → OrderExecutor |
 
@@ -62,7 +62,7 @@ The dispatcher owns ordering only. Domain decisions remain in their named compon
 |---|---|---|
 | SignalContextBuilder | Market snapshot, ZoneEngine read, ModeSwitch read, ScoreM30 read, PatternM5/StructureM5 read | RiskGate, BasketManager mutators, OrderExecutor |
 | TradePlanner | TradeMath; immutable SignalContext and approved strategy inputs passed as arguments | RiskGate, BasketManager state mutators, OrderExecutor, files/CSV |
-| SignalBuilder | ModeSwitch read, ScoreM30, PatternM5, ZoneEngine read, TradePlanner | RiskGate, BasketManager, ExitManager, OrderExecutor |
+| SignalBuilder | ModeSwitch read, ScoreM30, PatternM5, ZoneEngine read, immutable TradePlan input | TradePlanner invocation (orchestration calls it separately), RiskGate, BasketManager, ExitManager, OrderExecutor |
 | RiskGate | Filters, EquityGuard, LotCalculator, AccountProfile, ZoneEngine read, immutable guard snapshot | SignalBuilder mutators, ExitManager, Logger |
 | BasketManager | RiskGate, OrderExecutor, StructureM5 read, ZoneEngine read, ModeSwitch read | direct CSV access, duplicate risk calculations |
 | ExitManager | OrderExecutor, TradeMath, StructureM5 read, ZoneEngine read, NewsFilter, SessionFilter, EquityGuard | SignalBuilder, RiskGate entry path, CSV writer |
