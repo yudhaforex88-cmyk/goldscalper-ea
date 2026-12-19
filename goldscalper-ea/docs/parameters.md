@@ -1,3 +1,5 @@
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. Amandemen A01–A06 saat ini DRAFT/PROPOSED dan belum berlaku sampai disetujui serta diincorporate ke ADR-002. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
+
 # Parameter dan Optimasi — ADR-002 §8
 
 Parameter dibagi berdasarkan tingkat optimasi. EA hanya membaca konfigurasi; EA tidak melakukan optimasi mandiri dan tidak mengubah parameter live.
@@ -26,9 +28,13 @@ Rentang awal yang tercatat di bawah adalah ruang eksperimen yang diizinkan, buka
 | RR minimum OP1 | 0,8-1,5 | 0,1 |
 | Faktor penyempitan SL saat news | 0,4-0,8 | 0,1 |
 
-## Parameter risiko terkunci
+## Parameter risiko dan DD yang masih menunggu keputusan
 
-Rasio risiko OP 0,5/1/1,5%; batas risiko basket 3%; batas harian 5%; tier DD 100/75/50/25%; jam sesi; bobot skor; jendela konfirmasi 12 bar M5; lock 12 bar H1; jarak minimal antar OP 0,15 x ATR M5 dan 0,15 x D dari SL; jeda re-entry 6 bar M5; maksimal 2 basket per zona per hari dan 4 basket per hari. Detail tier dan histeresis mengikuti tabel pada ADR-002 §6.
+Rasio risiko OP 0,5/1/1,5%; batas basket 3%; batas harian 5%; jarak OP 0,15 x ATR M5 dan 0,15 x D dari SL; jeda re-entry 6 bar M5; batas re-entry tetap mengikuti ADR-002. DD tier, batas DD, histeresis, dan perlakuan cashflow tetap OPEN (G-09/G-13).
+
+## Parameter risiko terkunci (sesuai ADR-002, tunduk pada keputusan OPEN)
+
+Rasio risiko OP 0,5/1/1,5%; batas risiko basket 3%; batas harian 5%; tier DD 100/75/50/25%; jam sesi; bobot skor; jendela konfirmasi 12 bar M5; lock 12 bar H1; jarak minimal antar OP 0,15 x ATR M5 dan 0,15 x D dari SL; jeda re-entry 6 bar M5; maksimal 2 basket per zona per hari dan 4 basket per hari. Batas DD tier dan histeresis belum ditetapkan; G-13 OPEN. Nilai 100/75/50/25% yang tercatat adalah label pengali, bukan ambang DD. Jangan inferensikan tabel dari dokumen ini.
 
 ## Protokol optimasi
 
