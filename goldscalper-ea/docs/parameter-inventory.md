@@ -1,9 +1,21 @@
 # GoldScalper EA — Inventaris Parameter v0.1
 
-**Status:** Inventaris awal berbasis source dan dokumen pada branch `build/b0-foundation`. Bukan persetujuan nilai strategi, bukan kontrak hash final, dan bukan otorisasi perubahan kode.  
+**Status:** **LOCKED — baseline inventaris v0.1** untuk referensi dan audit pada branch `build/b0-foundation`. Penguncian ini membekukan snapshot inventaris, bukan persetujuan nilai strategi, bukan kontrak hash final, dan bukan otorisasi perubahan kode.  
 **Tanggal:** 2026-12-20  
 **Baseline source:** PR #3, HEAD sebelum dokumen inventaris ini dibuat: `37755f28a6e98b69f4b6f2c148c5e23b5b338deab912b9b959c3ea38e8eb897a`  
 **Normative source:** ADR-002; keputusan yang masih OPEN tetap tidak boleh diberi default implementasi.
+
+## Status penguncian
+
+Pada 2026-12-20, pemilik menyetujui inventaris ini dikunci sebagai baseline v0.1. Konsekuensinya:
+
+- Daftar, tipe sumber, default source, rentang/step yang tercatat, dan klasifikasi pada dokumen ini menjadi snapshot referensi untuk audit berikutnya.
+- Ketidaksesuaian yang dicatat tidak dianggap terselesaikan hanya karena dokumen dikunci.
+- `InpMinSwingM5Atr` dengan fixture 0.25 versus step 0.1 tetap **OPEN**; belum diputuskan apakah step berlaku sebagai grid optimizer saja atau validasi wajib untuk file `.set`.
+- Skala scaled-integer per parameter, presisi desimal yang diterima, toleransi MQL5/Python, dan aturan reject tetap **OPEN**.
+- Penguncian ini tidak mengubah ADR-002, tidak mengesahkan default/range/step sebagai keputusan strategi, dan tidak mengizinkan perubahan MQL5/Python atau migrasi hash.
+
+Perubahan berikutnya harus dibuat sebagai versi/revisi baru dengan alasan dan jejak keputusan; jangan mengedit baseline ini secara diam-diam.
 
 ## 1. Tujuan dan aturan inventaris
 
