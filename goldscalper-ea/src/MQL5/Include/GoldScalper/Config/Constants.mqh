@@ -26,5 +26,6 @@
 // Versioned manifest used as the stable constants fingerprint input.
 // Update this string only through the ADR amendment process.
 #define GS_CONSTANTS_CANONICAL "GS-CONSTANTS-V1|risk=0.5,1.0,1.5|basket=3.0|daily=5.0|log_floor=25|confirm_m5=12|zone_lock_h1=12|reentry_m5=6|max_zone_day=2|max_day=4|op_atr=0.15|op_sl_d=0.15"
+#define GS_LOGIC_CANONICAL     "GS-LOGIC-CONTRACT-V1|ADR-002|2026-12-19"
 
 #endif // GS_CONSTANTS_MQH
