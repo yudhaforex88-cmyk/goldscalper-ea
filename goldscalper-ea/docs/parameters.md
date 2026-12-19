@@ -1,6 +1,8 @@
-> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. Amandemen A01–A06 saat ini DRAFT/PROPOSED dan belum berlaku sampai disetujui serta diincorporate ke ADR-002. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. Amandemen A01–A04 dan A06 masih DRAFT/PROPOSED. A05 telah disetujui dan diinkorporasikan ke ADR-002 §8.4 untuk G-22; skala numerik per parameter dan toleransi tetap OPEN. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
 
 # Parameter dan Optimasi — ADR-002 §8
+
+Inventaris lengkap input, tipe MQL5, konstanta, provenance, parameter yang belum diputuskan, serta pekerjaan penetapan skala berada di [parameter-inventory.md](parameter-inventory.md). Dokumen ini hanya ringkasan rentang optimasi.
 
 Parameter dibagi berdasarkan tingkat optimasi. EA hanya membaca konfigurasi; EA tidak melakukan optimasi mandiri dan tidak mengubah parameter live.
 
