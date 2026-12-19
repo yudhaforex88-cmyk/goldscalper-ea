@@ -1,34 +1,43 @@
-# Parameter
+# Parameter dan Optimasi — ADR-002 §8
 
-## Dioptimasi (rentang / langkah)
-| Parameter | Rentang | Langkah |
+Parameter dibagi berdasarkan tingkat optimasi. EA hanya membaca konfigurasi; EA tidak melakukan optimasi mandiri dan tidak mengubah parameter live.
+
+## Tingkat parameter
+
+| Tingkat | Parameter | Mengubah |
 |---|---|---|
-| L fraktal H1 / R H1 | 4-7 / 2-3 | 1 |
-| L fraktal M5 / R M5 | 2-3 / 1-2 | 1 |
-| Amplitudo minimal swing H1 (xATR) | 0,7-1,5 | 0,1 |
-| Amplitudo minimal swing M5 (xATR) | 0,2-0,5 | 0,1 |
+| T1a Fraktal | L/R fraktal H1 dan M5 | definisi pivot |
+| T1b Zona | amplitudo minimal H1/M5, buffer tembus | definisi zona/tembusan |
+| T2 Keputusan | ambang skor M30, RR minimum | seleksi sinyal |
+| T3 Eksekusi | buffer SL, faktor penyempitan SL saat news | bentuk trade |
+| Terkunci | rasio risiko, batas 3%/5%, tabel DD, bobot skor, sesi, jendela 12 bar, lock 12 bar, jarak OP, re-entry | tidak dioptimasi |
+
+Rentang awal yang tercatat di bawah adalah ruang eksperimen yang diizinkan, bukan rekomendasi nilai final.
+
+| Parameter | Rentang | Langkah |
+|---|---:|---:|
+| L/R fraktal H1 | 4-7 / 2-3 | 1 |
+| L/R fraktal M5 | 2-3 / 1-2 | 1 |
+| Amplitudo swing H1 (xATR) | 0,7-1,5 | 0,1 |
+| Amplitudo swing M5 (xATR) | 0,2-0,5 | 0,1 |
 | Buffer tembus (xATR) | 0,10-0,20 | 0,05 |
 | Ambang skor M30 | 35-55 | 5 |
 | Buffer SL (xATR) | 0,15-0,50 | 0,05 |
-| RR minimum (OP1) | 0,8-1,5 | 0,1 |
+| RR minimum OP1 | 0,8-1,5 | 0,1 |
 | Faktor penyempitan SL saat news | 0,4-0,8 | 0,1 |
 
-## Terkunci
-Rasio risiko OP 0,5/1/1,5%, batas basket 3%, batas harian 5%, tabel pengali DD,
-jam sesi, jendela konfirmasi 12 bar M5, lock 12 bar H1, bobot skor M30,
-jarak minimal antar OP (0,15xATR M5 dan 0,15xD dari SL), jeda re-entry 6 bar M5,
-maks 2 basket per zona per hari dan 4 per hari.
+## Parameter risiko terkunci
 
-## Pengali DD (dari puncak equity sepanjang waktu)
-| DD | Pengali | Total basket |
-|---|---|---|
-| 0-3% | 100% | 3,0% |
-| 3-6% | 75% | 2,25% |
-| 6-10% | 50% | 1,5% |
-| >10% | 25% atau berhenti | 0,75% |
-Histeresis: naik satu tingkat setelah DD turun 1% di bawah batas tingkat itu.
+Rasio risiko OP 0,5/1/1,5%; batas risiko basket 3%; batas harian 5%; tier DD 100/75/50/25%; jam sesi; bobot skor; jendela konfirmasi 12 bar M5; lock 12 bar H1; jarak minimal antar OP 0,15 x ATR M5 dan 0,15 x D dari SL; jeda re-entry 6 bar M5; maksimal 2 basket per zona per hari dan 4 basket per hari. Detail tier dan histeresis mengikuti tabel pada ADR-002 §6.
 
-## Seleksi (walk-forward)
-Median recovery factor lintas jendela; syarat: max DD <= 15%, profit factor >= 1,3,
-minimal 200 trade per periode, dan set tetangga juga lolos. Uji ulang dengan spread dan
-slippage lebih buruk.
+## Protokol optimasi
+
+1. Jalankan berurutan T1a -> T1b -> T2 -> T3. Maksimal empat baris parameter bebas dalam satu tahap.
+2. Bekukan tingkat sebelumnya di area stabil, bukan hanya titik puncak.
+3. Nilai T1 dari G1 (zona), T2 dari G2 (sinyal), T3 dari G3 (R, MAE/MFE).
+4. Uji gabungan: max DD <= 15%, PF >= 1,3, minimal 200 trade per periode, set tetangga lolos, lalu uji spread/slippage lebih buruk.
+5. Holdout tiga bulan terakhir tidak disentuh sampai kandidat final. Python menetapkan label IS/OOS/holdout berdasarkan tanggal.
+6. Catat n_trials. Data dengan logic_hash/constants_hash berbeda tidak digabung.
+7. Kandidat .set dari pipeline tetap harus divalidasi ulang di Strategy Tester dan forward test; bukan otomatis siap live.
+
+Dataset awal CSV dibangun dari backtest historis 3-5 tahun melalui MT5 Strategy Tester. Evaluasi dan seleksi dilakukan di pipeline Python terpisah.
