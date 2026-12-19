@@ -138,6 +138,7 @@ Any additional unresolved numeric or formula policy found by the auditors must b
 ## 6. Initial audit received and remediation status
 
 **Received report:** `docs/audit/independent-audit-report-2026-12-19.md`  
+**Finding-by-finding tracker:** `docs/audit/remediation-register-2026-12-20.md`  
 **Audited commit:** `21cd7bd0ad25a77263de25783c392b94fe978e91e0ba99998fb4c94b955a4eab`  
 **Remediation branch:** `build/b0-foundation`.
 
