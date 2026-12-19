@@ -1,6 +1,6 @@
 # Independent Audit Handoff — GoldScalper EA ADR and Coding Documentation
 
-**Status:** Ready for independent documentation/specification audit.  
+**Status:** Initial audit received (2026-12-19); remediation in progress. Re-audit required after the current revisions.  
 **Branch:** `build/b0-foundation`  
 **PR:** #3 (open, draft; not approved for merge).  
 **Scope boundary:** Documentation and contracts only. No MQL5 strategy behavior was implemented by this documentation work.
@@ -11,7 +11,7 @@ The audit team should perform the following reviews as separate workstreams and 
 
 ### A. Architecture and ADR consistency audit
 
-**Files:** `docs/adr-002-alur-logika.md`, `docs/amendments/ADR-002-A01-*.md` through A04, `docs/architecture.md`, `docs/state-machine.md`.
+**Files:** `docs/adr-002-alur-logika.md`, `docs/amendments/ADR-002-A01-*.md` through A06, `docs/architecture.md`, `docs/state-machine.md`.
 
 **Check:**
 - ADR-002 is the only normative architecture source; amendments and subordinate documents do not create competing sources of truth.
@@ -43,7 +43,7 @@ The audit team should perform the following reviews as separate workstreams and 
 **Check:**
 - DD table has one normative owner and no invented thresholds/hysteresis.
 - Risk snapshot, daily lock, equity peak and deposit/withdrawal handling are coherent.
-- G-01 through G-12 remain OPEN unless there is explicit owner evidence.
+- G-01 through G-30 remain OPEN unless there is explicit owner evidence.
 - Any implementation requirement depending on an OPEN decision is correctly blocked.
 - RiskGate covers new exposure/fills, not protective exits.
 
@@ -113,7 +113,7 @@ Do not convert an auditor's proposal into an approved strategy decision.
 
 ## 3. Owner decisions that remain OPEN
 
-At minimum, the strategy owner must decide G-01..G-12. These include ATR policy, rollover, zone geometry, TP/BE/R, score weights, session/spread/margin thresholds, request hash/slippage policy, tolerance_used, equity peak adjustments, zone counter retention and INVALID lock semantics.
+At minimum, the strategy owner must decide G-01..G-30. These include ATR policy, rollover, zone geometry, TP/BE/R, score weights, session/spread/margin thresholds, request hash/slippage policy, tolerance_used, equity peak adjustments, zone counter retention and INVALID lock semantics.
 
 Any additional unresolved numeric or formula policy found by the auditors must be added to the register rather than filled with an inferred default.
 
@@ -131,3 +131,47 @@ Any additional unresolved numeric or formula policy found by the auditors must b
 3. Strategy-owner decisions are explicitly recorded; no inferred defaults.
 4. ADR-002 is updated before any approved normative rule is implemented.
 5. A separate code implementation plan is prepared and approved before MQL5 changes.
+
+
+---
+
+## 6. Initial audit received and remediation status
+
+**Received report:** `docs/audit/independent-audit-report-2026-12-19.md`  
+**Audited commit:** `21cd7bd0ad25a77263de25783c392b94fe978e91e0ba99998fb4c94b955a4eab`  
+**Remediation branch:** `build/b0-foundation`.
+
+The report supplied separate verdicts A–F and 45 new findings (15 high, 28 medium, 2 low). It found no critical issue and did not certify MetaEditor compile, MT5 parity, current HEAD CI or executable strategy behavior.
+
+### 6.1 Findings addressed in documentation drafts
+
+- AR-01..AR-05: expanded A01 owner/dependency tables, MinRR candidate decision boundary, TradeMath/ExitManager boundary, per-OP entry_attempt keys and proposed token inventory. G-29/G-30 remain OPEN.
+- TS-01..TS-08: expanded A02 zone state/orientation/close-class matrix; window count G-14, orientation/ranking G-16, pivot-bar touch G-17 remain OPEN. A03 terminal basket/pending, partial fill and retry cases are explicit; G-19/G-20 remain OPEN. Friday timing and pending cancellation G-21 remain OPEN.
+- RS-01..RS-05: register expanded to G-13..G-30; G-09 broadened to day-start equity and cashflow treatment; roadmap prerequisites expanded.
+- CV-01..CV-09: counterfactual gate, pre-run history inventory + split freeze + post-run dataset manifest, explicit holdout exclusion, per-run metadata, optimizer job/pass ledger and single proposed compatibility hierarchy drafted. G-23..G-27 remain OPEN; no separate research-risk mode is assumed.
+- BC-01..BC-09: coding contract revised for MQL5 double precision limits, provisional constants hash, explicit logic manifest, CSV writer tests, machine-readable dependency proposal, genuine MT5 .set fixtures, CI boundaries and evidence package. B0 gates remain NOT VERIFIED.
+- GV-01..GV-08: L-14 governance record, evidence labels/status vocabulary, legacy summary banners, CONTRIBUTING alignment, archive preservation policy and changelog/documentation formatting updated. Archive deletion remains unauthorized pending inventory and owner approval.
+
+### 6.2 Current amendment status
+
+- A01: DRAFT; owner/dependency and attempt contracts improved, but G-29/G-30 and full code/schema consistency remain.
+- A02: DRAFT; all state/orientation/close-class combinations listed, but directional cells remain OPEN under G-16, and G-14/G-17/G-10 remain unresolved.
+- A03: DRAFT; terminal behavior, partial fills, retry and cooldown remain OPEN under G-19/G-20.
+- A04: PROPOSED; DD thresholds/hysteresis G-13 and Friday/daily flatten policies G-21 remain OPEN.
+- A05: PROPOSED; hash identity/precision G-22 remains OPEN.
+- A06: PROPOSED; CSV major schema/counterfactual/split conventions G-23/G-26 remain OPEN.
+
+No proposal above is incorporated into ADR-002. The current normative rules remain unchanged unless and until the strategy owner approves exact text and it is recorded in ADR-002.
+
+### 6.3 Re-audit requirements
+
+The independent team should audit the current branch head (not the previously audited commit) against all 45 findings, with special attention to:
+1. Whether AR-01/AR-02/AR-03 and the new A01 call tables have one consistent TradePlanner/SignalBuilder/ExitManager flow.
+2. Whether A02 matrix covers every required geometry combination without assigning an owner decision by inference.
+3. Whether A03 terminal-event and per-OP states are internally consistent.
+4. Whether A05/A06 are clearly proposals and do not conflict with the normative ADR until incorporated.
+5. Whether G-01..G-30 and roadmap prerequisites are complete and cross-referenced.
+6. Whether CV controls now remove the circular split freeze, optimizer pass accounting and undefined research-risk behavior.
+7. Whether legacy banners, evidence labels, paths, PR text and plan tracking meet GV findings.
+
+This handoff is not a claim that the 45 findings are closed. The audit is ready for a new pass only after the exact current commit SHA is recorded and the reviewer uses the current repository snapshot.
