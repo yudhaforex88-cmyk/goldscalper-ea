@@ -46,7 +46,7 @@ scripts/                   Integrasi repo dengan folder data MT5
 
 ## Dokumen
 
-- `docs/adr-002-alignment.md`: ringkasan penyelarasan repository terhadap ADR-002 sumber.
+- `docs/adr-002-alur-logika.md`: dokumen sumber ADR-002 lengkap (acuan implementasi).\n- `docs/adr-002-alignment.md`: ringkasan penyelarasan repository terhadap ADR-002 sumber.\n- `docs/param-hash.md`: kontrak kanonik SHA-256 B0.
 - `docs/architecture.md`: konteks ADR-001 dan klarifikasinya oleh ADR-002.
 - `docs/state-machine.md`: ringkasan state machine.
 - `docs/csv-schema.md`: kontrak data mentah dan skema CSV.
