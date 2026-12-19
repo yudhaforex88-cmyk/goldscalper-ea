@@ -3,6 +3,7 @@
 //+------------------------------------------------------------------+
 #ifndef GS_UTILS_MQH
 #define GS_UTILS_MQH
+#include <GoldScalper/Core/Types.mqh>
 
 bool GS_SHA256(const string payload,string &hex_digest)
   {
