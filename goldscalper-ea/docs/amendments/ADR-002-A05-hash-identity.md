@@ -1,9 +1,9 @@
 # ADR-002-A05 — Hash identity and provenance semantics
 
-**Status:** Proposed amendment — not normative until owner approval and incorporation.  
+**Status:** Approved and incorporated into ADR-002 §8.4 (2026-12-20).  
 **Date:** 2026-12-20  
 **Findings:** AR-06, BC-01 through BC-04, CV-04; D-01 through D-04.  
-**Owner decision:** G-22 OPEN.
+**Owner decision:** G-22 APPROVED (2026-12-20). Numeric per-parameter scales and comparison tolerance remain OPEN pending parameter inventory.
 
 ## 1. Current conflict
 
@@ -13,7 +13,7 @@
 
 ## 2. Proposed identity hierarchy
 
-[U] The following hierarchy avoids overloading one hash with different purposes:
+[APPROVED] The following hierarchy is normative under ADR-002 §8.4 and avoids overloading one hash with different purposes:
 
 | Identity | Proposed contents | Purpose |
 |---|---|---|
@@ -28,7 +28,7 @@ Exact canonical serialization, included files and field ordering must be fixed i
 
 ## 3. Proposed single compatibility key
 
-[U] Define the compatibility key once in the dataset manifest specification and have all other docs reference it. Proposed dimensions:
+[APPROVED] Define the compatibility key once in the dataset manifest specification and have all other docs reference it. The approved dimensions are:
 1. symbol and symbol-specification fingerprint (digits, point, tick size/value, contract size, volume rules);
 2. tester model, optimization/forward/visual flags and execution mode;
 3. history source, actual data coverage, quality/gaps and tick/bar source;
@@ -44,13 +44,13 @@ EA patch version should be retained in run_fingerprint/provenance. A patch that 
 
 [I] The “exact text the user typed” option is not reproducible from MQL5 input double, because the EA receives a binary floating-point value rather than the original decimal string.
 
-[U] Preferred engineering candidate: fixed per-parameter scale factors and integer-scaled canonical values. Python rejects .set values with excess precision; MQL5 rejects values that do not map exactly to the approved integer scale under the approved comparison rule. The scales, tolerance and rejection behavior must be fixed for every parameter before adoption. This proposal does not choose the scales or tolerance.
+[APPROVED PRINCIPLE] Use fixed per-parameter scale factors and integer-scaled canonical values. Python rejects .set values with excess precision; MQL5 rejects values that do not map exactly to the approved integer scale under the approved comparison rule. The actual scale for each parameter and the comparison tolerance remain OPEN until the complete parameter inventory is reviewed and approved. This approval does not select any numeric scale or tolerance.
 
-G-22 remains OPEN. Do not implement silent two-decimal rounding or accept values that collapse to the same canonical integer without explicit rejection.
+G-22 is APPROVED for the identity hierarchy and scaled-integer/reject-excess-precision principle. Numeric per-parameter scales and comparison tolerance remain OPEN. Do not implement silent rounding or accept values that collapse to the same canonical integer without explicit rejection.
 
 ## 5. Provisional constants fingerprint — BC-02
 
-[U] When constants are not all approved, an implementation may emit a PROVISIONAL constants identity only for provenance/debugging. It must not be treated as the completed strategy constants hash and must be barred from optimization selection, comparative pooling, and final candidate claims.
+[APPROVED] When constants are not all approved, an implementation may emit a PROVISIONAL constants identity only for provenance/debugging. It must not be treated as the completed strategy constants hash and must be barred from optimization selection, comparative pooling, and final candidate claims.
 
 A completeness check must classify every GS_* constant as either behavior-affecting or telemetry/build-only. Every behavior-affecting constant must map to an approved ADR decision; telemetry/build-only constants must be explicitly listed and excluded from the behavior hash unless separately approved.
 
@@ -59,4 +59,4 @@ A completeness check must classify every GS_* constant as either behavior-affect
 - Hash vectors cover exact canonical payload, adjacent precision values, invalid/excess precision, missing keys, constants changes, logic-manifest changes and version-only changes.
 - Tests prove the compatibility-key serialization is identical in Python and MQL5.
 - CI fails if a behavior-affecting GS_* value is unclassified or not linked to ADR.
-- No hash contract change is implemented until G-22 is decided and ADR-002 §8.4 is amended.
+- The identity hierarchy and precision principle are approved and incorporated in ADR-002 §8.4. No code/hash-contract implementation may begin until the complete parameter inventory establishes every scale and the corresponding coding plan is separately approved.
