@@ -239,7 +239,7 @@ Relasi: zone_id -> signal_id -> basket_id -> ticket, semuanya dengan run_id. Sat
 - Holdout: 3 bulan terakhir tidak disentuh sampai ada satu kandidat final. Label split (IS, OOS, holdout) diberikan oleh `ingest.py` berdasarkan tanggal, bukan oleh EA.
 - Jumlah set yang diuji (`n_trials`) dicatat di manifest walk-forward dan dilaporkan bersama hasil.
 - Perbaikan logika tidak boleh berdasarkan trade OOS atau holdout; analisis trade rugi hanya dari IS.
-- Hasil dengan `logic_hash` atau `constants_hash` berbeda tidak boleh digabung dalam satu seleksi.
+- Pooling antar-run wajib memakai `compatibility_key` yang sama untuk metrik terkait; perbedaan `logic_hash` atau `constants_hash` tetap melarang penggabungan dalam satu seleksi.
 
 ### 8.4 Kontrol perubahan
 
@@ -251,7 +251,26 @@ Relasi: zone_id -> signal_id -> basket_id -> ticket, semuanya dengan run_id. Sat
 | Tambah kolom log saja | patch | minor | valid | tidak perlu |
 | Ubah arti atau hapus kolom | minor | major | ditolak ingest sampai diperbarui | ingest saja |
 
-`param_hash` = hash kanonik atas input yang dioptimasi + `constants_hash` + `ea_version` + `fractal_version`. Algoritma dan kanonikalisasi (urutan, format angka) ditulis sekali dan diuji sama persis di MQL5 dan Python.
+#### Identitas hash dan run (keputusan G-22, disetujui 2026-12-20)
+
+Identitas berikut memiliki satu fungsi masing-masing dan wajib memakai serialisasi kanonik berversi. Manifest mesin yang memuat daftar field, urutan, format, dan sumber setiap nilai harus menjadi artefak kontrak bersama MQL5 dan Python.
+
+| Identitas | Isi normatif | Fungsi |
+|---|---|---|
+| `param_hash` | Hanya vektor lengkap parameter optimasi yang telah dikanonisasi | Identitas parameter; tidak berubah hanya karena versi patch EA berubah |
+| `constants_hash` | Manifest seluruh konstanta yang memengaruhi perilaku, dengan klasifikasi eksplisit | Identitas konstanta strategi |
+| `logic_hash` | Manifest berversi atas source/kontrak logika strategi dan build input relevan | Identitas generasi logika trading |
+| `run_fingerprint` | Komposit `param_hash`, `constants_hash`, `logic_hash`, versi/build EA, versi fractal, versi skema, dan provenance runtime terpilih | Identitas konfigurasi/build run secara tepat |
+| `compatibility_key` | Dimensi kompatibilitas yang ditetapkan satu kali dalam spesifikasi dataset | Menentukan apakah run boleh dipool untuk metrik tertentu |
+| `run_key` | Komposit `run_fingerprint`, `compatibility_key`, interval data yang tepat, dan mode pengujian | Identitas satu eksekusi run dan pencegah duplikasi |
+
+Dimensi `compatibility_key` wajib mencakup: simbol dan fingerprint spesifikasi simbol; model tester, mode optimasi/forward/visual, dan execution mode; sumber, cakupan, kualitas, gap, dan jenis data historis; asumsi spread, komisi, swap, dan slippage; mata uang/jenis akun, deposit awal, leverage, dan konfigurasi margin relevan; SHA-256/sumber/versi file berita; identitas risk policy dan mode yang memengaruhi perilaku; serta identitas fractal/indikator dan interpretasi skema CSV bila relevan terhadap metrik. EA patch version tetap dicatat di `run_fingerprint`/provenance. Perubahan patch yang hanya mengubah logging atau skema tidak otomatis membuat run yang perilakunya identik menjadi tidak kompatibel; perubahan logika harus mengubah `logic_hash`.
+
+Presisi parameter memakai representasi scaled-integer dengan skala tetap per parameter. Nilai `.set` dengan presisi berlebih harus ditolak; tidak boleh dibulatkan diam-diam. MQL5 dan Python harus menghasilkan integer kanonik yang sama. **Nilai skala tiap parameter dan toleransi perbandingan belum ditetapkan oleh keputusan ini**; keduanya tetap OPEN sampai inventaris lengkap parameter tersedia dan ditinjau sebelum implementasi.
+
+Jika konstanta perilaku belum seluruhnya disetujui, `constants_hash` boleh berstatus `PROVISIONAL` hanya untuk provenance/debugging. Run dengan hash provisional dilarang dipakai untuk seleksi optimasi, pooling komparatif, atau klaim kandidat final. Setiap konstanta `GS_*` harus diklasifikasikan sebagai behavior-affecting atau telemetry/build-only; setiap konstanta behavior-affecting harus tertaut ke keputusan ADR yang disetujui. Konstanta telemetry/build-only harus dicatat eksplisit dan dikecualikan dari hash perilaku kecuali disetujui lain.
+
+Run hanya boleh dipool jika `compatibility_key` cocok untuk metrik yang dinilai; run dengan `logic_hash` atau `constants_hash` berbeda tidak boleh digabung dalam satu seleksi. Serialisasi `compatibility_key` harus identik di MQL5 dan Python.
 
 ## 9. Rencana batch
 
@@ -315,6 +334,7 @@ Item terbuka lama di `docs/open-items.md` (re-entry, jam sesi, bobot skor, atura
 | 2026-12-19 | semua | Versi awal | Hasil audit keterhubungan repo 0.1.0-skeleton |
 | 2026-12-19 | §13 | Menambahkan register amandemen dan tautan spesifikasi turunan; tidak mengubah aturan strategi | Menjaga traceability dan satu sumber normatif sambil menunggu audit/persetujuan pemilik strategi |
 | 2026-12-20 | §13 | Menambahkan daftar A05 (hash identity) dan A06 (CSV schema) sebagai proposal; tidak mengubah definisi normatif §7/§8.4 | Menangani AR-06/CV-08 tanpa mengadopsi keputusan pemilik |
+| 2026-12-20 | §8.3–§8.4, §12–§13 | Mengadopsi hierarki `param_hash`, `constants_hash`, `logic_hash`, `run_fingerprint`, `compatibility_key`, dan `run_key`; menetapkan prinsip scaled-integer/reject-excess-precision serta batas penggunaan hash provisional | Persetujuan pemilik G-22; skala numerik per parameter tetap OPEN sampai inventaris parameter selesai |
 
 ## 13. Register amandemen dan status proposal
 
@@ -326,10 +346,10 @@ ADR-002 tetap menjadi satu-satunya sumber normatif arsitektur. Dokumen di `docs/
 | ADR-002-A02 | L-03, L-04, L-06 | jendela konfirmasi, touch counter, geometri/state zona | Proposed |
 | ADR-002-A03 | L-08, L-09, L-13 | exit vs modify, state per OP, fill/cancel/skip | Proposed |
 | ADR-002-A04 | L-05, L-07 | kepemilikan DD, pemisahan Friday entry block dan flatten | Proposed |
-| ADR-002-A05 | AR-06, BC-01..BC-04, CV-04 | identitas hash, precision, compatibility key | Proposed |
+| ADR-002-A05 | AR-06, BC-01..BC-04, CV-04 | identitas hash, precision, compatibility key | Incorporated (G-22 approved 2026-12-20; numeric scales/tolerance OPEN) |
 | ADR-002-A06 | AR-04/05/06, CV-01..CV-05, CV-08/09 | event families, counterfactual, dataset/run provenance, major schema proposal | Proposed |
 
-Keputusan G-01 sampai G-30 dicatat pada `docs/decisions/strategy-decision-register.md`. Daftar itu non-normatif; semua item tetap OPEN sampai ada keputusan eksplisit. `docs/open-items.md` adalah indeks ringkas menuju register tersebut.
+Keputusan G-01 sampai G-30 dicatat pada `docs/decisions/strategy-decision-register.md`. Daftar itu non-normatif; status setiap item mengikuti persetujuan eksplisit pemilik. G-22 disetujui pada 2026-12-20 dan diinkorporasikan ke §8.4; skala numerik per parameter serta toleransi perbandingan tetap OPEN. `docs/open-items.md` adalah indeks ringkas menuju register tersebut.
 
 Spesifikasi evaluasi CSV berada di `docs/evaluation/`; kontrak coding B0 dan roadmap berada di `docs/coding/`; proses governance dan audit tercatat di `docs/governance/` dan `docs/audit/`. Dokumen turunan tersebut tidak boleh mengalahkan ADR-002. Jika ditemukan konflik, hentikan implementasi terkait dan amandemen ADR-002 terlebih dahulu.
 
