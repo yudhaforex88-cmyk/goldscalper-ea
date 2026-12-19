@@ -179,6 +179,8 @@ Prioritas menentukan alasan utama yang dicatat. Efek semua guard yang aktif teta
 ## 6. Risiko, lot, ekuitas
 
 1. EquityGuard menyimpan puncak ekuitas sepanjang waktu. DD = (puncak - ekuitas) / puncak. Tier pengali dari tabel DD di parameters.md (100/75/50/25%) dengan histeresis: naik satu tingkat setelah DD turun 1% di bawah batas tier itu.
+
+Catatan status: batas DD per tier dan semantik histeresis belum lengkap/terkonfirmasi pada register; lihat G-13. Angka 100/75/50/25% adalah label pengali yang tercatat, bukan batas DD. Sampai G-13 disetujui dan tabel normatif dilengkapi, jangan menginferensikan ambang atau memilih tier yang belum ditetapkan.
 2. Saat basket dibuat: bekukan ekuitas dasar dan pengali. Risiko target OP = 0,5 / 1 / 1,5% x pengali x ekuitas dasar. Total basket tidak melebihi 3% x pengali. Perubahan DD di tengah basket hanya berlaku untuk basket berikutnya.
 3. Lot per OP = risiko uang / (jarak entry ke SL bersama x nilai per titik). Normalisasi ke volume step. Bila hasil di bawah volume minimum, ditolak LOT_BELOW_MIN, tidak dibulatkan naik (agar risiko tidak melebihi target). Catat `risk_target_pct` dan `risk_realized_pct`.
 4. AccountProfile (cent atau ECN) hanya memengaruhi volume min/step, komisi, dan margin; persentase risiko sama.
@@ -312,6 +314,7 @@ Item terbuka lama di `docs/open-items.md` (re-entry, jam sesi, bobot skor, atura
 |---|---|---|---|
 | 2026-12-19 | semua | Versi awal | Hasil audit keterhubungan repo 0.1.0-skeleton |
 | 2026-12-19 | §13 | Menambahkan register amandemen dan tautan spesifikasi turunan; tidak mengubah aturan strategi | Menjaga traceability dan satu sumber normatif sambil menunggu audit/persetujuan pemilik strategi |
+| 2026-12-20 | §13 | Menambahkan daftar A05 (hash identity) dan A06 (CSV schema) sebagai proposal; tidak mengubah definisi normatif §7/§8.4 | Menangani AR-06/CV-08 tanpa mengadopsi keputusan pemilik |
 
 ## 13. Register amandemen dan status proposal
 
@@ -323,9 +326,11 @@ ADR-002 tetap menjadi satu-satunya sumber normatif arsitektur. Dokumen di `docs/
 | ADR-002-A02 | L-03, L-04, L-06 | jendela konfirmasi, touch counter, geometri/state zona | Proposed |
 | ADR-002-A03 | L-08, L-09, L-13 | exit vs modify, state per OP, fill/cancel/skip | Proposed |
 | ADR-002-A04 | L-05, L-07 | kepemilikan DD, pemisahan Friday entry block dan flatten | Proposed |
+| ADR-002-A05 | AR-06, BC-01..BC-04, CV-04 | identitas hash, precision, compatibility key | Proposed |
+| ADR-002-A06 | AR-04/05/06, CV-01..CV-05, CV-08/09 | event families, counterfactual, dataset/run provenance, major schema proposal | Proposed |
 
-Keputusan G-01 sampai G-12 dicatat pada `docs/decisions/strategy-decision-register.md`. Daftar itu non-normatif; semua item tetap OPEN sampai ada keputusan eksplisit. `docs/open-items.md` adalah indeks ringkas menuju register tersebut.
+Keputusan G-01 sampai G-30 dicatat pada `docs/decisions/strategy-decision-register.md`. Daftar itu non-normatif; semua item tetap OPEN sampai ada keputusan eksplisit. `docs/open-items.md` adalah indeks ringkas menuju register tersebut.
 
-Spesifikasi evaluasi CSV berada di `docs/evaluation/`; kontrak coding B0 dan roadmap berada di `docs/coding/`. Dokumen turunan tersebut tidak boleh mengalahkan ADR-002. Jika ditemukan konflik, hentikan implementasi terkait dan amandemen ADR-002 terlebih dahulu.
+Spesifikasi evaluasi CSV berada di `docs/evaluation/`; kontrak coding B0 dan roadmap berada di `docs/coding/`; proses governance dan audit tercatat di `docs/governance/` dan `docs/audit/`. Dokumen turunan tersebut tidak boleh mengalahkan ADR-002. Jika ditemukan konflik, hentikan implementasi terkait dan amandemen ADR-002 terlebih dahulu.
 
 Amandemen hanya boleh berstatus INCORPORATED setelah teks normatifnya hadir di bagian terkait ADR-002 dan riwayat di bawah mencatat tanggal, bagian, perubahan, dan alasan. Status Proposed pada ADR-002 tetap berlaku sampai seluruh persetujuan dan audit yang diperlukan selesai.
