@@ -1,3 +1,5 @@
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. Amandemen A01–A06 saat ini DRAFT/PROPOSED dan belum berlaku sampai disetujui serta diincorporate ke ADR-002. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
+
 # State Machine — Ringkasan ADR-002
 
 Dokumen normatif lengkap adalah ADR-002. Jika ringkasan ini berbeda, ADR-002 yang berlaku.
