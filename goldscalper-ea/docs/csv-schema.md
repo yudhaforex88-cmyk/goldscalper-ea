@@ -19,7 +19,7 @@ Relasi: `run_id -> zone_id -> signal_id -> basket_id -> ticket`. ID peristiwa pa
 
 | File/grup | Penulis | Rekaman minimum untuk evaluasi |
 |---|---|---|
-| `config_snapshot`, `run_manifest` (G0) | EA saat OnInit | seluruh input EA, parameter indikator, versi EA/indikator, simbol, broker, jenis akun, timeframe, periode tester, model/g kualitas data, waktu mulai/selesai, hash, error log |
+| `config_snapshot` (G0) | EA saat OnInit | seluruh input optimasi mentah, versi EA/indikator, simbol/timeframe, history source dan model yang dideklarasikan, broker/server, mata uang dan mode akun, spesifikasi simbol, serta param_hash/logic_hash/constants_hash |
 | `zones` (G1) | ZoneEngine | zone_id, pivot asal, tipe, batas, ATR, amplitudo, touch count, umur, status/transisi, waktu break/invalid/lock |
 | `signals` (G2) | SignalBuilder | semua kandidat termasuk reject; zone/mode/arah, skor total dan komponen, pola, struktur M5, konteks harga/ATR/spread/sesi/news, keputusan, reject_reason |
 | `baskets`, `orders` (G3) | BasketManager, ExitManager, OrderExecutor | OP1/2/3, harga rencana/fill/close, lot, SL/TP, fill/cancel reason, komisi, swap, slippage, MAE/MFE, R, profit/loss, durasi |
@@ -42,4 +42,4 @@ Nilai mentah dan komponen perhitungan harus disimpan, bukan hanya status lolos/g
 
 MT5 Strategy Tester -> CSV mentah -> Python ingest/validasi/join -> evaluasi metrik -> walk-forward/seleksi -> kandidat `.set` -> validasi ulang di Strategy Tester -> forward test. Kandidat hasil optimasi bukan konfigurasi live-ready secara otomatis.
 
-Rincian normatif field, flush, ID, dan versi mengikuti ADR-002 §7.
+Pada B0, `config_snapshot` ditulis saat OnInit dan `run_manifest` saat OnDeinit. Manifest mencatat waktu mulai/selesai yang diamati EA, sumber data dan model yang dideklarasikan, `history_quality_note=NOT_ASSESSED_B0`, `history_gap_count=-1` (belum dihitung), serta `log_errors`. Rentang yang diamati EA bukan pengganti audit kelengkapan historis; pemeriksaan gap dan kualitas dataset dilakukan pada pipeline data berikutnya.\n\nRincian normatif field, flush, ID, dan versi mengikuti ADR-002 §7.
