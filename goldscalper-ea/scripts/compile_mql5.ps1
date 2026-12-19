@@ -1,7 +1,4 @@
-param(
-  [string]$MetaEditor = $env:METAEDITOR64,
-  [string]$TerminalDataPath = ""
-)
+param([string]$MetaEditor = $env:METAEDITOR64)
 $ErrorActionPreference = "Stop"
 if ([string]::IsNullOrWhiteSpace($MetaEditor) -or -not (Test-Path $MetaEditor)) {
   throw "Set METAEDITOR64 to the full path of MetaEditor64.exe."
@@ -10,11 +7,8 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $source = Join-Path $repoRoot "src\MQL5\Experts\GoldScalper\GoldScalper.mq5"
 $log = Join-Path $repoRoot "build-metaeditor.log"
 if (-not (Test-Path $source)) { throw "EA source not found: $source" }
-$args = @("/compile:$source", "/log:$log")
-if (-not [string]::IsNullOrWhiteSpace($TerminalDataPath)) {
-  $args += "/datapath:$TerminalDataPath"
-}
-& $MetaEditor @args
+ $metaArgs = @("/compile:$source", "/log:$log")
+& $MetaEditor @metaArgs
 if (-not (Test-Path $log)) { throw "MetaEditor did not create a compile log." }
 $compileLog = Get-Content $log -Raw
 if ($compileLog -notmatch "0 errors") {
