@@ -63,3 +63,27 @@ Ingest must reject:
 - manifest checksum mismatch.
 
 The exact checksum algorithm and serialization must be versioned by the implementation. This document does not prescribe unapproved statistical thresholds.
+
+## 6. Additional audit-required provenance fields
+
+The manifest must also capture, where applicable:
+
+- MT5 tester mode flags: optimization, forward and visual mode;
+- exact tester model, rejecting `UNSPECIFIED` for final candidate selection;
+- risk mode (including whether the run uses fixed-risk research mode or production risk tiers);
+- news file SHA-256, source and version;
+- spread mode/float-spread status, commission and slippage assumptions;
+- initial deposit, leverage, account currency/type and contract size;
+- deterministic `run_key` for each source run;
+- actual first/last tick and completion/termination status, distinct from requested date range;
+- regime feature definitions/version if regime-stratified reporting is used.
+
+## 7. Split-boundary and state policy
+
+Labels are assigned by the signal decision timestamp, not by the later basket close timestamp. Any basket whose outcome window or open lifecycle crosses a split boundary must be purged from the affected split's outcome metrics unless a pre-approved boundary policy explicitly defines otherwise. Zones, confirmation windows, daily equity peak/tier state and cooldown state must not leak silently across IS/OOS/holdout. The manifest must state whether each window is reset, warmed up using excluded data, or excluded until state is valid.
+
+Embargo duration must be derived from the maximum forward outcome horizon, the INVALID-zone lock, and the maximum permitted basket lifecycle. Because some of those durations are not yet defined, the exact embargo remains OPEN and the dataset cannot be certified leakage-free until specified.
+
+## 8. Duplicate-run identity
+
+Define a versioned deterministic `run_key` over canonical full parameter values, the compatibility key and exact data interval. Ingest must reject duplicate run_key records by default to prevent duplicate samples. If a repeat is intentionally a distinct experiment (for example, changed hypothesis or tester configuration), it must have a separate registered trial and a compatibility identity that explains the difference. A technical retry of the same execution must be linked as a retry, not silently counted as new independent market evidence.
