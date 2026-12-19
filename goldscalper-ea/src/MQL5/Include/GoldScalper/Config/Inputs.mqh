@@ -21,6 +21,6 @@ input double InpMinRR          = 0.90;
 
 input group "T3 - Execution"
 input double InpSLBufferAtr    = 0.20;
-input double InpNewsSLFactor   = 0.50;
+input double InpNewsSLFactor   = 0.50;\n\ninput group "Run provenance (not optimized)"\ninput string InpHistorySource = "MT5_TERMINAL_CACHE";\ninput string InpTesterModel = "UNSPECIFIED";
 
 #endif // GS_INPUTS_MQH
