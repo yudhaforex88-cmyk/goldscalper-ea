@@ -81,7 +81,7 @@ Sumber: `src/MQL5/Include/GoldScalper/Config/Constants.mqh`. Tipe diturunkan dar
 | `GS_OP_MIN_ATR_M5` | `double` | 0.15 | Jarak minimum antar-OP dalam ATR M5 | Nilai tercatat ADR-002; formula/measurement detail G-30 |
 | `GS_OP_MIN_SL_D` | `double` | 0.15 | Jarak minimum OP terhadap SL sebagai fraksi D | Nilai tercatat ADR-002; definisi D/placement perlu konsisten dengan A03/G-19 |
 
-**Jumlah:** 13 numeric strategy macros = 8 integer + 5 double.
+**Jumlah:** 13 numeric strategy macros = 6 integer + 7 double.
 
 ### 4.1 Manifest/version macros — string, bukan strategy parameter
 
