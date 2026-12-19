@@ -1,0 +1,313 @@
+# GoldScalper EA: Spesifikasi Alur Logika dan Panduan Pembangunan
+
+ADR-002 | Status: Proposed | 19 Desember 2026 | Basis: repo goldscalper-ea 0.1.0-skeleton, melengkapi ADR-001
+
+> Dokumen acuan. Temuan masalah ditangani lewat amandemen: ubah dokumen ini lebih dulu, catat di bagian 12 (Riwayat amandemen), baru ubah kode.
+
+## 1. Tujuan dan prinsip
+
+Dokumen ini acuan tunggal untuk menulis kode: siapa memutuskan apa, kapan, dengan data apa, dan bagaimana hasilnya dicatat. Setiap aturan ditulis agar bisa diuji. Jika kode dan dokumen berbeda, dokumen diamandemen lebih dulu, baru kode.
+
+Prinsip pencegah konflik logika:
+
+1. Satu pemilik per keputusan. Tabel bagian 2 adalah satu-satunya daftar pemilik.
+2. Satu arah data: Market -> Signal -> Risk -> Trade. Logging hanya menerima hasil.
+3. Keputusan hanya terjadi pada peristiwa waktu tetap (hari baru, close H1, close M30, close M5, tick). Di luar itu modul hanya membaca status.
+4. Snapshot: nilai yang dipakai basket (mode, ekuitas dasar, pengali DD, SL) dibekukan saat basket dibuat.
+5. Guard hanya menghentikan hal baru (entry, fill). Guard tidak pernah menghalangi penutupan atau perlindungan posisi.
+6. Logging pasif: tidak dibaca balik untuk memutuskan, dan gagal menulis log tidak mengubah perdagangan.
+7. Parameter dibagi bertingkat (bagian 8) supaya optimasi tidak menyentuh logika.
+
+## 2. Pemilik keputusan
+
+| Keputusan | Pemilik tunggal | Kapan berubah | Dibaca oleh |
+|---|---|---|---|
+| Pivot terkonfirmasi | PivotFractal (via PivotReader) | bar close, tanpa repaint | ZoneEngine, StructureM5 |
+| Status zona | ZoneEngine | hanya close H1 | ModeSwitch, BasketManager, ExitManager, RiskGate |
+| Mode | ModeSwitch | hanya close H1; dikunci per basket | ScoreM30, PatternM5, SignalBuilder, BasketManager |
+| Skor M30 | ScoreM30 | close M30 | SignalBuilder |
+| Pola M5 | PatternM5 | close M5 | SignalBuilder |
+| Sinyal diterima/ditolak + alasan | SignalBuilder | close M5 | RiskGate, Logging |
+| Guard global | RiskGate (agregator); sumber EquityGuard, SessionFilter, NewsFilter, SpreadFilter, margin | tiap tick | semua yang membuka sesuatu |
+| Lot dan risiko | LotCalculator (dipanggil RiskGate) | saat basket dibuat dan tiap fill | OrderExecutor |
+| State basket | BasketManager | tiap tick | ExitManager, Logging |
+| TP, BE, SL ketat, flatten | ExitManager | tiap tick | OrderExecutor |
+| Kirim, ubah, tutup order | OrderExecutor | atas permintaan | - |
+
+## 3. Kontrak antarmuka
+
+### 3.1 Dependensi yang dikoreksi
+
+Hasil audit: beberapa modul punya tanggung jawab yang membutuhkan modul yang belum dideklarasikan. Daftar berikut menggantikan komentar `Boleh memanggil` di header. Setiap `.mqh` wajib meng-`#include` dependensinya sendiri (include guard sudah ada), dan skrip lint membandingkan daftar ini dengan `#include` asli.
+
+| Modul | Boleh memanggil (baru) |
+|---|---|
+| SignalBuilder | ModeSwitch, ScoreM30, PatternM5, ZoneEngine (baca) |
+| RiskGate | Filters, EquityGuard, LotCalculator, AccountProfile, ZoneEngine (baca status) |
+| BasketManager | RiskGate, OrderExecutor, StructureM5, ZoneEngine, ModeSwitch (baca) |
+| ExitManager | OrderExecutor, StructureM5, ZoneEngine, NewsFilter, SessionFilter, EquityGuard |
+| OrderExecutor | Core saja |
+| EventLogger | CsvWriter; hanya dipanggil EA, tidak oleh modul lain |
+
+Dua jalur order, supaya guard tidak memblokir exit:
+
+- Jalur buka: BasketManager -> RiskGate.Evaluate -> GateDecision -> OrderExecutor.Open. Open menolak jika `approved` salah atau `request_hash` tidak cocok dengan hash permintaan (fungsi hash ada di Core/Utils). Dengan begitu OrderExecutor tidak perlu memanggil lapisan Risk.
+- Jalur tutup/ubah: ExitManager/BasketManager -> OrderExecutor.Close/Modify, tanpa gate.
+
+Konfigurasi: modul menerima struct `Config` (dari Inputs + Constants) lewat `Init`, tidak membaca global langsung.
+
+### 3.2 Tipe bersama (Types.mqh, dikerjakan pertama)
+
+- Enum: `ZoneStatus` (UTUH, TERTEMBUS, INVALID), `Mode` (NONE, BOUNCE, TREND), `BasketState`, `GuardCode` (1..6 sesuai prioritas), `RejectReason`, `ExitReason`.
+- Struct: `Zone`, `Signal` (id, zone_id, mode, arah, profil skor, skor + 4 komponen, pola, keputusan, alasan), `GateDecision` (approved, guard_mask, first_guard, lot, risk_target_pct, risk_realized_pct, margin_used_pct, request_hash), `OrderResult` (ticket, harga fill, slippage, retcode, komisi), `EquityState` (peak, dd_pct, tier pengali, ekuitas awal hari, daily_lock), `AccountProfile`, `Config`.
+
+### 3.3 Taksonomi alasan tolak (teks tetap, masuk ke CSV)
+
+NO_ZONE, ZONE_INVALID, MODE_NONE, SCORE_BELOW, NO_PATTERN, WINDOW_EXPIRED, CONFLICT_FARTHER_ZONE, BASKET_ACTIVE, OPPOSITE_BASKET, REENTRY_COOLDOWN, REENTRY_LIMIT_ZONE, REENTRY_LIMIT_DAY, RR_BELOW_MIN, SIGNAL_EXPIRED, LOT_BELOW_MIN, GUARD_DAILY_LOCK, GUARD_FRIDAY_CLOSE, GUARD_NEWS_BLOCK, GUARD_SESSION_OFF, GUARD_SPREAD_WIDE, GUARD_MARGIN_LOW.
+
+## 4. Alur waktu (urutan evaluasi tetap)
+
+Bar close dideteksi dari perubahan waktu buka bar berjalan pada tick pertama bar baru; bar yang diproses selalu indeks 1 (sudah close). Karena itu semua keputusan bar close punya latensi satu tick dan ini dianggap wajar. H1 selalu lebih dulu agar sinyal M5 melihat zona dan mode yang sudah final.
+
+| Langkah | Peristiwa | Aksi berurutan | Dilarang |
+|---|---|---|---|
+| T0 | setiap tick | snapshot tick (bid, ask, spread, waktu GMT); hitung bitmask guard | - |
+| T1 | hari baru | tulis equity_log kemarin; reset penghitung harian; lepas DAILY_LOCK; set ekuitas awal hari | mengubah basket aktif |
+| T2 | close H1 | PivotReader H1 -> ZoneEngine.Update -> ModeSwitch.Evaluate -> batalkan pending zona INVALID -> catat zones | mengubah mode basket aktif |
+| T3 | close M30 | ScoreM30 untuk zona aktif (cache per zone_id + bar) | memilih mode |
+| T4 | close M5 | StructureM5.Update -> aturan batal pending per mode -> PatternM5 -> SignalBuilder | mengirim order |
+| T5 | tick setelah T4 | bila sinyal diterima dan basket IDLE: RiskGate.EvaluateEntry -> BasketManager.Create -> OrderExecutor.Open OP1 | - |
+| T6 | setiap tick | (a) batalkan pending, (b) ExitManager, (c) fill pending lewat RiskGate | fill sebelum pembatalan |
+
+```
+OnTick():
+  tk = Snapshot();  guards = RiskGate.Guards(tk)        // bitmask prioritas 1..6
+  if NewDay():        DayRollover()                      // T1
+  if NewBar(H1):      H1Close()                          // T2
+  if NewBar(M30):     M30Close()                         // T3
+  if NewBar(M5):      M5Close(); sig = SignalBuilder.Result()   // T4
+  if sig.accepted and sig.bar == CurrentM5Bar and Basket.IsIdle():
+       TryOpen(sig, guards)                              // T5, diulang tiap tick sampai close M5 berikutnya
+  Basket.CancelPending(tk)                               // T6a
+  Exit.Run(tk, guards)                                   // T6b
+  Basket.TryFills(tk, guards)                            // T6c
+  Logger.Flush(events)                                   // pasif
+
+TryOpen(sig, guards):
+  dec = RiskGate.EvaluateEntry(sig, guards)
+  if not dec.approved: log(sig, dec.reason); return      // sinyal tetap hidup sampai bar M5 berakhir
+  b = Basket.Create(sig, dec)                            // snapshot mode, ekuitas, pengali, SL
+  Executor.Open(b.OP1, dec)
+```
+
+Sinyal hanya berlaku selama bar M5 setelah closenya. Bila belum lolos gate sampai close M5 berikutnya, statusnya SIGNAL_EXPIRED.
+
+## 5. State machine detail
+
+### 5.1 Zona (diputuskan hanya di T2)
+
+| Dari | Kejadian | Ke |
+|---|---|---|
+| (baru) | pivot H1 lolos amplitudo, masuk 4 zona terdekat | UTUH |
+| UTUH | bar H1 menyentuh zona dan close tidak menembus buffer | UTUH, sentuhan +1 (maks 2; per bar H1) |
+| UTUH | close H1 di luar zona + buffer tembus | TERTEMBUS |
+| UTUH atau TERTEMBUS | close H1 kembali ke dalam atau ke sisi lawan | INVALID, lock 12 bar H1 |
+| INVALID | lock berakhir | dihapus |
+
+Aturan: hanya maju, tidak ada INVALID -> UTUH. Peringkat 4 terdekat dihitung ulang tiap close H1. Zona yang turun dari peringkat 4 dihapus, kecuali ada basket aktif atau pending di zona itu (tetap dipantau sampai basket CLOSED). Zona dengan sentuhan lebih dari 2 tidak menghasilkan sinyal Bounce. Batas zona tidak berubah sejak dibuat (supaya log konsisten).
+
+### 5.2 Mode
+
+UTUH -> BOUNCE. TERTEMBUS -> TREND. INVALID -> NONE. Dievaluasi hanya di T2. Setelah basket dibuat, mode basket dikunci; bila zona menjadi INVALID saat basket aktif, pending dibatalkan sedangkan OP yang sudah terbuka berjalan sampai SL/TP/BE.
+
+### 5.3 Pembentukan sinyal (T4)
+
+1. Kandidat: zona berstatus UTUH atau TERTEMBUS dengan mode bukan NONE; arah mengikuti mode (Bounce balik dari zona, Trend searah tembusan).
+2. Skor M30 profil sesuai mode (ScoreBounce atau ScoreTrend) harus lolos ambang. Saat lolos, jendela konfirmasi 12 bar M5 dibuka.
+3. Dalam jendela harus muncul pola M5 sesuai mode (Bounce: pin bar atau engulfing balik arah; Trend: engulfing atau break minor structure). Jendela habis: WINDOW_EXPIRED.
+4. RR OP1 minimal terpenuhi, kalau tidak RR_BELOW_MIN.
+5. Konflik dua zona di bar yang sama: zona terdekat; imbang: skor M30 tertinggi; yang lain ditolak dengan CONFLICT_FARTHER_ZONE dan tetap dicatat.
+6. Cek basket aktif atau arah lawan, lalu batas re-entry (jeda 6 bar M5, maks 2 basket per zona per hari, maks 4 per hari).
+7. Output: satu objek `Signal` berisi keputusan dan alasan. SignalBuilder tidak mengirim order dan tidak menilai guard.
+
+### 5.4 Basket
+
+IDLE -> OP1_AKTIF -> OP2_AKTIF -> OP3_AKTIF -> BE_AKTIF -> CLOSED -> (jeda 6 bar M5) -> IDLE. State bisa melompat ke CLOSED dari state mana pun karena SL atau flatten.
+
+- OP2 dan OP3 adalah pending virtual dari pivot M5 searah OP1, di antara OP1 dan SL, di dalam zona. Jarak minimal 0,15 x ATR M5 antar OP dan 0,15 x D dari SL (D = jarak OP1 ke SL).
+- Satu SL bersama. SL: Bounce di luar zona + buffer; Trend di sisi jauh zona + buffer. SL hanya boleh bergerak ke arah proteksi.
+- BE dari struktur M5 yang terbentuk sebelum zona H1 lawan; jika tidak ada, saat TP3. TP dipotong di tepi zona H1 lawan; H1 menang atas M5.
+
+Pembatalan pending OP2/OP3:
+
+| Kejadian | Bounce | Trend |
+|---|---|---|
+| Close M5 di luar zona | batal (OP1 dibiarkan ke SL) | - |
+| Close M5 kembali ke sisi jauh zona | - | batal |
+| Zona jadi INVALID (T2) | batal | batal |
+| News mulai | batal | batal |
+| DAILY_LOCK atau FRIDAY_CLOSE | batal | batal |
+| Akhir sesi | batal | batal |
+
+### 5.5 Matriks guard (menyelesaikan konflik guard vs exit)
+
+Prioritas menentukan alasan utama yang dicatat. Efek semua guard yang aktif tetap berlaku (bitmask).
+
+| Guard | Sumber | Entry baru | Pending | Fill | Posisi terbuka |
+|---|---|---|---|---|---|
+| 1 DAILY_LOCK | EquityGuard | blok | batal | blok | DAILY_FLATTEN: tutup OP yang rugi, OP profit lanjut ke SL/TP/BE; kunci sampai hari baru |
+| 2 FRIDAY_CLOSE | SessionFilter | blok setelah 19:00 GMT | batal | blok | tutup semua 60 menit sebelum pasar tutup |
+| 3 NEWS_BLOCK | NewsFilter | blok (30 menit sebelum, 15 sesudah) | batal bila mulai | blok | NEWS_TIGHTEN: SL x faktor, hanya mengetatkan |
+| 4 SESSION_OFF | SessionFilter | blok | batal di akhir sesi | blok | lanjut |
+| 5 SPREAD_WIDE | SpreadFilter | blok | tetap | tunda, coba tick berikutnya | lanjut |
+| 6 MARGIN_LOW | RiskGate | blok | tetap | lewati, catat fill_reason (sekali per pending) | lanjut |
+
+### 5.6 Konflik yang mungkin dan penyelesaiannya
+
+| Konflik | Penyelesaian | Dijaga di | Uji |
+|---|---|---|---|
+| Touch OP2 dan news mulai di tick sama | batal menang atas fill (T6a sebelum T6c) | BasketManager | skenario 4 |
+| H1 close mengubah zona saat basket aktif | mode basket terkunci; pending batal; OP terbuka lanjut | ModeSwitch, BasketManager | skenario 1, 2 |
+| Flatten harian vs TP bertahap | flatten menang (guard 1) | ExitManager | skenario 5 |
+| NEWS_TIGHTEN vs BE | SL yang lebih protektif menang | ExitManager | tambah skenario |
+| Dua zona bersinyal | zona terdekat, lalu skor | SignalBuilder | skenario 9 |
+| Sinyal arah lawan saat basket aktif | ditolak OPPOSITE_BASKET | SignalBuilder | tambah skenario |
+| TP dipotong zona lawan vs BE struktur M5 | H1 menang atas M5 | ExitManager | tambah skenario |
+| Margin kurang saat fill OP3 | fill dilewati, dicatat | RiskGate | skenario 10 |
+| Friday close vs news block | keduanya aktif; close tetap jalan karena exit tidak dihalangi guard | ExitManager | skenario 7 |
+
+## 6. Risiko, lot, ekuitas
+
+1. EquityGuard menyimpan puncak ekuitas sepanjang waktu. DD = (puncak - ekuitas) / puncak. Tier pengali dari tabel DD di parameters.md (100/75/50/25%) dengan histeresis: naik satu tingkat setelah DD turun 1% di bawah batas tier itu.
+2. Saat basket dibuat: bekukan ekuitas dasar dan pengali. Risiko target OP = 0,5 / 1 / 1,5% x pengali x ekuitas dasar. Total basket tidak melebihi 3% x pengali. Perubahan DD di tengah basket hanya berlaku untuk basket berikutnya.
+3. Lot per OP = risiko uang / (jarak entry ke SL bersama x nilai per titik). Normalisasi ke volume step. Bila hasil di bawah volume minimum, ditolak LOT_BELOW_MIN, tidak dibulatkan naik (agar risiko tidak melebihi target). Catat `risk_target_pct` dan `risk_realized_pct`.
+4. AccountProfile (cent atau ECN) hanya memengaruhi volume min/step, komisi, dan margin; persentase risiko sama.
+5. DAILY_LOCK: (ekuitas awal hari - ekuitas sekarang termasuk floating) / ekuitas awal hari mencapai 5%.
+6. Margin dicek di RiskGate sebelum tiap fill, bukan hanya di OP1.
+
+## 7. Data CSV: dikelompokkan per tahap keputusan
+
+### 7.1 Kelompok
+
+| Grup | File | Ditulis dari | Batch | Metrik penilaian (bukan hanya profit) |
+|---|---|---|---|---|
+| G0 Identitas | config_snapshot, run_manifest | OnInit | B0 | param_hash, logic_hash, constants_hash identik untuk run yang sama |
+| G1 Struktur pasar | zones | ZoneEngine | B3 | umur zona, bars_to_break, tingkat tahan per sentuhan |
+| G2 Corong sinyal | signals (termasuk ditolak) | SignalBuilder | B4 | rasio diterima, presisi per bucket skor, distribusi alasan tolak |
+| G3 Eksekusi | baskets, orders | Basket/Exit/OrderExecutor | B6 | R per basket, MAE/MFE, slippage, ops_filled_count |
+| G4 Risiko akun | equity_log | EquityGuard | B5 | DD dari puncak, hari DAILY_LOCK, risiko terpakai |
+
+Relasi: zone_id -> signal_id -> basket_id -> ticket, semuanya dengan run_id. Satu grup hanya ditulis modulnya sendiri (lewat EA), satu penulis per file.
+
+### 7.2 Aturan skema
+
+1. Setiap file punya empat blok kolom berurutan: kunci (run_id, id, schema_version), konteks (fakta saat keputusan: harga, ATR, spread, jam), keputusan (hasil modul + alasan), hasil (diisi kemudian). Simpan nilai mentah (komponen skor, jarak dalam ATR), bukan hanya lolos atau gagal.
+2. `schema_version` per file, format major.minor. Tambah kolom di akhir = minor (ingest tetap menerima). Ubah arti, hapus, atau ubah urutan = major (ingest menolak sampai diperbarui).
+3. ID deterministik: zone_id = hash(simbol, TF, waktu pivot, tipe); signal_id = zone_id + waktu bar M5; basket_id = signal_id + urutan. Peristiwa pasar yang sama punya ID yang sama di semua set parameter sehingga bisa dibandingkan.
+4. `log_floor` skor (konstanta terkunci, usulan 25, di bawah rentang ambang 35-55): sinyal dengan skor di atasnya dicatat walau ditolak, sehingga ambang bisa dievaluasi ulang offline tanpa menjalankan ulang. Batasan: replay offline tidak meniru interaksi antar-basket, jadi kandidat akhir tetap divalidasi ulang di tester.
+5. Flush: zones dan signals periodik lewat OnTimer dan saat OnDeinit; baskets dan orders saat basket selesai; equity_log saat hari baru. Folder live dan tester terpisah. Di Strategy Tester, file ditulis ke sandbox agent, jadi pakai FILE_COMMON atau salin dari folder agent; CSV berita memakai `#property tester_file`.
+6. Kegagalan tulis menaikkan penghitung `log_errors`, tidak menghentikan EA.
+
+### 7.3 Perubahan skema yang diusulkan sebelum v1.0 dikunci
+
+- signals: ganti `structure_id_op2/op3` (tidak ada tabelnya) dengan `op2_struct_time`, `op2_struct_price`, `op3_struct_time`, `op3_struct_price`.
+- baskets: tambah `op2_end_reason` dan `op3_end_reason` (FILLED, CANCEL_M5_OUT, CANCEL_ZONE_INVALID, CANCEL_NEWS, CANCEL_GUARD, EXPIRED), karena pending virtual tidak punya ticket. Definisikan `tolerance_used` atau hapus.
+- config_snapshot: tambah `ea_version`, `logic_hash`, `constants_hash`, `fractal_version`.
+- Semua file: sertakan `ea_version` dan `param_hash`. equity_log: tambah `log_errors`.
+
+## 8. Parameter dan anti-overfitting
+
+### 8.1 Tingkat parameter
+
+| Tingkat | Parameter (dari parameters.md) | Mengubah apa |
+|---|---|---|
+| T1a Fraktal | L/R fraktal H1, L/R fraktal M5 | apa yang dianggap pivot |
+| T1b Zona | amplitudo minimal H1 dan M5, buffer tembus | apa yang dianggap zona dan tembusan |
+| T2 Keputusan | ambang skor M30, RR minimum | sinyal mana yang lolos |
+| T3 Eksekusi | buffer SL, faktor penyempitan SL saat news | bentuk trade |
+| Terkunci | rasio risiko, batas 3% dan 5%, tabel DD, bobot skor, sesi, jendela 12 bar, lock 12 bar, jarak antar OP, re-entry | tidak pernah dioptimasi |
+
+### 8.2 Optimasi bertahap
+
+- Urutan T1a -> T1b -> T2 -> T3. Tiap tahap hanya melepas parameter tingkatnya (maksimal 4 baris parameter bebas sekaligus); tingkat sebelumnya dibekukan di area stabil, bukan di puncak.
+- Metrik tiap tahap dari grupnya: T1 dari G1 (kualitas zona), T2 dari G2 (presisi sinyal per bucket skor), T3 dari G3 (R, MAE/MFE). Setelah semua tahap, uji gabungan memakai kriteria repo: max DD <= 15%, PF >= 1,3, minimal 200 trade per periode, set tetangga juga lolos, uji ulang dengan spread dan slippage lebih buruk.
+
+### 8.3 Protokol data
+
+- Holdout: 3 bulan terakhir tidak disentuh sampai ada satu kandidat final. Label split (IS, OOS, holdout) diberikan oleh `ingest.py` berdasarkan tanggal, bukan oleh EA.
+- Jumlah set yang diuji (`n_trials`) dicatat di manifest walk-forward dan dilaporkan bersama hasil.
+- Perbaikan logika tidak boleh berdasarkan trade OOS atau holdout; analisis trade rugi hanya dari IS.
+- Hasil dengan `logic_hash` atau `constants_hash` berbeda tidak boleh digabung dalam satu seleksi.
+
+### 8.4 Kontrol perubahan
+
+| Perubahan | Versi EA | Skema CSV | Data lama | Validasi ulang |
+|---|---|---|---|---|
+| Ganti nilai .set dalam rentang | tetap | tetap | valid, param_hash baru | walk-forward tingkat terkait |
+| Ubah konstanta terkunci | minor | tetap | tidak digabung | penuh |
+| Ubah logika modul | minor atau major | bila perlu | tidak digabung | penuh + skenario uji |
+| Tambah kolom log saja | patch | minor | valid | tidak perlu |
+| Ubah arti atau hapus kolom | minor | major | ditolak ingest sampai diperbarui | ingest saja |
+
+`param_hash` = hash kanonik atas input yang dioptimasi + `constants_hash` + `ea_version` + `fractal_version`. Algoritma dan kanonikalisasi (urutan, format angka) ditulis sekali dan diuji sama persis di MQL5 dan Python.
+
+## 9. Rencana batch
+
+| Batch | Isi | CSV | Selesai bila |
+|---|---|---|---|
+| B0 Fondasi | Types lengkap, struct Config, Utils, kerangka Clock, CsvWriter + config_snapshot + run_manifest, `#include` per modul, skrip lint dependensi, CI (compile, lint, pytest), rapikan repo (hapus zip dan folder ganda, satu sumber VERSION) | G0 | compile bersih; lint lolos; param_hash MQL5 sama dengan Python untuk 5 contoh .set |
+| B1 Akun dan waktu | AccountProfile, Clock (GMT, DST, rollover, aturan Jumat) | - | skenario 6 dan 8; uji unit tanggal DST |
+| B2 Pivot | PivotFractal, PivotReader, kontrak buffer indikator, embedding | - | hasil identik antara grafik dan tester (tanpa repaint); label HH/HL/LH/LL benar pada data contoh |
+| B3 Zona dan mode | ZoneEngine, ModeSwitch | G1 zones | skenario 1; transisi hanya maju; zone_id sama antar run |
+| B4 Sinyal (SIGNAL_ONLY) | ScoreM30, StructureM5, PatternM5, SignalBuilder; input mode eksekusi SIGNAL_ONLY | G2 signals | skenario 9; tiap sinyal ditolak punya alasan; distribusi alasan wajar pada backtest 12 bulan |
+| B5 Filter dan risiko | SessionFilter, SpreadFilter, NewsFilter, EquityGuard, LotCalculator, RiskGate | G4 equity_log | seluruh matriks 5.5 lulus di test script; skenario 6, 8, dan bagian gate skenario 7 dan 10 |
+| B6 Eksekusi | OrderExecutor, BasketManager, ExitManager | G3 baskets, orders | skenario 1-10 lulus; 0 pelanggaran invariant di backtest 12 bulan |
+| B7 Pipeline Python | ingest (validasi major/minor, gabung ID, label split), walkforward bertahap, make_set | - | pytest nyata (bukan placeholder); ingest menolak skema major asing |
+| B8 Optimasi dan forward | T1a -> T1b -> T2 -> T3 -> uji gabungan; demo forward 4 minggu; live lot minimum | - | kriteria 8.2 lolos pada OOS dan holdout |
+
+Aturan batch:
+
+- Satu cabang dan satu issue per batch; batch berikutnya mulai setelah Selesai-bila terpenuhi.
+- Batch tidak mengubah kontrak batch sebelumnya kecuali lewat amandemen ADR.
+- Modul batch yang belum ada diganti stub yang mengembalikan nilai netral, sehingga EA selalu bisa dikompilasi.
+- Tiap batch menambah test script di `MQL5/Scripts/GoldScalper/Tests` dan memetakan skenario di `tests/scenarios.md`.
+- Perubahan dari roadmap lama: CsvWriter pindah ke B0 dan logging dipecah per batch; ditambah mode SIGNAL_ONLY agar logika sinyal teruji sebelum order; pipeline Python jadi batch sendiri.
+
+## 10. Invariant runtime
+
+1. Maksimal satu basket aktif per simbol, tidak ada basket arah lawan.
+2. Mode basket tidak berubah selama hidupnya.
+3. Status zona hanya maju: UTUH -> TERTEMBUS -> INVALID, atau UTUH -> INVALID.
+4. Status zona dan mode berubah hanya di langkah T2.
+5. Order dibuka hanya dengan GateDecision approved dan request_hash cocok.
+6. Satu SL bersama; SL hanya bergerak ke arah proteksi.
+7. Risiko terealisasi basket tidak melebihi 3% x pengali.
+8. Pembatalan pending selalu diproses sebelum fill pada tick yang sama.
+9. Guard tidak pernah menolak close atau modify protektif.
+10. Penulisan log tidak mengubah state; kegagalan hanya menaikkan log_errors.
+11. Pivot, skor, dan pola hanya membaca bar close (indeks 1).
+
+Build debug memakai ASSERT; build live mencatat event invariant_violation dan masuk mode aman (blok entry baru, exit tetap jalan).
+
+## 11. Keputusan baru yang perlu dikonfirmasi
+
+Hal berikut belum ada di docs repo; ditetapkan sementara agar spesifikasi tidak ambigu. Konfirmasi atau koreksi sebelum B3 dan seterusnya.
+
+1. Batas zona dari pivot: belum ada rumusnya. Usulan: pivot sebagai tepi luar, tebal zona = z x ATR H1, z konstanta terkunci dulu (nilai awal ditentukan bersama, bukan hasil uji).
+2. Jendela konfirmasi 12 bar M5 dibuka saat skor M30 lolos ambang.
+3. OP1 market order pada tick pertama setelah close M5 sinyal; sinyal kedaluwarsa di close M5 berikutnya.
+4. Definisi rugi harian 5% memakai ekuitas termasuk floating (bagian 6, poin 5).
+5. Lot di bawah volume minimum ditolak, tidak dibulatkan naik (penting untuk akun kecil atau cent).
+6. SESSION_OFF tidak menutup posisi terbuka; hanya Jumat yang menutup.
+7. Zona di luar 4 teratas dihapus kecuali ada basket atau pending.
+8. Sentuhan zona dihitung per bar H1.
+9. Ekuitas dasar dan pengali DD dibekukan saat basket dibuat, termasuk untuk lot OP2 dan OP3.
+10. `log_floor` skor 25 dan arti `tolerance_used`.
+
+Item terbuka lama di `docs/open-items.md` (re-entry, jam sesi, bobot skor, aturan Jumat) tetap berlaku dan dipindahkan ke daftar ini saat dikonfirmasi.
+
+## 12. Riwayat amandemen
+
+| Tanggal | Bagian | Perubahan | Alasan |
+|---|---|---|---|
+| 2026-12-19 | semua | Versi awal | Hasil audit keterhubungan repo 0.1.0-skeleton |
