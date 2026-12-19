@@ -1,0 +1,11 @@
+InpFractalLeftH1=5
+InpFractalRightH1=2
+InpFractalLeftM5=2
+InpFractalRightM5=1
+InpMinSwingH1Atr=0.8
+InpMinSwingM5Atr=0.3
+InpBreakBufferAtr=0.15
+InpScoreThreshold=40
+InpMinRR=0.9
+InpSLBufferAtr=0.20
+InpNewsSLFactor=0.5
