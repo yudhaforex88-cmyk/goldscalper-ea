@@ -8,3 +8,7 @@ Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
 ### Changed
 - Documented independent audit remediation proposals A01-A06, expanded G-01..G-30 decision register, CSV anti-overfitting controls and B0 coding evidence requirements. No MQL5 strategy behavior or code was changed in this documentation update.
+- Updated CI checkout to a SHA-256-compatible pinned actions/checkout release.
+- Expanded MQL5 include lint to cover all source files under src/MQL5, including Scripts, while excluding external standard-library includes from project-path resolution.
+- Explicitly allowed official parameter-hash .set fixtures while keeping other .set files ignored.
+- Added an executable version consistency contract for VERSION, GS_EA_VERSION, Python defaults and the MQL5 property version mapping.
