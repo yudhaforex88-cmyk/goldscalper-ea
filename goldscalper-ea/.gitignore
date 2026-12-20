@@ -20,3 +20,6 @@ MQL5/Presets/
 .env.*
 .DS_Store
 Thumbs.db
+
+# Official, version-controlled parameter fixtures
+!tests/fixtures/param_hash/*.set
