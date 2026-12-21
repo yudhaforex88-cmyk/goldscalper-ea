@@ -4,7 +4,7 @@
 **Branch yang diperiksa:** `build/b0-foundation`  
 **Commit dasar yang diperiksa:** `4f8d719eecbdf1c1b4a8e34fed36a33bb5f498b646ee6142a8dc25df10845449`  
 **Ruang lingkup:** inventaris arsip ZIP, struktur repository aktif, nested Git metadata, serta CI/evidence layout.  
-**Status:** INVENTORY COMPLETE — Owner disposition (DEC-09) PENDING.
+**Status:** INVENTORY COMPLETE — DEC-09 APPROVED 2026-12-21; retain archive as a temporary historical snapshot.
 
 ## 1. Ringkasan temuan
 
@@ -202,11 +202,16 @@ Belum ada tindakan archive:
 - Tidak ada konten ZIP yang diekstrak atau disalin kembali.
 - Tidak ada struktur folder aktif yang diubah.
 
-**DEC-09 — PENDING Owner decision.** Setelah inventaris lengkap, Owner perlu menentukan apakah ZIP:
-1. dipertahankan sebagai historical snapshot/backup; atau
-2. dihapus/dipindahkan setelah lima file unik dan embedded Git history ditinjau dan diputuskan penanganannya.
+**DEC-09 — APPROVED 2026-12-21.** Project Owner menyetujui `goldscalper-ea.zip` dipertahankan sebagai snapshot historis sementara.
 
-Rekomendasi implementer: pertahankan arsip untuk sementara sebagai snapshot historis, jangan ekstrak ke folder aktif, dan lakukan recovery selektif hanya setelah keputusan Owner. Tidak ada penghapusan atau pemindahan yang diotorisasi oleh dokumen inventaris ini.
+Batas keputusan:
+- ZIP tetap tracked pada path root `goldscalper-ea.zip` dan tidak diubah.
+- ZIP tidak diekstrak ke folder aktif.
+- Tidak ada file dari arsip yang dipulihkan, disalin, atau digunakan untuk overwrite.
+- Tidak ada pemindahan, penghapusan, atau restrukturisasi repository yang diotorisasi.
+- Perubahan custody/lokasi arsip atau perubahan layout memerlukan keputusan Owner terpisah.
+
+Keputusan ini mencatat preservasi, bukan otorisasi cleanup. Lima file unik dan embedded Git history tetap berada di dalam snapshot historis.
 
 ## 7. Status WP-09
 
@@ -216,7 +221,9 @@ Rekomendasi implementer: pertahankan arsip untuk sementara sebagai snapshot hist
 | ZIP overlap/unique inventory vs HEAD | COMPLETE |
 | Nested project and root CI reconciliation | COMPLETE |
 | Evidence references and commit identity | COMPLETE for CI; MetaEditor checkout SHA still unbound |
-| Owner disposition (DEC-09) | PENDING |
-| Archive move/delete/restructure | NOT AUTHORIZED |
+| Owner disposition (DEC-09) | APPROVED 2026-12-21 — retain ZIP as temporary historical snapshot |
+| Archive move/delete/restructure | NOT AUTHORIZED; no repository mutation |
+| CI evidence and exact commit reference | AVAILABLE — commit-bound CI runs #143/#144 on `4f8d719e...` |
+| Owner-supplied MetaEditor evidence | Preserved; local checkout SHA still unbound |
 
-**WP-09 inventory phase complete. WP-09 acceptance remains OPEN until DEC-09 is recorded and evidence/commit binding is closed.**
+**WP-09 inventory and Owner-disposition work are COMPLETE.** The archive remains untouched. The separate MetaEditor evidence-to-checkout binding remains an evidence follow-up; it does not authorize archive or layout changes.
