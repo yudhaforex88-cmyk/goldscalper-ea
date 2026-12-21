@@ -70,12 +70,12 @@ The plan does not authorize changes to trading strategy, strategy parameters, or
 3. Detect duplicate keys, including alias/canonical collisions; do not use silent last-wins behavior.
 4. Detect and report unknown keys.
 5. Continue rejecting missing required optimized inputs.
-6. Apply step validation only after Owner decides whether step is optimizer-grid-only or mandatory for all .set files.
+6. Enforce step alignment only when generating or validating an optimizer grid. Do not apply optimizer step constraints as a universal validation rule to every input .set file, and do not round off-grid values.
 7. Use five actual MT5-exported .set fixtures supplied by Owner.
 
-**Acceptance:** supported encodings parse; duplicate/alias collisions are detected; unknown assignment keys are rejected except for the two recognized provenance inputs; missing required keys are rejected; fixtures are genuine MT5 exports.
+**Acceptance:** supported encodings parse; duplicate/alias collisions are detected; unknown assignment keys are rejected except for the two recognized provenance inputs; missing required keys are rejected; optimizer-grid generation/validation enforces the declared step; general .set parsing does not reject values solely for being off-grid and does not round them; fixtures are genuine MT5 exports.
 
-**Hold point:** DEC-05 (duplicate optimized keys) and DEC-06 (unknown assignment keys) are resolved by Owner decisions dated 2026-12-21. DEC-04 (step validation semantics) remains OPEN. Five genuine MT5-exported fixtures are still required.
+**Hold point:** DEC-04 (optimizer-grid-only step validation), DEC-05 (duplicate optimized keys), and DEC-06 (unknown assignment keys) are resolved by Owner decisions dated 2026-12-21. Five genuine MT5-exported fixtures are still required.
 
 ### WP-04 — Include lint and dependency coverage
 **Finding:** GS-09 · **Priority:** P1
@@ -200,7 +200,7 @@ Design work may proceed in parallel, but implementation at a hold point must wai
 | DEC-01 | Numeric scale per optimized parameter | WP-02 |
 | DEC-02 | Numeric tolerance per parameter | WP-02 |
 | DEC-03 | Excess-precision rejection policy | WP-02 |
-| DEC-04 | Step validation: optimizer grid only or mandatory .set validation | WP-03 |
+| DEC-04 | **APPROVED 2026-12-21** — enforce parameter steps only for optimizer-grid generation/validation; do not reject or round general `.set` values solely for being off-grid | WP-03 |
 | DEC-05 | **APPROVED 2026-12-21** — reject duplicate occurrences of any recognized optimized parameter, including repeated identical keys and alias/canonical collisions | WP-03 |
 | DEC-06 | **APPROVED 2026-12-21** — reject assignment keys other than the 11 optimized parameters and two known provenance inputs (`InpHistorySource`, `InpTesterModel`) | WP-03 |
 | DEC-07 | Logic manifest structure and versioning | WP-05 |
@@ -222,7 +222,7 @@ No numeric default or policy value is introduced by this ADR.
 
 The reader must fail closed with a parse error. The diagnostic identifies the file, canonical optimized parameter, both source key names, and both line numbers. Neither first-write-wins nor last-write-wins is permitted.
 
-**Boundary:** this decision applies only to duplicate occurrences of the 11 optimized parameters. It does not decide duplicate handling for known non-optimized provenance inputs. Unknown assignment-key handling is governed separately by DEC-06. It does not approve step/range validation; DEC-04 remains OPEN.
+**Boundary:** this decision applies only to duplicate occurrences of the 11 optimized parameters. It does not decide duplicate handling for known non-optimized provenance inputs. Unknown assignment-key handling is governed separately by DEC-06. Step semantics are governed separately by DEC-04.
 
 ### DEC-06 — Owner decision record (2026-12-21)
 
@@ -232,7 +232,19 @@ The reader must fail closed with a parse error. The diagnostic identifies the fi
 
 The two provenance inputs are accepted as recognized EA inputs but are excluded from the returned optimized parameter dictionary and therefore from `param_hash`. Any other `key=value` assignment causes a hard parse error. The diagnostic identifies the filename, line number, and unknown key.
 
-**Boundary:** this decision does not change the existing handling of blank/comment/non-assignment lines. It does not decide duplicate handling for the two known provenance inputs, and it does not approve step/range validation; DEC-04 remains OPEN.
+**Boundary:** this decision does not change the existing handling of blank/comment/non-assignment lines. It does not decide duplicate handling for the two known provenance inputs. Step semantics are governed separately by DEC-04.
+
+### DEC-04 — Owner decision record (2026-12-21)
+
+**APPROVED:** parameter step constraints apply only when generating or validating an optimizer grid. They are not mandatory validation rules for every input `.set` file.
+
+Consequences:
+- The `.set` reader must not reject a value solely because it is not aligned to the optimizer step.
+- The reader must preserve the supplied value; silent rounding or normalization to the grid is prohibited.
+- The existing `case_05.set` value `InpMinSwingM5Atr=0.25` is accepted unchanged even though the recorded optimizer step is 0.1.
+- Optimizer-grid generation/validation must enforce the declared step when that component is implemented.
+
+**Boundary:** this decision resolves step alignment only. It does not introduce a new range-validation rule and does not approve decimal precision, scaled-integer scales, comparison tolerance, or any strategy/default/range/step value change. The locked parameter inventory remains an unchanged historical baseline.
 
 ## 6. Owner validation
 
