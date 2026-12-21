@@ -16,6 +16,12 @@ EXPECTED = {
 def test_five_golden_set_hashes(filename: str, expected: str) -> None:
     assert calculate_param_hash(read_set(FIXTURES / filename)) == expected
 
+def test_read_set_preserves_off_grid_step_value_without_rounding() -> None:
+    values = read_set(FIXTURES / "case_05.set")
+    assert values["MinSwingM5Atr"] == "0.25"
+    assert calculate_param_hash(values) == EXPECTED["case_05.set"]
+
+
 def test_hash_is_independent_of_set_line_order() -> None:
     values = read_set(FIXTURES / "case_01.set")
     assert calculate_param_hash(values) == calculate_param_hash(dict(reversed(list(values.items()))))
