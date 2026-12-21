@@ -92,6 +92,20 @@ Implementation boundary:
 Regression test:
 - `test_read_set_preserves_off_grid_step_value_without_rounding` verifies the parser returns `0.25` unchanged and that the existing case-05 golden hash remains unchanged.
 
+### DEC-04 implementation and CI evidence
+
+The policy/test update is present on commit:
+- `9d65faa2b17754c0c6ed4e07b4f823aeb301149e26c1443eef23c5059f69c245`
+
+Successful CI run on that exact commit:
+- [Push #50728630892](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50728630892) — success.
+
+The job log confirms:
+- Include lint passed; 27 MQL5 source files scanned.
+- Pytest: 30 passed in 0.09s.
+
+This is automated Python/test and source-include lint evidence. It is not MetaEditor compilation or MT5 runtime validation.
+
 ### DEC-05 — Duplicate keys and alias collisions
 
 **Owner decision: APPROVED 2026-12-21.**
