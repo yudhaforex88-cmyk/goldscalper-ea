@@ -1,41 +1,43 @@
-# Legacy B0 Parameter Hash — GS-PARAM-HASH-V1
+# Parameter hash contract
 
-> **Status: LEGACY IMPLEMENTATION RECORD — NOT THE APPROVED G-22 CONTRACT.** G-22 was approved and incorporated into ADR-002 §8.4 on 2026-12-20. The current B0 code still uses this older combined payload. Do not treat it as the future normative definition or change production code until a separate implementation plan is approved.
+**Normative contract:** ADR-002 §8.4 and ADR-002-A07.  
+**Current implementation status:** migration to V2 is in progress on feat/g22-scaled-param-hash.  
+**Legacy:** GS-PARAM-HASH-V1 is historical evidence only.
 
-## Contract
+## GS-PARAM-HASH-V2
 
-The existing B0 implementation's GS-PARAM-HASH-V1 is SHA-256 over a UTF-8 canonical payload. The payload is line-oriented, uses LF (
-) including a final LF, and is independent of .set file row order and locale.
+The parameter hash is SHA-256 over a UTF-8, LF-delimited payload with a final LF. The first line is GS-PARAM-HASH-V2. The remaining lines contain exactly the 11 optimized inputs in this order:
 
-Canonical parameter order and decimal precision:
-
-| Canonical key | MT5 input | Format |
+| Canonical key | MT5 input | Scale |
 |---|---|---:|
-| FractalLeftH1 | InpFractalLeftH1 | integer |
-| FractalRightH1 | InpFractalRightH1 | integer |
-| FractalLeftM5 | InpFractalLeftM5 | integer |
-| FractalRightM5 | InpFractalRightM5 | integer |
-| MinSwingH1Atr | InpMinSwingH1Atr | 2 decimals |
-| MinSwingM5Atr | InpMinSwingM5Atr | 2 decimals |
-| BreakBufferAtr | InpBreakBufferAtr | 2 decimals |
-| ScoreThreshold | InpScoreThreshold | integer |
-| MinRR | InpMinRR | 2 decimals |
-| SLBufferAtr | InpSLBufferAtr | 2 decimals |
-| NewsSLFactor | InpNewsSLFactor | 2 decimals |
+| FractalLeftH1 | InpFractalLeftH1 | 1 |
+| FractalRightH1 | InpFractalRightH1 | 1 |
+| FractalLeftM5 | InpFractalLeftM5 | 1 |
+| FractalRightM5 | InpFractalRightM5 | 1 |
+| MinSwingH1Atr | InpMinSwingH1Atr | 10 |
+| MinSwingM5Atr | InpMinSwingM5Atr | 100 |
+| BreakBufferAtr | InpBreakBufferAtr | 100 |
+| ScoreThreshold | InpScoreThreshold | 1 |
+| MinRR | InpMinRR | 10 |
+| SLBufferAtr | InpSLBufferAtr | 100 |
+| NewsSLFactor | InpNewsSLFactor | 10 |
 
-The legacy payload ends with constants_hash, ea_version, and fractal_version, in that order. Each item is key=value followed by LF. The exact prefix is GS-PARAM-HASH-V1. This membership conflicts with approved G-22, under which param_hash contains only the canonical optimized parameter vector.
+Integer values are serialized as integers. Double values are multiplied by their scale, validated using the one-ULP binary64 rule in A07, and serialized as the resulting integer. No decimal rounding or fixed epsilon is allowed.
 
-The current MQL5 and Python implementations use this legacy ordering and two-decimal formatting for all double inputs. That behavior is documented for reproducibility only. The future serializer must implement ADR-002 §8.4 and the approved parameter-scale table; it must use a new hash format version and matching MQL5/Python test vectors.
+The payload includes no constants_hash, ea_version, fractal_version, InpHistorySource, or InpTesterModel. These values belong to constants/build/run provenance, not parameter identity.
 
-The current B0 logic fingerprint is SHA-256 of the versioned logic-contract identifier in Constants.mqh, not a binary hash of source files. Bump that identifier whenever the approved trading logic contract changes; this prevents datasets from different approved logic generations from being mixed. The constants fingerprint is SHA-256 of the canonical locked-constants manifest in the same file.
+## Binary64 rule
 
-## Golden fixtures
+MQL5 computes scaled = value × scale and compares the unsigned 64-bit IEEE-754 bit patterns of scaled and MathRound(scaled). The absolute ordered bit distance must be <= 1 ULP. Python parses the original token as Decimal, converts it to binary64, applies the same multiplication and bit-distance rule. Invalid/non-finite values, fractional integer inputs, values outside the one-ULP window, and unsafe integer conversion are rejected. See ADR-002-A07 for full detail and test requirements.
 
-Five .set fixtures live in tests/fixtures/param_hash/. Python tests assert their SHA-256 values and verify order independence, provenance sensitivity, and missing-key rejection. MQL5/Scripts/GoldScalper/Tests/ParamHashParity.mq5 runs the same five vectors inside MT5.
+## .set reader
 
-CONST_V1, EA version 0.1.0-b0, and fractal version PF-0.1.0 are fixed fixture provenance values. Production runs use the computed constants hash and actual version identifiers.
+The .set reader accepts the 11 optimized inputs and the two known provenance inputs InpHistorySource and InpTesterModel. The two provenance inputs are excluded from param_hash. Duplicate optimized keys, alias collisions, and unknown assignment keys are rejected. DEC-04 governs optimizer-grid validation only; off-grid values are preserved unchanged and are not rounded.
 
+## Legacy V1 record
 
-## Status against ADR-002-A05
+GS-PARAM-HASH-V1 included constants_hash, ea_version, and fractal_version and formatted all double values to two decimals. Its five expected hashes are not comparable with V2 and must not be used for new runs. Keep old V1 results labeled with their original hash version; do not silently relabel or migrate historical hashes.
 
-The contract above records the current implementation/provenance behavior. The A05 identity separation is approved and incorporated into ADR-002 §8.4. The 11-field optimized parameter vector is the sole member of param_hash. Numeric per-parameter scales and comparison tolerance remain OPEN pending review of docs/parameter-inventory.md. Do not mix outputs produced under different hash-format versions. The current B0 fixture provenance CONST_V1 is not evidence of production constants parity.
+## Fixtures and evidence
+
+The five committed .set fixtures remain origin-unverified until genuine MT5 export provenance is supplied. Their use as deterministic parity inputs does not prove that they were exported by MT5. Python tests and the MQL5 parity script must use the same V2 canonical values and expected hashes. MetaEditor compile and MT5 runtime parity are separate evidence gates and cannot be inferred from CI.
