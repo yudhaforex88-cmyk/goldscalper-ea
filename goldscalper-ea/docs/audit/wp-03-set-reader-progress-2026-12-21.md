@@ -1,8 +1,8 @@
 # WP-03 .set Reader Progress — 2026-12-21
 
 **Branch:** build/b0-foundation  
-**Current branch HEAD at report preparation:** fbed6106414b0624b4b4bf145d329c0c92a727b5ffde7359ee590637110e6646  
-**Status:** PARTIAL — encoding subtask implemented and CI-verified on code/test commit; Owner policy and genuine MT5 fixtures remain open.
+**Base HEAD for this update:** 7852b46f4757ea8d22466e7db9e00b79c8745218eee6a111878f81ef4edc4d2b  
+**Status:** PARTIAL — encoding and Owner-approved duplicate detection implemented; DEC-04, DEC-06 and genuine MT5 fixtures remain open.
 
 ## 1. Current parser behavior before WP-03
 
@@ -71,11 +71,16 @@ The Owner must decide whether step constraints apply only to optimizer-grid gene
 
 ### DEC-05 — Duplicate keys and alias collisions
 
-The reader must detect duplicate occurrences, including:
-- The same recognized key repeated.
-- An alias and its canonical key both mapping to the same optimized parameter.
+**Owner decision: APPROVED 2026-12-21.**
 
-No silent last-write-wins behavior is acceptable under WP-03. The exact Owner-approved reject/report policy is still pending. Current implementation has not yet changed this behavior.
+The reader rejects a file with a parse error when any of the 11 recognized optimized parameters occurs more than once after alias-to-canonical resolution. It rejects both repeated identical source keys and alias/canonical collisions. The diagnostic includes the filename, canonical optimized parameter, both source names and both line numbers. No first-write-wins or last-write-wins behavior is permitted.
+
+Implementation:
+- `tools/param_hash.py` records the first source key and line for each recognized canonical parameter.
+- A second occurrence raises `ValueError` before returning a parameter dictionary.
+- Two test cases cover repeated identical keys and alias/canonical collisions, including diagnostic line information.
+
+This policy does not extend to duplicate non-optimized or unknown keys; those remain outside DEC-05 and DEC-06 is still open.
 
 ### DEC-06 — Unknown keys
 
@@ -93,11 +98,11 @@ The eventual fixture set should preserve source provenance and original bytes so
 
 ## 5. Scope boundary
 
-The completed change covers encoding detection/decoding only. It does not:
-- Choose DEC-04, DEC-05 or DEC-06.
+The implementation covers encoding detection/decoding and the Owner-approved duplicate-key rejection policy. It does not:
+- Decide DEC-04 step validation or DEC-06 unknown-key policy.
 - Add range/step validation.
 - Change the 11-parameter ordering or legacy hash payload.
 - Change MQL5 source, strategy logic, trading rules or input defaults.
 - Claim G-22 hash migration or G3 acceptance.
 
-**WP-03 remains PARTIAL.** Proceed to duplicate/unknown-key behavior only after the corresponding Owner decisions are recorded; complete fixture acceptance only after five genuine MT5 exports are supplied.
+**WP-03 remains PARTIAL.** Complete unknown-key handling only after DEC-06 is approved; complete fixture acceptance only after five genuine MT5 exports are supplied.

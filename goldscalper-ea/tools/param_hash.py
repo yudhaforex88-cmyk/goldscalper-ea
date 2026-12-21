@@ -56,13 +56,23 @@ def read_set(path: str | Path) -> dict[str, str]:
     aliases = {alias: key for key, alias, _ in PARAMETERS}
     aliases.update({key: key for key, _, _ in PARAMETERS})
     text = _decode_set_text(Path(path).read_bytes())
-    for raw_line in text.splitlines():
+    seen: dict[str, tuple[str, int]] = {}
+    for line_number, raw_line in enumerate(text.splitlines(), start=1):
         line = raw_line.strip()
         if not line or line.startswith((";", "#")) or "=" not in line:
             continue
         name, raw_value = line.split("=", 1)
-        key = aliases.get(name.strip())
+        source_name = name.strip()
+        key = aliases.get(source_name)
         if key:
+            if key in seen:
+                first_name, first_line = seen[key]
+                raise ValueError(
+                    f"{Path(path).name}:{line_number}: duplicate optimized parameter "
+                    f"{key}; first occurrence: {first_name} at line {first_line}; "
+                    f"duplicate occurrence: {source_name} at line {line_number}"
+                )
+            seen[key] = (source_name, line_number)
             values[key] = raw_value.split("||", 1)[0].strip()
     return values
 

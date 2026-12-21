@@ -201,7 +201,7 @@ Design work may proceed in parallel, but implementation at a hold point must wai
 | DEC-02 | Numeric tolerance per parameter | WP-02 |
 | DEC-03 | Excess-precision rejection policy | WP-02 |
 | DEC-04 | Step validation: optimizer grid only or mandatory .set validation | WP-03 |
-| DEC-05 | Duplicate-key rejection policy | WP-03 |
+| DEC-05 | **APPROVED 2026-12-21** — reject duplicate occurrences of any recognized optimized parameter, including repeated identical keys and alias/canonical collisions | WP-03 |
 | DEC-06 | Unknown-key rejection or warning policy | WP-03 |
 | DEC-07 | Logic manifest structure and versioning | WP-05 |
 | DEC-08 | Constants hash status and `log_floor` membership under G-28 | WP-05 |
@@ -213,6 +213,16 @@ No numeric default or policy value is introduced by this ADR.
 ### DEC-09 — Owner decision record (2026-12-21)
 
 **APPROVED:** retain the tracked root archive `goldscalper-ea.zip` as a temporary historical snapshot. The archive remains unchanged at its current path. This approval does not authorize extraction into the active project, content restoration, overwrite, relocation, deletion, or restructuring. Any future change to archive custody or repository layout requires a separate explicit Owner decision.
+
+### DEC-05 — Owner decision record (2026-12-21)
+
+**APPROVED:** the `.set` reader must reject a file when any of the 11 recognized optimized parameters occurs more than once. Duplicate detection is performed after alias-to-canonical-name resolution. This includes:
+- Repeating the same source key.
+- Providing both an alias and its canonical parameter name for the same optimized parameter.
+
+The reader must fail closed with a parse error. The diagnostic identifies the file, canonical optimized parameter, both source key names, and both line numbers. Neither first-write-wins nor last-write-wins is permitted.
+
+**Boundary:** this decision applies only to recognized optimized parameters. It does not decide how duplicate non-optimized or unknown keys are treated; DEC-06 remains open. It does not approve step/range validation; DEC-04 remains open.
 
 ## 6. Owner validation
 

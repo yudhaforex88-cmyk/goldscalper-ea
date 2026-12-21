@@ -73,3 +73,36 @@ def test_read_set_rejects_invalid_utf8(tmp_path: Path) -> None:
     path.write_bytes(bytes([0xFF]))
     with pytest.raises(ValueError, match="invalid or unsupported .set encoding"):
         read_set(path)
+
+@pytest.mark.parametrize(
+    ("source", "first_name", "duplicate_name"),
+    [
+        (
+            "InpFractalLeftH1=4\nInpFractalLeftH1=5\n",
+            "InpFractalLeftH1",
+            "InpFractalLeftH1",
+        ),
+        (
+            "InpFractalLeftH1=4\nFractalLeftH1=4\n",
+            "InpFractalLeftH1",
+            "FractalLeftH1",
+        ),
+    ],
+)
+def test_read_set_rejects_duplicate_optimized_keys(
+    tmp_path: Path,
+    source: str,
+    first_name: str,
+    duplicate_name: str,
+) -> None:
+    path = tmp_path / "duplicate.set"
+    path.write_text(source, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="duplicate optimized parameter") as exc_info:
+        read_set(path)
+
+    message = str(exc_info.value)
+    assert "duplicate.set:2" in message
+    assert "FractalLeftH1" in message
+    assert f"{first_name} at line 1" in message
+    assert f"{duplicate_name} at line 2" in message
