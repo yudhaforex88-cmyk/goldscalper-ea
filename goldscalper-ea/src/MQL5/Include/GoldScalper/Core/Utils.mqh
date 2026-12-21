@@ -50,6 +50,8 @@ bool GS_ScaledInteger(const double value,const long scale,long &canonical)
    GS_DoubleBits scaled_bits,nearest_bits;
    scaled_bits.value=scaled;
    nearest_bits.value=nearest;
+   if((scaled_bits.bits & (((ulong)1)<<63))!=0)
+      return false; // reject negative values and negative zero
 
    // All approved optimized double parameters are non-negative, so the
    // unsigned IEEE-754 bit patterns are monotonically ordered.
