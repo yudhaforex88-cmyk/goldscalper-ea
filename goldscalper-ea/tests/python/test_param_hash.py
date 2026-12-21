@@ -1,20 +1,32 @@
+from decimal import Decimal
 from pathlib import Path
 import pytest
-from tools.param_hash import calculate_param_hash, canonical_payload, read_set, _scaled_integer
+from tools.param_hash import (
+    HASH_TEST_VECTORS,
+    PARAMETERS,
+    _scaled_integer,
+    calculate_param_hash,
+    canonical_payload,
+    read_set,
+)
 
 ROOT = Path(__file__).parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "param_hash"
 EXPECTED = {
-    "case_01.set": "555dfe0d0caafbfd2cb033a91c491349b2517cf7ec97a46a91971663368ba9c0",
-    "case_02.set": "0f89c29664b88d84bae0c0e7334e4a5bbaf9dc9028e38ed684de9ddaf00b32f7",
-    "case_03.set": "cbf8ab266adccefbb6b426098d31e34cf52f7cfea0f396f456ab14e7463b0ccc",
-    "case_04.set": "61b5644b4e62e28668c25a8032615f459ad87def481ee39405fcf6a89a9d0e8e",
-    "case_05.set": "757560bf6e583eba8d736f7f010e5fdc8a6cd63317c5d5b8f73af949f5d986a1",
+    f"case_{index:02d}.set": expected
+    for index, (_values, expected) in enumerate(HASH_TEST_VECTORS, start=1)
 }
 
 @pytest.mark.parametrize(("filename", "expected"), EXPECTED.items())
 def test_five_golden_set_hashes(filename: str, expected: str) -> None:
-    assert calculate_param_hash(read_set(FIXTURES / filename)) == expected
+    values = read_set(FIXTURES / filename)
+    vector_index = int(filename.removeprefix("case_").removesuffix(".set")) - 1
+    shared_values, shared_expected = HASH_TEST_VECTORS[vector_index]
+    assert tuple(Decimal(values[key]) for key, _alias, _scale, _integer in PARAMETERS) == tuple(
+        Decimal(value) for value in shared_values
+    )
+    assert expected == shared_expected
+    assert calculate_param_hash(values) == expected
 
 def test_read_set_preserves_off_grid_step_value_without_rounding() -> None:
     values = read_set(FIXTURES / "case_05.set")
