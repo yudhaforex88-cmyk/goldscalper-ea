@@ -1,15 +1,15 @@
 from pathlib import Path
 import pytest
-from tools.param_hash import calculate_param_hash, read_set
+from tools.param_hash import calculate_param_hash, canonical_payload, read_set, _scaled_integer
 
 ROOT = Path(__file__).parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "param_hash"
 EXPECTED = {
-    "case_01.set": "61f80ed77835ec98d5258503b8560f469c4304f1d5d3768ed2d8aa53111ffccf",
-    "case_02.set": "01073f4ef5999d2690116836f5eecaa16025ead178671c91ea354722d16b41c5",
-    "case_03.set": "d5f38a646ed2492d9169a1609928b6a05366a5eed589f5cb4d6b8f565934c1ea",
-    "case_04.set": "f4461de56c1b2f8325c9ca7d33ab3fa4b570f90ab5f47c9251222d3ec4e68a14",
-    "case_05.set": "f6f3e52f6d51ef28916e65aff363edebed2fe4483ead1d024988f886263852c8",
+    "case_01.set": "555dfe0d0caafbfd2cb033a91c491349b2517cf7ec97a46a91971663368ba9c0",
+    "case_02.set": "0f89c29664b88d84bae0c0e7334e4a5bbaf9dc9028e38ed684de9ddaf00b32f7",
+    "case_03.set": "cbf8ab266adccefbb6b426098d31e34cf52f7cfea0f396f456ab14e7463b0ccc",
+    "case_04.set": "61b5644b4e62e28668c25a8032615f459ad87def481ee39405fcf6a89a9d0e8e",
+    "case_05.set": "757560bf6e583eba8d736f7f010e5fdc8a6cd63317c5d5b8f73af949f5d986a1",
 }
 
 @pytest.mark.parametrize(("filename", "expected"), EXPECTED.items())
@@ -31,12 +31,59 @@ def test_hash_changes_when_parameter_changes() -> None:
     values["MinRR"] = "0.81"
     assert calculate_param_hash(values) != EXPECTED["case_01.set"]
 
-def test_hash_changes_when_constants_or_versions_change() -> None:
+def test_hash_excludes_provenance_inputs(tmp_path: Path) -> None:
+    source = (FIXTURES / "case_01.set").read_text(encoding="utf-8")
+    first = tmp_path / "first.set"
+    second = tmp_path / "second.set"
+    first.write_text(
+        "InpHistorySource=MT5_TERMINAL_CACHE\\nInpTesterModel=UNSPECIFIED\\n" + source,
+        encoding="utf-8",
+    )
+    second.write_text(
+        "InpHistorySource=EXTERNAL_TICKS\\nInpTesterModel=EVERY_TICK\\n" + source,
+        encoding="utf-8",
+    )
+    assert calculate_param_hash(read_set(first)) == calculate_param_hash(read_set(second))
+
+
+def test_canonical_payload_is_v2_scaled_integer_only() -> None:
+    values = read_set(FIXTURES / "case_05.set")
+    assert canonical_payload(values) == (
+        "GS-PARAM-HASH-V2\\n"
+        "FractalLeftH1=4\\n"
+        "FractalRightH1=3\\n"
+        "FractalLeftM5=2\\n"
+        "FractalRightM5=2\\n"
+        "MinSwingH1Atr=12\\n"
+        "MinSwingM5Atr=25\\n"
+        "BreakBufferAtr=10\\n"
+        "ScoreThreshold=50\\n"
+        "MinRR=12\\n"
+        "SLBufferAtr=35\\n"
+        "NewsSLFactor=7\\n"
+    )
+
+
+def test_scaled_value_accepts_one_ulp_representation_error() -> None:
+    assert _scaled_integer("0.14", 100, "MinSwingM5Atr") == 14
+
+
+def test_scaled_value_rejects_more_than_one_ulp() -> None:
+    with pytest.raises(ValueError, match="exceeds 1 ULP"):
+        _scaled_integer("0.14000000000000003", 100, "MinSwingM5Atr")
+
+
+@pytest.mark.parametrize("raw", ["NaN", "Infinity", "-Infinity"])
+def test_scaled_value_rejects_non_finite(raw: str) -> None:
+    with pytest.raises(ValueError, match="finite"):
+        _scaled_integer(raw, 100, "MinSwingM5Atr")
+
+
+def test_integer_parameter_rejects_fractional_value() -> None:
     values = read_set(FIXTURES / "case_01.set")
-    base = calculate_param_hash(values)
-    assert calculate_param_hash(values, constants_hash="CONST_V2") != base
-    assert calculate_param_hash(values, ea_version="1.1.1") != base
-    assert calculate_param_hash(values, fractal_version="PF-0.2.0") != base
+    values["FractalLeftH1"] = "4.5"
+    with pytest.raises(ValueError, match="must be an integer"):
+        canonical_payload(values)
 
 def test_missing_parameter_is_rejected() -> None:
     values = read_set(FIXTURES / "case_01.set")
