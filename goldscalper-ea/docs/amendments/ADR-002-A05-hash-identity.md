@@ -59,7 +59,7 @@ A completeness check must classify every GS_* constant as either behavior-affect
 - Hash vectors cover exact canonical payload, adjacent precision values, invalid/excess precision, missing keys, constants changes, logic-manifest changes and version-only changes.
 - Tests prove the compatibility-key serialization is identical in Python and MQL5.
 - CI fails if a behavior-affecting GS_* value is unclassified or not linked to ADR.
-- The identity hierarchy and precision principle are approved and incorporated in ADR-002 §8.4. No code/hash-contract implementation may begin until the complete parameter inventory establishes every scale and the corresponding coding plan is separately approved.
+- The identity hierarchy and precision principle were approved and incorporated in ADR-002 §8.4. At A05 approval time, numeric scales and the separate coding plan remained prerequisites; the numeric hold points were subsequently resolved by owner approval in A07 and the G-22 implementation plan. Remaining B0 acceptance gates still apply.
 
 ## 7. Numeric parameter-scale decision superseded by A07
 
