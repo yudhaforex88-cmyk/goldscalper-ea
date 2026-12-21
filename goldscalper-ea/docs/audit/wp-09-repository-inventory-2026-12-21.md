@@ -193,7 +193,7 @@ CI evidence tersedia untuk commit dasar:
 - Keduanya berjalan pada `build/b0-foundation` dan SHA `4f8d719eecbdf1c1b4a8e34fed36a33bb5f498b646ee6142a8dc25df10845449`.
 - Log CI #143: include lint melintasi 27 file source MQL5; pytest `19 passed`.
 
-Evidence terpisah dicatat di `docs/audit/evidence/WP-09-EVIDENCE-2026-12-21.md`. Bukti compile/parity dari MetaEditor yang diberikan Owner juga dicatat dengan batasan bahwa local `git rev-parse HEAD` belum diberikan, sehingga belum terikat ke commit tertentu.
+Evidence terpisah dicatat di `docs/audit/evidence/WP-09-EVIDENCE-2026-12-21.md`. Addendum compile ulang 2026-12-21 pukul 11:52 WITA sudah terikat ke source commit `4f8d719eecbdf1c1b4a8e34fed36a33bb5f498b646ee6142a8dc25df10845449` melalui SHA checkout lokal, working tree bersih, serta normalisasi dan perbandingan teks 27 file source MQL5. Build number MetaEditor/terminal tetap belum direkam. G3 tetap PARTIAL karena harness parity masih memakai legacy `CONST_V1`.
 
 ## 6. Disposition dan keputusan Owner
 
