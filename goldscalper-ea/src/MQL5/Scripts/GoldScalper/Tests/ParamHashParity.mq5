@@ -18,11 +18,11 @@ void OnStart()
      };
    string expected[5]=
      {
-      "61f80ed77835ec98d5258503b8560f469c4304f1d5d3768ed2d8aa53111ffccf",
-      "01073f4ef5999d2690116836f5eecaa16025ead178671c91ea354722d16b41c5",
-      "d5f38a646ed2492d9169a1609928b6a05366a5eed589f5cb4d6b8f565934c1ea",
-      "f4461de56c1b2f8325c9ca7d33ab3fa4b570f90ab5f47c9251222d3ec4e68a14",
-      "f6f3e52f6d51ef28916e65aff363edebed2fe4483ead1d024988f886263852c8"
+      "555dfe0d0caafbfd2cb033a91c491349b2517cf7ec97a46a91971663368ba9c0",
+      "0f89c29664b88d84bae0c0e7334e4a5bbaf9dc9028e38ed684de9ddaf00b32f7",
+      "cbf8ab266adccefbb6b426098d31e34cf52f7cfea0f396f456ab14e7463b0ccc",
+      "61b5644b4e62e28668c25a8032615f459ad87def481ee39405fcf6a89a9d0e8e",
+      "757560bf6e583eba8d736f7f010e5fdc8a6cd63317c5d5b8f73af949f5d986a1"
      };
    for(int i=0;i<5;i++)
      {
@@ -38,9 +38,9 @@ void OnStart()
       c.min_rr=v[i][8];
       c.sl_buffer_atr=v[i][9];
       c.news_sl_factor=v[i][10];
-      c.constants_hash="CONST_V1";
-      c.ea_version="1.1.0";
-      c.fractal_version="PF-0.1.0";
+      c.constants_hash="IGNORED_BY_PARAM_HASH_V2";
+      c.ea_version="9.9.9";
+      c.fractal_version="PF-9.9.9";
       string actual="";
       if(!GS_CalculateParamHash(c,actual) || actual!=expected[i])
         {
@@ -49,5 +49,16 @@ void OnStart()
         }
       Print("PASS vector ",i+1," hash=",actual);
      }
-   Print("PASS: all 5 MQL5 SHA-256 golden vectors matched Python.");
+   long canonical=0;
+   if(!GS_ScaledInteger(0.14,100,canonical) || canonical!=14)
+     {
+      Print("FAIL one-ULP boundary: expected canonical=14 actual=",canonical);
+      return;
+     }
+   if(GS_ScaledInteger(0.14000000000000003,100,canonical))
+     {
+      Print("FAIL greater-than-one-ULP value was accepted");
+      return;
+     }
+   Print("PASS: all 5 V2 SHA-256 vectors and ULP boundaries matched Python.");
   }
