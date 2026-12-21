@@ -66,6 +66,7 @@ Only these 11 fields are included. constants_hash, ea_version, fractal_version, 
 
 ## 5. Required parity and rejection tests
 
+- Shared input vectors and scales are defined once in ParamHashContract.mqh; Python parses that header and the MQL5 code includes it directly.
 - Shared input vectors produce byte-identical canonical payloads and SHA-256 hashes in Python and MQL5.
 - Include all five existing fixtures, including the off-grid 0.25 value.
 - Test scaled binary64 results exactly integral, exactly one ULP from integer, and more than one ULP away.
