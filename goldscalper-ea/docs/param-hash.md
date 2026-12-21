@@ -26,6 +26,8 @@ Integer values are serialized as integers. Double values are multiplied by their
 
 The payload includes no constants_hash, ea_version, fractal_version, InpHistorySource, or InpTesterModel. These values belong to constants/build/run provenance, not parameter identity.
 
+The single source for the V2 version, scale macros, five shared input vectors, and expected hashes is src/MQL5/Include/GoldScalper/Config/ParamHashContract.mqh. MQL5 includes this contract directly; Python loads its macros and vectors at runtime for the same canonicalization and tests. Do not maintain separate scale or golden-vector copies.
+
 ## Binary64 rule
 
 MQL5 computes scaled = value × scale and compares the unsigned 64-bit IEEE-754 bit patterns of scaled and MathRound(scaled). The absolute ordered bit distance must be <= 1 ULP. Python parses the original token as Decimal, converts it to binary64, applies the same multiplication and bit-distance rule. Invalid/non-finite values, negative zero, fractional integer inputs, values outside the one-ULP window, and unsafe integer conversion are rejected. See ADR-002-A07 for full detail and test requirements.
