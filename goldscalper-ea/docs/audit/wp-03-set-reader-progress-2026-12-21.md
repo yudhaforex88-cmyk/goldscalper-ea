@@ -2,7 +2,7 @@
 
 **Branch:** build/b0-foundation  
 **Latest parser implementation:** `64d6a1bfbdff3845dd1d2ca88042cb8a0d301084668597e8608f47dbc1ad55af`  
-**Status:** PARTIAL — encoding, DEC-05 duplicate rejection, and DEC-06 unknown-key allow-list implemented; DEC-04 and genuine MT5 fixtures remain open.
+**Status:** PARTIAL — encoding, DEC-05 and DEC-06 parser rules implemented; DEC-04 approved and off-grid `.set` preservation regression-tested; five genuine MT5 fixtures remain open.
 
 ## 1. Current parser behavior before WP-03
 
@@ -76,13 +76,21 @@ Both job logs confirm:
 
 These runs verify the DEC-05 parser change and test suite on the exact implementation commit. They do not constitute MetaEditor/MT5 compile or runtime validation.
 
-## 3. Owner decisions still required
+## 3. Owner decisions and implementation status
 
 ### DEC-04 — Parameter step validation
 
-The locked inventory records InpMinSwingM5Atr range 0.2–0.5 and step 0.1. Fixture case_05.set supplies 0.25, which is within the stated range but not on the 0.1 optimizer grid.
+**Owner decision: APPROVED 2026-12-21.** Step constraints apply only to optimizer-grid generation/validation; they are not mandatory validation rules for every input `.set` file.
 
-The Owner must decide whether step constraints apply only to optimizer-grid generation/validation or are mandatory for every .set input. The implementation must not round 0.25 to another value.
+Implementation boundary:
+- `read_set` must not reject a value solely because it is off the optimizer grid.
+- The value must be preserved exactly as supplied; no rounding or normalization is permitted.
+- `case_05.set` value `InpMinSwingM5Atr=0.25` is accepted unchanged although the recorded step is 0.1.
+- Optimizer-grid generation/validation must enforce the declared step when that component is implemented. This WP-03 change does not introduce an optimizer-grid generator or validator; `tools/make_set.py` remains SKELETON.
+- This decision does not add a new range-validation rule or decide numeric precision, scaled-integer scales, or tolerance.
+
+Regression test:
+- `test_read_set_preserves_off_grid_step_value_without_rounding` verifies the parser returns `0.25` unchanged and that the existing case-05 golden hash remains unchanged.
 
 ### DEC-05 — Duplicate keys and alias collisions
 
@@ -95,7 +103,7 @@ Implementation:
 - A second occurrence raises `ValueError` before returning a parameter dictionary.
 - Two test cases cover repeated identical keys and alias/canonical collisions, including diagnostic line information.
 
-This policy does not cover duplicate occurrences of the two known non-optimized provenance inputs. Handling of unknown assignment keys is governed separately by DEC-06.
+This policy does not cover duplicate occurrences of the two known non-optimized provenance inputs. Handling of unknown assignment keys is governed separately by DEC-06. Step alignment is governed separately by DEC-04.
 
 ### DEC-06 — Unknown keys
 
@@ -112,7 +120,7 @@ Implementation:
 - Unknown assignment keys raise `ValueError`; no warning-only or silent-ignore path remains.
 - Tests cover rejection of unknown assignment keys and acceptance/exclusion of both known provenance inputs.
 
-**Boundary:** blank lines, comments, and non-assignment lines retain their existing skip behavior. Duplicate handling for the two provenance inputs is not decided here. DEC-04 step validation remains OPEN.
+**Boundary:** blank lines, comments, and non-assignment lines retain their existing skip behavior. Duplicate handling for the two provenance inputs is not decided here. Step alignment is governed separately by DEC-04.
 
 ### DEC-06 implementation and CI evidence
 
@@ -137,11 +145,12 @@ The eventual fixture set should preserve source provenance and original bytes so
 
 ## 5. Scope boundary
 
-The implementation covers encoding detection/decoding, DEC-05 duplicate optimized-key rejection, and DEC-06 unknown assignment-key rejection. It does not:
-- Decide DEC-04 step validation.
-- Add range/step validation.
+The implementation covers encoding detection/decoding, DEC-05 duplicate optimized-key rejection, DEC-06 unknown assignment-key rejection, and the DEC-04 parser boundary. It does not:
+- Reject `.set` values solely for being off the optimizer grid; the supplied value is preserved without rounding.
+- Implement optimizer-grid generation/validation; `tools/make_set.py` remains SKELETON.
+- Add a new range-validation rule or decide numeric precision/scales/tolerance.
 - Change the 11-parameter ordering or legacy hash payload.
 - Change MQL5 source, strategy logic, trading rules or input defaults.
 - Claim G-22 hash migration or G3 acceptance.
 
-**WP-03 remains PARTIAL.** DEC-04 step semantics and acceptance of five genuine MT5 exports remain open.
+**WP-03 remains PARTIAL.** DEC-04 is approved and its `.set` parser behavior is regression-tested; optimizer-grid generation/validation and acceptance of five genuine MT5 exports remain outstanding.
