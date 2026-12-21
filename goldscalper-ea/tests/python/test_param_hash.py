@@ -37,3 +37,35 @@ def test_missing_parameter_is_rejected() -> None:
     values.pop("MinRR")
     with pytest.raises(ValueError, match="missing optimized parameter"):
         calculate_param_hash(values)
+
+def test_read_set_supports_utf8_with_bom(tmp_path: Path) -> None:
+    path = tmp_path / "utf8_bom.set"
+    path.write_bytes(b"\\xef\\xbb\\xbf" + b"InpFractalLeftH1=4\\r\\n")
+    assert read_set(path) == {"FractalLeftH1": "4"}
+
+
+def test_read_set_supports_utf16_le_bom(tmp_path: Path) -> None:
+    path = tmp_path / "utf16_le.set"
+    path.write_bytes("InpFractalLeftH1=4\\r\\n".encode("utf-16"))
+    assert read_set(path) == {"FractalLeftH1": "4"}
+
+
+def test_read_set_rejects_utf16_be_bom(tmp_path: Path) -> None:
+    path = tmp_path / "utf16_be.set"
+    path.write_bytes(b"\\xfe\\xff" + "InpFractalLeftH1=4\\r\\n".encode("utf-16-be"))
+    with pytest.raises(ValueError, match="UTF-16 BE"):
+        read_set(path)
+
+
+def test_read_set_rejects_utf16_without_bom(tmp_path: Path) -> None:
+    path = tmp_path / "utf16_no_bom.set"
+    path.write_bytes("InpFractalLeftH1=4\\r\\n".encode("utf-16-le"))
+    with pytest.raises(ValueError, match="UTF-16 requires"):
+        read_set(path)
+
+
+def test_read_set_rejects_invalid_utf8(tmp_path: Path) -> None:
+    path = tmp_path / "invalid_utf8.set"
+    path.write_bytes(b"\\xff")
+    with pytest.raises(ValueError, match="invalid or unsupported .set encoding"):
+        read_set(path)
