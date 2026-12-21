@@ -19,9 +19,11 @@ Dataset harus mencakup sinyal diterima dan ditolak beserta alasan, bukan hanya t
 
 EA tidak pernah mengubah parameternya sendiri saat live. Kandidat .set bukan persetujuan untuk deploy live.
 
-## Hash parameter kanonik (B0)
+## Legacy parameter hash (B0)
 
-Hash memakai SHA-256 atas payload UTF-8 kanonik; urutan dan presisi ditetapkan di docs/param-hash.md. Python dan skrip MT5 berbagi lima golden fixture.
+Implementasi B0 saat ini masih menggunakan GS-PARAM-HASH-V1 sebagaimana dicatat di docs/param-hash.md. Ini adalah catatan perilaku legacy untuk reproduksibilitas, bukan kontrak G-22. Kontrak identitas hash yang disetujui berada di ADR-002 §8.4; migrasi implementasi menunggu skala/toleransi numerik dan coding plan terpisah.
+
+Python read_set mendukung UTF-8 (dengan atau tanpa BOM) dan UTF-16 LE dengan BOM, serta menolak encoding yang tidak didukung/invalid. Kebijakan key duplikat, key tidak dikenal, dan validasi step `.set` masih menunggu keputusan Owner. Lima fixture saat ini adalah golden test fixtures; belum diverifikasi sebagai lima ekspor asli dari MT5.
 
 ```bash
 python tools/param_hash.py tests/fixtures/param_hash/case_01.set
