@@ -1,6 +1,6 @@
 # ADR-002-A02 — Zone state and confirmation-window lifecycle
 
-**Status:** Draft proposal — incomplete; not ready for strategy approval or implementation.  
+**Status:** Draft proposal — incomplete; G-14 count boundary approved separately and incorporated into ADR-002 §5.3; remaining A02 scope is not approved for implementation.  
 **Date:** 2026-12-20  
 **Findings:** L-03, L-04, L-06; TS-01, TS-02, TS-08.  
 **Evidence labels:** [V] current ADR rule; [I] consequence analysis; [U] proposed correction.
@@ -11,7 +11,7 @@
 
 [V] ADR-002 §5.3 says an M30 score pass opens a 12-bar M5 confirmation window.
 
-[I] The current wording does not define support/resistance direction, breakout side, distance ranking, whether the pivot-creation bar counts as a touch, or which M5 bar is count 1.
+[I] The current wording does not define support/resistance direction, breakout side, distance ranking, or whether the pivot-creation bar counts as a touch. The M5 confirmation-window count boundary has been resolved separately by Owner decision G-14 and incorporated into ADR-002 §5.3.
 
 ## 2. Confirmation-window identity and lifecycle — L-03 / TS-01
 
@@ -26,13 +26,21 @@ Rules proposed:
 - Record a window cancellation reason distinct from WINDOW_EXPIRED.
 - Window count and expiry must be based on completed M5 bars, not ticks.
 
-**Count boundary remains OPEN (G-14).** The audit's counterexample:
-- M30 closes at 10:30:00.
-- On first tick of M5 bar [10:30, 10:35), T3 opens a window and T4 processes the just-closed bar [10:25, 10:30).
-- If the contemporaneous bar is count 1 under one convention, the twelfth bar and expiry occur earlier than if the next completed M5 bar is count 1.
-- A pattern on [11:25,11:30) is accepted under one interpretation and expired under the other.
+### Owner decision G-14 — APPROVED 2026-12-21 (Option B)
 
-No bar-count convention is selected here. B4 is blocked until G-14 is decided and an example table with exact timestamps is incorporated.
+The qualifying M30 close event opens the 12-bar M5 confirmation window. The M5 candle whose close timestamp is equal to the opening event timestamp is excluded. Bar 1 is the first completed M5 candle whose close timestamp is strictly later than the opening timestamp. Count completed M5 candles from 1 through 12 inclusive. Evaluate bar 12 for the required mode-specific pattern before declaring expiry. If no qualifying pattern has appeared after bar 12 is evaluated, the outcome is `WINDOW_EXPIRED`. A qualifying pattern on bar 12 remains eligible for existing downstream checks.
+
+**Timestamp acceptance trace:**
+
+| Event/bar | M5 interval | Close timestamp | Expected count/result |
+|---|---|---:|---|
+| M30 score pass opens window | — | 10:30:00 | Window opens |
+| Contemporaneous M5 close | 10:25–10:30 | 10:30:00 | Excluded; not count 1 |
+| First post-trigger M5 close | 10:30–10:35 | 10:35:00 | Bar 1 |
+| Final confirmation bar | 11:25–11:30 | 11:30:00 | Bar 12; pattern remains eligible |
+| After bar 12 evaluation | — | 11:30:00 | `WINDOW_EXPIRED` only if no qualifying pattern appeared in bars 1–12 |
+
+This approval resolves only the G-14 count boundary. It does not approve the proposed window identity/cancellation rules above, a re-open/extension policy, session-gap behavior (G-15), zone transition rules, or any other A02 item. B4's G-14 timing ambiguity is resolved; other B4 dependencies remain independently OPEN.
 
 ## 3. Touch counter — L-04 / G-17
 
@@ -125,8 +133,8 @@ Until G-16 is decided, neither top-four membership nor conflict winner is determ
 | L-03 | Window identity/cancel/no-extension proposed; count boundary G-14 OPEN |
 | L-04 | Uncapped touch counter proposed; pivot-bar/retention details G-17/G-10 OPEN |
 | L-06 | Geometry vocabulary and full cross-product table supplied; directional cells remain OPEN |
-| TS-01 | G-14 required before B4 |
+| TS-01 | G-14 approved and incorporated in ADR-002 §5.3; remaining window lifecycle proposals are not approved by this decision |
 | TS-02 | G-16 required before B3; Bounce must not be invalidated by an ambiguous origin-side test |
 | TS-08 | G-16 defines ranking metric before B3/B4 |
 
-Acceptance tests: table-driven test every row, every state/orientation/close combination has exactly one owner-approved result, one touch maximum per H1 bar, and deterministic confirmation-window traces with timestamps. A02 remains a draft until no OPEN transition cells remain.
+Acceptance tests: (1) a timestamped G-14 trace proves that an M5 close equal to the opening timestamp is excluded; the first later close is bar 1; bar 12 is included; a bar-12 pattern is processed before expiry; and no-pattern expiry occurs only after bar 12 evaluation; (2) table-driven test every zone-state/orientation/close combination only after the relevant Owner decisions approve each result; (3) one touch maximum per H1 bar. The G-14 trace is an acceptance-test specification, not evidence that an automated test has already been implemented or run. A02 remains a draft until no OPEN transition cells remain.

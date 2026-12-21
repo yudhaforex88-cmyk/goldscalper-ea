@@ -28,7 +28,7 @@ APPROVED is not equivalent to INCORPORATED. Missing approval date or ADR referen
 | G-11 | Exact 12-H1-bar lock semantics for INVALID zones, including start bar and expiry boundary | B3 | ADR-002 §5.1; L-03/L-06 | Strategy owner | OPEN | — | — | Start/end inclusion must be explicit |
 | G-12 | Evaluation unit for “trade”: OP, basket, or both; corresponding sample-count convention | B7, B8 | ADR-002 §8.2; O-04 | Strategy owner | OPEN | — | — | OPs sharing a basket SL are not automatically independent observations |
 | G-13 | DD-tier thresholds, boundary comparison (>= or >), hysteresis behavior, and status of the existing “1%” hysteresis text | B5 | ADR-002 §6.1; A04; RS-01 | Strategy owner | OPEN | — | — | Existing text is not treated as approved threshold policy |
-| G-14 | Which M5 bar is count 1 in the 12-bar confirmation window and the exact event that opens it | B4 | A02.1; TS-01 | Strategy owner | OPEN | — | — | Audit demonstrates different 12th-bar outcomes |
+| G-14 | Which M5 bar is count 1 in the 12-bar confirmation window and the exact event that opens it | B4 | A02.1; TS-01; explicit Owner approval of Option B (2026-12-21) | Strategy owner | APPROVED | 2026-12-21 | ADR-002 §5.3, §12 | Exclude the M5 candle whose close timestamp equals the M30 window-opening timestamp; bar 1 is the first completed M5 candle with close timestamp strictly later; bar 12 is inclusive and evaluated before WINDOW_EXPIRED is emitted |
 | G-15 | T5 retry policy; whether TradePlan/RR is frozen or recalculated on each attempt; behavior across session/weekend bar gaps | B4, B6 | A01.3; TS-05 | Strategy owner | OPEN | — | — | No implicit retry or expiry behavior |
 | G-16 | Zone orientation (support/resistance), breakout direction, invalidating side, crossed_through semantics, and distance metric/reference price for top-four ranking and nearest-zone conflict | B3, B4 | A02.3; TS-02; TS-08 | Strategy owner | OPEN | — | — | Must resolve every state/orientation/close-class cell |
 | G-17 | Whether a touch on the pivot-creation H1 bar counts, and the exact touch predicate | B3 | A02.2; TS-02 | Strategy owner | OPEN | — | — | Per-bar de-duplication alone does not decide pivot-bar inclusion |
@@ -45,6 +45,14 @@ APPROVED is not equivalent to INCORPORATED. Missing approval date or ADR referen
 | G-28 | Exact log_floor threshold value and whether inclusion is score > floor or score >= floor | B4, B7 | ADR-002 §7.2; open-items item 10 | Strategy owner | OPEN | — | — | Do not infer boundary from current example value |
 | G-29 | Confirm that MinRR is a signal-eligibility test applied by SignalBuilder using RR produced by TradePlanner, or choose another explicit owner/stage | B4 | ADR-002 §5.3 step 4; A01.1; AR-01 | Strategy owner | OPEN | — | — | Current ADR places RR rejection at signal stage; amendment must preserve or explicitly change it |
 | G-30 | Confirm the shared pure calculation contract for initial TradePlan levels and live ExitManager recalculation, including who owns live TP/SL/BE state | B4, B6 | ADR-002 §2/§5.4; A01.1; AR-02 | Strategy owner for formulas; engineering owner for module boundaries | OPEN | — | — | Avoid duplicate formula implementations |
+
+### G-14 — Owner decision record (2026-12-21)
+
+**APPROVED — Option B.** The 12-bar M5 confirmation window is opened by the qualifying M30 close event. The M5 candle that closes at the same timestamp as that opening event is excluded. Bar 1 is the first completed M5 candle whose close timestamp is strictly later than the opening timestamp. Bars are counted from 1 through 12 inclusive. Bar 12 must be evaluated for the required mode-specific pattern before expiry is determined. If no qualifying pattern has appeared after bar 12 is evaluated, the window result is `WINDOW_EXPIRED`. A qualifying pattern on bar 12 remains eligible for the existing downstream checks.
+
+**Boundary:** this approval decides only the count boundary and expiry evaluation order for G-14. It does not approve the other A02 proposals, zone geometry/transitions, pattern definitions, retry behavior, session-gap handling, or any other OPEN decision.
+
+**Acceptance trace:** for an M30 pass at 10:30:00, the M5 candle `[10:25, 10:30)` is excluded; `[10:30, 10:35)` is bar 1; `[11:25, 11:30)` is bar 12. A qualifying pattern on bar 12 is processed; absent a qualifying pattern across bars 1–12, `WINDOW_EXPIRED` is emitted only after bar 12 is evaluated.
 
 ## Governance rules
 1. No code, fixture, parameter file, or subordinate document may choose an implicit default for an OPEN item.

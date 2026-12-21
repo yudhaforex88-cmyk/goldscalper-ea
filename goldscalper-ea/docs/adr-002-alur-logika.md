@@ -123,8 +123,8 @@ UTUH -> BOUNCE. TERTEMBUS -> TREND. INVALID -> NONE. Dievaluasi hanya di T2. Set
 ### 5.3 Pembentukan sinyal (T4)
 
 1. Kandidat: zona berstatus UTUH atau TERTEMBUS dengan mode bukan NONE; arah mengikuti mode (Bounce balik dari zona, Trend searah tembusan).
-2. Skor M30 profil sesuai mode (ScoreBounce atau ScoreTrend) harus lolos ambang. Saat lolos, jendela konfirmasi 12 bar M5 dibuka.
-3. Dalam jendela harus muncul pola M5 sesuai mode (Bounce: pin bar atau engulfing balik arah; Trend: engulfing atau break minor structure). Jendela habis: WINDOW_EXPIRED.
+2. Skor M30 profil sesuai mode (ScoreBounce atau ScoreTrend) harus lolos ambang. Saat lolos pada event close M30, jendela konfirmasi 12 bar M5 dibuka dengan timestamp event tersebut sebagai batas pembukaan.
+3. **Batas hitung jendela (G-14, APPROVED 2026-12-21):** candle M5 yang waktu close-nya sama dengan timestamp pembukaan jendela tidak dihitung. Bar 1 adalah candle M5 pertama yang waktu close-nya lebih besar daripada timestamp pembukaan. Hitung candle M5 yang telah close setelah timestamp tersebut secara berurutan sampai bar 12; bar ke-12 termasuk dalam jendela dan tetap dievaluasi untuk pola. Bila tidak ada pola yang memenuhi syarat setelah evaluasi bar ke-12 selesai, hasilnya WINDOW_EXPIRED. Bila pola memenuhi syarat pada bar ke-12, proses pemeriksaan lanjutan yang sudah ditetapkan sebelum menyatakan expiry.
 4. RR OP1 minimal terpenuhi, kalau tidak RR_BELOW_MIN.
 5. Konflik dua zona di bar yang sama: zona terdekat; imbang: skor M30 tertinggi; yang lain ditolak dengan CONFLICT_FARTHER_ZONE dan tetap dicatat.
 6. Cek basket aktif atau arah lawan, lalu batas re-entry (jeda 6 bar M5, maks 2 basket per zona per hari, maks 4 per hari).
@@ -335,6 +335,7 @@ Item terbuka lama di `docs/open-items.md` (re-entry, jam sesi, bobot skor, atura
 | 2026-12-19 | §13 | Menambahkan register amandemen dan tautan spesifikasi turunan; tidak mengubah aturan strategi | Menjaga traceability dan satu sumber normatif sambil menunggu audit/persetujuan pemilik strategi |
 | 2026-12-20 | §13 | Menambahkan daftar A05 (hash identity) dan A06 (CSV schema) sebagai proposal; tidak mengubah definisi normatif §7/§8.4 | Menangani AR-06/CV-08 tanpa mengadopsi keputusan pemilik |
 | 2026-12-20 | §8.3–§8.4, §12–§13 | Mengadopsi hierarki `param_hash`, `constants_hash`, `logic_hash`, `run_fingerprint`, `compatibility_key`, dan `run_key`; menetapkan prinsip scaled-integer/reject-excess-precision serta batas penggunaan hash provisional | Persetujuan pemilik G-22; skala numerik per parameter tetap OPEN sampai inventaris parameter selesai |
+| 2026-12-21 | §5.3, §12–§13 | Menginkorporasikan keputusan G-14: candle M5 yang close bersamaan dengan pembukaan jendela tidak dihitung; bar 1 adalah candle pertama yang close setelah timestamp pembukaan; bar 12 tetap dievaluasi sebelum WINDOW_EXPIRED | Persetujuan eksplisit Owner atas Pilihan B; tidak mengubah jumlah 12 bar, aturan pola, atau ambang skor |
 
 ## 13. Register amandemen dan status proposal
 
@@ -343,7 +344,7 @@ ADR-002 tetap menjadi satu-satunya sumber normatif arsitektur. Dokumen di `docs/
 | Dokumen | Temuan | Ruang lingkup | Status |
 |---|---|---|---|
 | ADR-002-A01 | L-01, L-02, L-10, L-11, L-12 | kepemilikan keputusan, sinyal vs entry attempt, T5, pemetaan alasan, tipe bersama | Proposed |
-| ADR-002-A02 | L-03, L-04, L-06 | jendela konfirmasi, touch counter, geometri/state zona | Proposed |
+| ADR-002-A02 | L-03, L-04, L-06 | jendela konfirmasi, touch counter, geometri/state zona | Partially incorporated — G-14 approved and incorporated; remaining A02 scope Proposed |
 | ADR-002-A03 | L-08, L-09, L-13 | exit vs modify, state per OP, fill/cancel/skip | Proposed |
 | ADR-002-A04 | L-05, L-07 | kepemilikan DD, pemisahan Friday entry block dan flatten | Proposed |
 | ADR-002-A05 | AR-06, BC-01..BC-04, CV-04 | identitas hash, precision, compatibility key | Incorporated (G-22 approved 2026-12-20; numeric scales/tolerance OPEN) |
