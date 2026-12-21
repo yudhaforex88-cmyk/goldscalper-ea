@@ -77,12 +77,12 @@ bool GS_BuildParamPayload(const Config &cfg,string &payload)
    long sl_buffer=0;
    long news_sl=0;
 
-   if(!GS_ScaledInteger(cfg.min_swing_h1_atr,10,min_swing_h1) ||
-      !GS_ScaledInteger(cfg.min_swing_m5_atr,100,min_swing_m5) ||
-      !GS_ScaledInteger(cfg.break_buffer_atr,100,break_buffer) ||
-      !GS_ScaledInteger(cfg.min_rr,10,min_rr) ||
-      !GS_ScaledInteger(cfg.sl_buffer_atr,100,sl_buffer) ||
-      !GS_ScaledInteger(cfg.news_sl_factor,10,news_sl))
+   if(!GS_ScaledInteger(cfg.min_swing_h1_atr,GS_HASH_SCALE_MIN_SWING_H1,min_swing_h1) ||
+      !GS_ScaledInteger(cfg.min_swing_m5_atr,GS_HASH_SCALE_MIN_SWING_M5,min_swing_m5) ||
+      !GS_ScaledInteger(cfg.break_buffer_atr,GS_HASH_SCALE_BREAK_BUFFER,break_buffer) ||
+      !GS_ScaledInteger(cfg.min_rr,GS_HASH_SCALE_MIN_RR,min_rr) ||
+      !GS_ScaledInteger(cfg.sl_buffer_atr,GS_HASH_SCALE_SL_BUFFER,sl_buffer) ||
+      !GS_ScaledInteger(cfg.news_sl_factor,GS_HASH_SCALE_NEWS_SL_FACTOR,news_sl))
      {
       payload="";
       return false;
