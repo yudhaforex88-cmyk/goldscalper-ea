@@ -25,14 +25,14 @@ Replace the legacy combined V1 hash with the approved G-22 V2 parameter-only has
 
 ### Task 1 — Python canonicalizer (TDD)
 - Add tests for the exact V2 payload and hashes before implementation.
-- Add per-parameter scales and binary64 one-ULP validation.
+- Load the version, per-parameter scales, and parity vectors from the shared MQL5 header ParamHashContract.mqh; apply binary64 one-ULP validation.
 - Parse decimal tokens without locale dependence; reject invalid, non-finite, excess-precision, fractional-integer, missing, and overflow inputs.
 - Remove constants/version fields from the parameter hash API and payload.
 - Keep .set provenance inputs accepted but excluded from the vector/hash.
 - Verify order independence, off-grid 0.25 preservation, and provenance invariance.
 
 ### Task 2 — MQL5 canonicalizer (TDD by shared vectors)
-- Add a binary64 bit reinterpretation helper using a union and compare unsigned bit distance.
+- Include the shared ParamHashContract.mqh; use its scale macros and a binary64 bit reinterpretation helper to compare unsigned bit distance.
 - Scale the seven double parameters and validate within one ULP before conversion to signed 64-bit canonical integers.
 - Build exactly the V2 UTF-8/LF payload with 11 key/value lines after the version header.
 - Exclude constants and software versions.
@@ -40,7 +40,7 @@ Replace the legacy combined V1 hash with the approved G-22 V2 parameter-only has
 
 ### Task 3 — Shared parity vectors
 - Regenerate the five expected vectors from the approved V2 payload.
-- Make Python tests and ParamHashParity.mq5 consume the same canonical values and expected hashes where feasible.
+- Make Python load the shared values/hashes from ParamHashContract.mqh and make ParamHashParity.mq5 include the same header; do not duplicate scale/vector literals.
 - Add boundary vectors for exact, one-ULP accepted, and greater-than-one-ULP rejected cases.
 - Mark existing .set fixtures as provenance-unverified unless an MT5 export record is supplied.
 
