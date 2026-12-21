@@ -37,7 +37,7 @@ For each double input:
 
 The one-ULP allowance compensates only for the final binary64 multiplication representation. It is not a decimal rounding rule, optimizer-step tolerance, or permission to collapse materially distinct parameter values. No decimal rounding is performed. Inputs more than one ULP from the scaled integer are rejected.
 
-For current positive values, unsigned IEEE-754 bit patterns are monotonically ordered. Implementation must use a 64-bit union/reinterpretation helper and integer bit-distance comparison; it must not approximate ULP distance with a fixed epsilon or NormalizeDouble.
+For current non-negative values, unsigned IEEE-754 bit patterns are monotonically ordered. Negative values and negative zero are rejected explicitly. Implementation must use a 64-bit union/reinterpretation helper and integer bit-distance comparison; it must not approximate ULP distance with a fixed epsilon or NormalizeDouble.
 
 ## 3. Python parity rule
 
@@ -69,7 +69,7 @@ Only these 11 fields are included. constants_hash, ea_version, fractal_version, 
 - Shared input vectors produce byte-identical canonical payloads and SHA-256 hashes in Python and MQL5.
 - Include all five existing fixtures, including the off-grid 0.25 value.
 - Test scaled binary64 results exactly integral, exactly one ULP from integer, and more than one ULP away.
-- Reject non-finite values, missing fields, fractional integer parameters, and signed-64-bit overflow.
+- Reject non-finite values, negative zero, missing fields, fractional integer parameters, and signed-64-bit overflow.
 - Verify .set line-order independence while canonical output order remains fixed.
 - Verify changes to constants/build/provenance do not change param_hash.
 - The five committed .set files are not represented as genuine MT5 exports until their origin is independently verified. Hash-vector parity and genuine-export provenance are separate acceptance gates.
