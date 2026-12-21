@@ -3,7 +3,7 @@
 **Status:** Approved and incorporated into ADR-002 §8.4 (2026-12-20).  
 **Date:** 2026-12-20  
 **Findings:** AR-06, BC-01 through BC-04, CV-04; D-01 through D-04.  
-**Owner decision:** G-22 APPROVED (2026-12-20). Numeric per-parameter scales and comparison tolerance remain OPEN pending parameter inventory.
+**Owner decision:** G-22 identity hierarchy and precision principle APPROVED (2026-12-20). Numeric scale and one-ULP comparison subdecision APPROVED separately by owner on 2026-12-21 in ADR-002-A07.
 
 ## 1. Current conflict
 
@@ -60,3 +60,7 @@ A completeness check must classify every GS_* constant as either behavior-affect
 - Tests prove the compatibility-key serialization is identical in Python and MQL5.
 - CI fails if a behavior-affecting GS_* value is unclassified or not linked to ADR.
 - The identity hierarchy and precision principle are approved and incorporated in ADR-002 §8.4. No code/hash-contract implementation may begin until the complete parameter inventory establishes every scale and the corresponding coding plan is separately approved.
+
+## 7. Numeric parameter-scale decision superseded by A07
+
+The previously OPEN numeric scale and comparison-rule items were resolved by owner approval on 2026-12-21. See ADR-002-A07 for the exact per-parameter scale table, GS-PARAM-HASH-V2 payload, and one-ULP IEEE-754 binary64 acceptance rule. A05 remains the record of the original identity hierarchy decision; A07 is normative for the later numeric subdecision. The locked parameter inventory v0.1 was not modified.
