@@ -7,7 +7,8 @@ Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 - Kerangka repositori, dokumen desain, dan stub modul.
 
 ### Changed
-- Extended the Python .set reader to support UTF-8 with/without BOM and UTF-16 LE with BOM; unsupported or invalid encodings now raise explicit errors. Duplicate-key, unknown-key and step-validation policies remain deferred to Owner decisions.
+- Extended the Python .set reader to support UTF-8 with/without BOM and UTF-16 LE with BOM; unsupported or invalid encodings now raise explicit errors.
+- Implemented Owner-approved DEC-05 parsing: duplicate occurrences of any recognized optimized parameter are rejected, including repeated identical keys and alias/canonical collisions. Unknown-key policy (DEC-06) and `.set` step-validation semantics (DEC-04) remain open.
 - Documented independent audit remediation proposals A01-A06, expanded G-01..G-30 decision register, CSV anti-overfitting controls and B0 coding evidence requirements. No MQL5 strategy behavior or code was changed in this documentation update.
 - Updated CI checkout to a SHA-256-compatible pinned actions/checkout release.
 - Expanded MQL5 include lint to cover all source files under src/MQL5, including Scripts, while excluding external standard-library includes from project-path resolution.

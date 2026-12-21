@@ -75,7 +75,7 @@ The plan does not authorize changes to trading strategy, strategy parameters, or
 
 **Acceptance:** supported encodings parse; duplicate/alias collisions are detected; unknown keys are reported; missing required keys are rejected; fixtures are genuine MT5 exports.
 
-**Hold point:** Owner decides duplicate-key and unknown-key rejection policies and step validation semantics.
+**Hold point:** DEC-05 is resolved — Owner approved duplicate rejection for recognized optimized parameters on 2026-12-21. Remaining Owner decisions are DEC-04 (step validation semantics) and DEC-06 (unknown-key handling). Genuine MT5-exported fixtures are still required.
 
 ### WP-04 — Include lint and dependency coverage
 **Finding:** GS-09 · **Priority:** P1
