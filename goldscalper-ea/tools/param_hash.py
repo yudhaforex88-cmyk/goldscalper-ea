@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import math
+import re
 import struct
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -12,21 +13,95 @@ NON_OPTIMIZED_PROVENANCE_INPUTS = frozenset(
     {"InpHistorySource", "InpTesterModel"}
 )
 
-# (canonical key, MT5 input alias, scale, is_integer)
-PARAMETERS = (
-    ("FractalLeftH1", "InpFractalLeftH1", 1, True),
-    ("FractalRightH1", "InpFractalRightH1", 1, True),
-    ("FractalLeftM5", "InpFractalLeftM5", 1, True),
-    ("FractalRightM5", "InpFractalRightM5", 1, True),
-    ("MinSwingH1Atr", "InpMinSwingH1Atr", 10, False),
-    ("MinSwingM5Atr", "InpMinSwingM5Atr", 100, False),
-    ("BreakBufferAtr", "InpBreakBufferAtr", 100, False),
-    ("ScoreThreshold", "InpScoreThreshold", 1, True),
-    ("MinRR", "InpMinRR", 10, False),
-    ("SLBufferAtr", "InpSLBufferAtr", 100, False),
-    ("NewsSLFactor", "InpNewsSLFactor", 10, False),
+# The MQL5 include is the single source for scales and shared parity vectors.
+CONTRACT_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "src"
+    / "MQL5"
+    / "Include"
+    / "GoldScalper"
+    / "Config"
+    / "ParamHashContract.mqh"
 )
-HASH_VERSION = "GS-PARAM-HASH-V2"
+
+
+def _load_shared_contract() -> tuple[str, dict[str, int], tuple[tuple[tuple[str, ...], str], ...]]:
+    source = CONTRACT_PATH.read_text(encoding="utf-8")
+    version_match = re.search(
+        r'^#define GS_PARAM_HASH_VERSION "([^"]+)"$', source, re.MULTILINE
+    )
+    if version_match is None:
+        raise RuntimeError("missing GS_PARAM_HASH_VERSION in shared MQL5 contract")
+
+    scale_macros = {
+        "FractalLeftH1": "GS_HASH_SCALE_FRACTAL_LEFT_H1",
+        "FractalRightH1": "GS_HASH_SCALE_FRACTAL_RIGHT_H1",
+        "FractalLeftM5": "GS_HASH_SCALE_FRACTAL_LEFT_M5",
+        "FractalRightM5": "GS_HASH_SCALE_FRACTAL_RIGHT_M5",
+        "MinSwingH1Atr": "GS_HASH_SCALE_MIN_SWING_H1",
+        "MinSwingM5Atr": "GS_HASH_SCALE_MIN_SWING_M5",
+        "BreakBufferAtr": "GS_HASH_SCALE_BREAK_BUFFER",
+        "ScoreThreshold": "GS_HASH_SCALE_SCORE_THRESHOLD",
+        "MinRR": "GS_HASH_SCALE_MIN_RR",
+        "SLBufferAtr": "GS_HASH_SCALE_SL_BUFFER",
+        "NewsSLFactor": "GS_HASH_SCALE_NEWS_SL_FACTOR",
+    }
+    scales: dict[str, int] = {}
+    for key, macro in scale_macros.items():
+        match = re.search(rf"^#define {macro}\\s+(\\d+)$", source, re.MULTILINE)
+        if match is None:
+            raise RuntimeError(f"missing {macro} in shared MQL5 contract")
+        scales[key] = int(match.group(1))
+
+    vector_values = {
+        int(index): tuple(value.strip() for value in raw.split(","))
+        for index, raw in re.findall(
+            r"^#define GS_HASH_VECTOR_(\\d+)_VALUES \\{([^}]+)\\}$",
+            source,
+            re.MULTILINE,
+        )
+    }
+    vector_hashes = {
+        int(index): digest
+        for index, digest in re.findall(
+            r'^#define GS_HASH_VECTOR_(\\d+)_EXPECTED "([0-9a-f]{64})"$',
+            source,
+            re.MULTILINE,
+        )
+    }
+    if not vector_values or vector_values.keys() != vector_hashes.keys():
+        raise RuntimeError("shared MQL5 hash vectors are incomplete or mismatched")
+    if sorted(vector_values) != list(range(1, len(vector_values) + 1)):
+        raise RuntimeError("shared MQL5 hash vectors must be consecutively numbered")
+    vectors = tuple(
+        (vector_values[index], vector_hashes[index])
+        for index in sorted(vector_values)
+    )
+    if any(len(values) != len(scale_macros) for values, _digest in vectors):
+        raise RuntimeError("shared MQL5 hash vector must contain exactly 11 values")
+    return version_match.group(1), scales, vectors
+
+
+HASH_VERSION, PARAMETER_SCALES, HASH_TEST_VECTORS = _load_shared_contract()
+
+# (canonical key, MT5 input alias, is_integer)
+PARAMETER_FIELDS = (
+    ("FractalLeftH1", "InpFractalLeftH1", True),
+    ("FractalRightH1", "InpFractalRightH1", True),
+    ("FractalLeftM5", "InpFractalLeftM5", True),
+    ("FractalRightM5", "InpFractalRightM5", True),
+    ("MinSwingH1Atr", "InpMinSwingH1Atr", False),
+    ("MinSwingM5Atr", "InpMinSwingM5Atr", False),
+    ("BreakBufferAtr", "InpBreakBufferAtr", False),
+    ("ScoreThreshold", "InpScoreThreshold", True),
+    ("MinRR", "InpMinRR", False),
+    ("SLBufferAtr", "InpSLBufferAtr", False),
+    ("NewsSLFactor", "InpNewsSLFactor", False),
+)
+PARAMETERS = tuple(
+    (key, alias, PARAMETER_SCALES[key], is_integer)
+    for key, alias, is_integer in PARAMETER_FIELDS
+)
 INT64_MIN = -(1 << 63)
 INT64_MAX = (1 << 63) - 1
 UINT64_MASK = (1 << 64) - 1
