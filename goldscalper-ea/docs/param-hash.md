@@ -28,7 +28,7 @@ The payload includes no constants_hash, ea_version, fractal_version, InpHistoryS
 
 ## Binary64 rule
 
-MQL5 computes scaled = value × scale and compares the unsigned 64-bit IEEE-754 bit patterns of scaled and MathRound(scaled). The absolute ordered bit distance must be <= 1 ULP. Python parses the original token as Decimal, converts it to binary64, applies the same multiplication and bit-distance rule. Invalid/non-finite values, fractional integer inputs, values outside the one-ULP window, and unsafe integer conversion are rejected. See ADR-002-A07 for full detail and test requirements.
+MQL5 computes scaled = value × scale and compares the unsigned 64-bit IEEE-754 bit patterns of scaled and MathRound(scaled). The absolute ordered bit distance must be <= 1 ULP. Python parses the original token as Decimal, converts it to binary64, applies the same multiplication and bit-distance rule. Invalid/non-finite values, negative zero, fractional integer inputs, values outside the one-ULP window, and unsafe integer conversion are rejected. See ADR-002-A07 for full detail and test requirements.
 
 ## .set reader
 
