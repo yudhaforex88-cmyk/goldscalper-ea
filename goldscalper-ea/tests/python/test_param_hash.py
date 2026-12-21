@@ -73,6 +73,11 @@ def test_scaled_value_rejects_more_than_one_ulp() -> None:
         _scaled_integer("0.14000000000000003", 100, "MinSwingM5Atr")
 
 
+def test_scaled_value_rejects_negative_zero() -> None:
+    with pytest.raises(ValueError, match="negative zero"):
+        _scaled_integer("-0.0", 100, "MinSwingM5Atr")
+
+
 @pytest.mark.parametrize("raw", ["NaN", "Infinity", "-Infinity"])
 def test_scaled_value_rejects_non_finite(raw: str) -> None:
     with pytest.raises(ValueError, match="finite"):
