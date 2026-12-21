@@ -1,8 +1,8 @@
 # WP-03 .set Reader Progress — 2026-12-21
 
 **Branch:** build/b0-foundation  
-**Base HEAD for this update:** 7852b46f4757ea8d22466e7db9e00b79c8745218eee6a111878f81ef4edc4d2b  
-**Status:** PARTIAL — encoding and Owner-approved duplicate detection implemented; DEC-04, DEC-06 and genuine MT5 fixtures remain open.
+**Latest parser implementation:** `64d6a1bfbdff3845dd1d2ca88042cb8a0d301084668597e8608f47dbc1ad55af`  
+**Status:** PARTIAL — encoding, DEC-05 duplicate rejection, and DEC-06 unknown-key allow-list implemented; DEC-04 and genuine MT5 fixtures remain open.
 
 ## 1. Current parser behavior before WP-03
 
@@ -95,7 +95,7 @@ Implementation:
 - A second occurrence raises `ValueError` before returning a parameter dictionary.
 - Two test cases cover repeated identical keys and alias/canonical collisions, including diagnostic line information.
 
-This policy does not extend to duplicate non-optimized or unknown keys; those remain outside DEC-05 and DEC-06 is still open.
+This policy does not cover duplicate occurrences of the two known non-optimized provenance inputs. Handling of unknown assignment keys is governed separately by DEC-06.
 
 ### DEC-06 — Unknown keys
 
@@ -113,6 +113,21 @@ Implementation:
 - Tests cover rejection of unknown assignment keys and acceptance/exclusion of both known provenance inputs.
 
 **Boundary:** blank lines, comments, and non-assignment lines retain their existing skip behavior. Duplicate handling for the two provenance inputs is not decided here. DEC-04 step validation remains OPEN.
+
+### DEC-06 implementation and CI evidence
+
+Implementation commit:
+- `64d6a1bfbdff3845dd1d2ca88042cb8a0d301084668597e8608f47dbc1ad55af`
+
+Successful CI runs on that exact commit:
+- [Push #50727284899](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50727284899) — success.
+- [PR #50727290011](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50727290011) — success.
+
+Both job logs confirm:
+- Include lint passed; 27 MQL5 source files scanned.
+- Pytest: 29 passed (0.15s on push; 0.22s on pull request).
+
+These runs verify the DEC-06 implementation and tests on the exact implementation commit. They do not constitute MetaEditor/MT5 compile or runtime validation.
 
 ## 4. Genuine MT5 .set exports required
 
