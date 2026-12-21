@@ -51,7 +51,7 @@ The B0 gate is “classification mechanism verified and provisional data barred 
 
 The implementation must define a versioned machine-readable logic manifest listing exact relative file paths, SHA-256 content identities and relevant build/compiler inputs. CI must verify the calculated logic_hash against the manifest and fail when a logic-bearing file changes without an intentional manifest/version update.
 
-run_fingerprint must list exact ordered fields and serialization. It must not be an undefined phrase such as “relevant runtime provenance”. ADR-002 §8.4 defines the approved hierarchy; the precise machine-readable manifest and canonical serializer are engineering deliverables. Numeric parameter scales/tolerance remain OPEN.
+run_fingerprint must list exact ordered fields and serialization. It must not be an undefined phrase such as “relevant runtime provenance”. ADR-002 §8.4 and A07 define the approved hierarchy, per-parameter scales, V2 payload, and one-ULP binary64 rule. The machine-readable manifest and cross-language parity harness remain engineering deliverables.
 
 ## 3. CSV writer contract — D-05 / BC-05
 
