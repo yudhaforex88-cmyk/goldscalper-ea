@@ -58,7 +58,7 @@ def test_g0_schema_version_matches_documentation() -> None:
     assert match
     assert match.group(1) == "1.0"
     assert re.search(
-        rf"Versi skema G0 saat ini:\s*\*\*{re.escape(match.group(1))}\*\*",
+        rf"\*\*Versi skema G0 saat ini:\s*{re.escape(match.group(1))}\*\*",
         document,
     )
 
