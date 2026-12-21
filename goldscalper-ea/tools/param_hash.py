@@ -22,12 +22,41 @@ DEFAULT_CONSTANTS_HASH = "CONST_V1"
 DEFAULT_EA_VERSION = "1.1.0"
 DEFAULT_FRACTAL_VERSION = "PF-0.1.0"
 
+def _decode_set_text(raw: bytes) -> str:
+    """Decode supported MT5 .set encodings without lossy fallback."""
+    if raw.startswith(b"\\xff\\xfe"):
+        try:
+            return raw.decode("utf-16")
+        except UnicodeDecodeError as exc:
+            raise ValueError("invalid UTF-16 LE .set file") from exc
+
+    if raw.startswith(b"\\xfe\\xff"):
+        raise ValueError(
+            "unsupported .set encoding: UTF-16 BE; supported encodings are "
+            "UTF-8 (optional BOM) and UTF-16 LE with BOM"
+        )
+
+    if b"\\x00" in raw:
+        raise ValueError(
+            "unsupported .set encoding: UTF-16 requires a UTF-16 LE BOM"
+        )
+
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError(
+            "invalid or unsupported .set encoding; supported encodings are "
+            "UTF-8 (optional BOM) and UTF-16 LE with BOM"
+        ) from exc
+
+
 def read_set(path: str | Path) -> dict[str, str]:
     """Read MT5 .set lines; ignore optimizer metadata after the first ||."""
     values: dict[str, str] = {}
     aliases = {alias: key for key, alias, _ in PARAMETERS}
     aliases.update({key: key for key, _, _ in PARAMETERS})
-    for raw_line in Path(path).read_text(encoding="utf-8-sig").splitlines():
+    text = _decode_set_text(Path(path).read_bytes())
+    for raw_line in text.splitlines():
         line = raw_line.strip()
         if not line or line.startswith((";", "#")) or "=" not in line:
             continue
