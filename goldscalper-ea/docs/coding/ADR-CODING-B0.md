@@ -109,9 +109,10 @@ Historical context: the earlier audit's CI run #15 failed during checkout. That 
 **Verified CI evidence as of 2026-12-21:**
 - Push run [#143](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50712263685) and PR run [#144](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50712270624) completed successfully on source commit `4f8d719eecbdf1c1b4a8e34fed36a33bb5f498b646ee6142a8dc25df10845449`.
 - Push run [#50724370575](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50724370575) and PR run [#50724375205](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50724375205) completed successfully on documentation/evidence HEAD `09d0203d4a2e7aa4bf8d117666df47cc9f88f632f398584caf323f42b75be808`.
-- The #50724370575 job completed Python syntax, include lint, and pytest steps successfully. Its log reports `include lint passed: 27 MQL5 source files scanned` and `19 passed in 0.09s`.
+- Latest push run [#50725202994](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50725202994) and PR run [#50725207557](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50725207557) completed successfully on WP-11 HEAD `6ea4312a7bbd8e25d7ffc16406aa7286c1c96363f3f2e314bc8eabd9c288fa07`.
+- The #50725202994 job completed Python syntax, include lint, and pytest steps successfully. Its log reports `include lint passed: 27 MQL5 source files scanned` and `19 passed in 0.07s`.
 
-The latest verified CI SHA above is the evidence snapshot for this revision of the coding specification; any later commit must have its own CI result before G4 is carried forward. CI green does not prove MetaEditor compilation or MQL5/Python runtime parity.
+The latest verified CI SHA for this snapshot is `6ea4312a...`; any later commit must have its own CI result before G4 is carried forward. CI green does not prove MetaEditor compilation or MQL5/Python runtime parity.
 
 MetaEditor compilation and MT5 parity require evidence from the Owner's Windows MT5 environment. The Owner-supplied rerun at 2026-12-21 11:52 WITA is recorded in `docs/audit/evidence/WP-09-EVIDENCE-2026-12-21.md`: `GoldScalper.mq5` and `ParamHashParity.mq5` compiled with zero errors and zero warnings against source commit `4f8d719e...`. The MetaEditor and terminal build numbers were not included. The five runtime vectors passed under the legacy `CONST_V1` test contract; this is not full G-22 parity.
 
@@ -132,9 +133,9 @@ Evidence files are records of observed artifacts, not a substitute for testing. 
 | Gate | Required evidence | Current status |
 |---|---|---|
 | MetaEditor compile | Owner-supplied MetaEditor compile logs, source bound to commit `4f8d719e...`; both files 0 errors / 0 warnings. MetaEditor/terminal build numbers absent. | PASS |
-| Include lint | CI run #50724370575 on verified HEAD `09d0203d...`; 27 MQL5 source files scanned, lint passed. | PASS |
+| Include lint | CI run #50725202994 on exact WP-11 HEAD `6ea4312a...`; 27 MQL5 source files scanned, lint passed. | PASS |
 | Production hash parity | 5/5 legacy golden vectors passed in MQL5; harness still uses `CONST_V1`, values remain hard-coded in MQL5, and G-22 actual-constants/scaled-integer contract is not implemented. | PARTIAL |
-| CI | Push #50724370575 and PR #50724375205 both green on exact HEAD `09d0203d...`. Later commits require fresh runs. | PASS on recorded HEAD |
+| CI | Push #50725202994 and PR #50725207557 both green on exact WP-11 HEAD `6ea4312a...`. Later commits require fresh runs. | PASS on recorded HEAD |
 | Repository hygiene | WP-09 archive inventory, ZIP SHA-256, contents/overlap/unique-path disposition, and Owner DEC-09 preservation approval recorded. ZIP retained unchanged. | PASS (WP-09) |
 
 D-01 through D-09 remain implementation work packages. No gate is passed by a specification, Python-only test, lint on an earlier commit, or a document audit. PR #3 must not be merged and B0 must not be declared complete until every gate has independent evidence.
