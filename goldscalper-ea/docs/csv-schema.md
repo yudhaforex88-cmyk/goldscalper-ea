@@ -48,3 +48,88 @@ MT5 Strategy Tester -> CSV mentah -> Python ingest/validasi/join -> evaluasi met
 Pada B0, `config_snapshot` ditulis saat OnInit dan `run_manifest` saat OnDeinit. Manifest mencatat waktu mulai/selesai yang diamati EA, sumber data dan model yang dideklarasikan, `history_quality_note=NOT_ASSESSED_B0`, `history_gap_count=-1` (belum dihitung), serta `log_errors`. Rentang yang diamati EA bukan pengganti audit kelengkapan historis; pemeriksaan gap dan kualitas dataset dilakukan pada pipeline data berikutnya.
 
 Rincian normatif field, flush, ID, dan versi mengikuti ADR-002 §7.
+
+## Inventaris aktual G0 B0 — fakta implementasi
+
+Bagian ini adalah inventaris implementasi pada B0, bukan persetujuan atas perubahan kontrak normatif ADR-002. Sumber pemeriksaan: CsvWriter.mqh (writer), Constants.mqh (versi skema), Types.mqh (tipe konfigurasi), serta pemanggil EA GoldScalper.mq5. Urutan field di bawah mengikuti string header yang benar-benar ditulis oleh kode.
+
+**Versi skema G0 saat ini: 1.0** (GS_CSV_SCHEMA_G0). Satu macro yang sama dipakai oleh kedua file. Kedua file ditulis oleh EA B0; kode saat ini belum mengimplementasikan grup G1–G4.
+
+### config_snapshot.csv
+
+**Jumlah kolom header: 31.** Tabel ini menginventarisasi urutan header, tipe representasi yang ditulis, sumber, dan format aktual.
+
+| # | Field | Representasi | Sumber dan format aktual |
+|---:|---|---|---|
+| 01 | run_id | string | g_gs_run_id; dibuat EA dari simbol, TimeLocal() (detik), dan GetTickCount(). GS_SafeToken hanya mengganti spasi, slash, dan backslash dengan underscore. |
+| 02 | schema_version | string | Macro GS_CSV_SCHEMA_G0, saat ini 1.0. |
+| 03 | symbol | string | Argumen symbol; pemanggil EA mengirim _Symbol. |
+| 04 | timeframe | string | Argumen timeframe; pemanggil EA mengirim EnumToString(_Period). |
+| 05 | ea_version | string | cfg.ea_version; diisi dari GS_EA_VERSION (1.1.0). |
+| 06 | fractal_version | string | cfg.fractal_version; diisi dari GS_FRACTAL_VERSION (PF-0.1.0). |
+| 07 | param_hash | string | cfg.param_hash; hasil GS_CalculateParamHash. |
+| 08 | logic_hash | string | cfg.logic_hash; SHA-256 dari GS_LOGIC_CANONICAL. |
+| 09 | constants_hash | string | cfg.constants_hash; SHA-256 dari GS_CONSTANTS_CANONICAL. |
+| 10 | fractal_left_h1 | integer | cfg.fractal_left_h1; IntegerToString. |
+| 11 | fractal_right_h1 | integer | cfg.fractal_right_h1; IntegerToString. |
+| 12 | fractal_left_m5 | integer | cfg.fractal_left_m5; IntegerToString. |
+| 13 | fractal_right_m5 | integer | cfg.fractal_right_m5; IntegerToString. |
+| 14 | min_swing_h1_atr | decimal | cfg.min_swing_h1_atr; DoubleToString(..., 2). |
+| 15 | min_swing_m5_atr | decimal | cfg.min_swing_m5_atr; DoubleToString(..., 2). |
+| 16 | break_buffer_atr | decimal | cfg.break_buffer_atr; DoubleToString(..., 2). |
+| 17 | score_threshold | integer | cfg.score_threshold; IntegerToString. |
+| 18 | min_rr | decimal | cfg.min_rr; DoubleToString(..., 2). |
+| 19 | sl_buffer_atr | decimal | cfg.sl_buffer_atr; DoubleToString(..., 2). |
+| 20 | news_sl_factor | decimal | cfg.news_sl_factor; DoubleToString(..., 2). |
+| 21 | history_source | string | Argumen history_source; pemanggil EA mengirim InpHistorySource tanpa normalisasi di writer. |
+| 22 | tester_model | string | Argumen tester_model; InpTesterModel saat Strategy Tester, selain itu literal LIVE. |
+| 23 | broker | string | AccountInfoString(ACCOUNT_COMPANY). |
+| 24 | server | string | AccountInfoString(ACCOUNT_SERVER). |
+| 25 | account_currency | string | AccountInfoString(ACCOUNT_CURRENCY). |
+| 26 | account_trade_mode | integer | (int)AccountInfoInteger(ACCOUNT_TRADE_MODE); kode enum numerik, bukan label teks. |
+| 27 | account_margin_mode | integer | (int)AccountInfoInteger(ACCOUNT_MARGIN_MODE); kode enum numerik, bukan label teks. |
+| 28 | symbol_digits | integer | (int)SymbolInfoInteger(symbol, SYMBOL_DIGITS). |
+| 29 | point | decimal | SymbolInfoDouble(symbol, SYMBOL_POINT) diformat dengan _Digits. |
+| 30 | tick_size | decimal | SymbolInfoDouble(symbol, SYMBOL_TRADE_TICK_SIZE) diformat dengan _Digits. |
+| 31 | tick_value | decimal | SymbolInfoDouble(symbol, SYMBOL_TRADE_TICK_VALUE) diformat dengan 2 digit desimal. |
+
+### run_manifest.csv
+
+**Jumlah kolom header: 16.** Urutan berikut juga mengikuti string header aktual.
+
+| # | Field | Representasi | Sumber dan format aktual |
+|---:|---|---|---|
+| 01 | run_id | string | g_gs_run_id yang sama dengan config snapshot pada instance EA tersebut. |
+| 02 | schema_version | string | Macro GS_CSV_SCHEMA_G0, saat ini 1.0. |
+| 03 | symbol | string | Argumen symbol; pemanggil EA mengirim _Symbol. |
+| 04 | period | string | Argumen period; pemanggil EA mengirim EnumToString(_Period). |
+| 05 | ea_version | string | cfg.ea_version; bersumber dari GS_EA_VERSION (1.1.0). |
+| 06 | fractal_version | string | cfg.fractal_version; bersumber dari GS_FRACTAL_VERSION (PF-0.1.0). |
+| 07 | param_hash | string | cfg.param_hash. |
+| 08 | logic_hash | string | cfg.logic_hash. |
+| 09 | constants_hash | string | cfg.constants_hash. |
+| 10 | tester_model | string | InpTesterModel saat Strategy Tester; selain itu literal LIVE. |
+| 11 | history_source | string | InpHistorySource, diteruskan sebagai argumen tanpa normalisasi di writer. |
+| 12 | history_from | string | TimeToString(g_run_started_at, TIME_DATE|TIME_MINUTES); g_run_started_at diambil dari TimeCurrent() pada OnInit. |
+| 13 | history_to | string | TimeToString(TimeCurrent(), TIME_DATE|TIME_MINUTES) pada OnDeinit. |
+| 14 | history_quality_note | string | Pada pemanggil B0 saat ini literal NOT_ASSESSED_B0. |
+| 15 | history_gap_count | integer | Literal -1 pada writer: sentinel bahwa gap belum dihitung; bukan jumlah gap yang terukur. |
+| 16 | log_errors | integer | g_gs_log_errors saat manifest ditulis. Di writer saat ini counter bertambah ketika FileOpen gagal. |
+
+### Aturan serialisasi yang benar-benar diterapkan
+
+- Nama file adalah config_snapshot.csv dan run_manifest.csv. Lokasi dibuat di FILE_COMMON pada GoldScalper/tester/ ketika Strategy Tester aktif, atau GoldScalper/live/ selain itu.
+- Writer membuka file dengan FILE_READ | FILE_WRITE | FILE_CSV | FILE_ANSI | FILE_COMMON dan delimiter ;. Header ditulis hanya bila ukuran file nol; baris berikutnya ditambahkan di akhir file.
+- Header dan baris dikirim sebagai teks dengan terminator CRLF. Nilai baris dirangkai manual dengan delimiter titik koma. Kode saat ini tidak melakukan quoting atau escaping CSV per field.
+- Tidak ada token NULL khusus. String kosong, bila suatu sumber string kosong, menjadi field kosong. Field numerik tidak memiliki representasi NULL eksplisit. Satu-satunya sentinel numerik yang ditetapkan eksplisit pada G0 saat ini adalah history_gap_count = -1.
+- history_from dan history_to hanya memiliki presisi tampilan tanggal dan menit. Kode tidak menambahkan offset atau label zona waktu. Keduanya adalah interval waktu yang diamati EA, bukan bukti kelengkapan rentang historis.
+- account_trade_mode dan account_margin_mode disimpan sebagai kode integer enum MT5. Pemetaan ke label teks tidak dilakukan oleh writer.
+- point dan tick_size menggunakan _Digits saat ini dalam DoubleToString, sedangkan tick_value menggunakan 2 digit. Jangan menafsirkan format ini sebagai presisi kanonik lintas simbol.
+- Penghitungan log_errors belum mencakup semua kemungkinan kegagalan tulis: implementasi menaikkan counter ketika FileOpen mengembalikan INVALID_HANDLE, tetapi tidak memeriksa nilai balik FileWriteString atau FileFlush. Fungsi writer mengembalikan true setelah handle berhasil dibuka dan file ditutup.
+- Karena field disambung sebagai teks mentah, nilai string yang berisi ;, CR, atau LF berpotensi mengubah jumlah/posisi kolom. GS_SafeToken hanya diterapkan pada run_id dan bukan mekanisme escaping CSV umum. Perilaku ini didokumentasikan, tidak diubah dalam pekerjaan D-N1.
+
+### Batas cakupan dokumentasi ini
+
+Daftar di atas mendeskripsikan dua header G0 yang sudah ada pada source revision yang diperiksa. Ini tidak menyatakan bahwa seluruh field normatif ADR-002 §7.2 sudah tersedia, tidak menetapkan skema untuk G1–G4, tidak mengubah aturan major/minor, serta tidak menyetujui format field baru. Field yang belum ditulis atau semantiknya belum dipastikan oleh source tidak boleh diasumsikan tersedia. Perubahan writer, escaping, nullable contract, timestamp/timezone, sentinel, atau versi skema harus melalui keputusan dan perubahan terpisah.
+
+Pemeriksaan otomatis di tests/python/test_g0_csv_schema.py menjaga kesesuaian urutan header dokumentasi dengan source serta memastikan jumlah separator pada ekspresi baris sesuai jumlah field header. Pemeriksaan ini adalah pemeriksaan statis source Python; ia bukan bukti hasil file CSV runtime dari MetaTrader 5.
