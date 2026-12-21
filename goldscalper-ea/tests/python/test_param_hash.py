@@ -36,11 +36,11 @@ def test_hash_excludes_provenance_inputs(tmp_path: Path) -> None:
     first = tmp_path / "first.set"
     second = tmp_path / "second.set"
     first.write_text(
-        "InpHistorySource=MT5_TERMINAL_CACHE\\nInpTesterModel=UNSPECIFIED\\n" + source,
+        "InpHistorySource=MT5_TERMINAL_CACHE\nInpTesterModel=UNSPECIFIED\n" + source,
         encoding="utf-8",
     )
     second.write_text(
-        "InpHistorySource=EXTERNAL_TICKS\\nInpTesterModel=EVERY_TICK\\n" + source,
+        "InpHistorySource=EXTERNAL_TICKS\nInpTesterModel=EVERY_TICK\n" + source,
         encoding="utf-8",
     )
     assert calculate_param_hash(read_set(first)) == calculate_param_hash(read_set(second))
@@ -49,18 +49,18 @@ def test_hash_excludes_provenance_inputs(tmp_path: Path) -> None:
 def test_canonical_payload_is_v2_scaled_integer_only() -> None:
     values = read_set(FIXTURES / "case_05.set")
     assert canonical_payload(values) == (
-        "GS-PARAM-HASH-V2\\n"
-        "FractalLeftH1=4\\n"
-        "FractalRightH1=3\\n"
-        "FractalLeftM5=2\\n"
-        "FractalRightM5=2\\n"
-        "MinSwingH1Atr=12\\n"
-        "MinSwingM5Atr=25\\n"
-        "BreakBufferAtr=10\\n"
-        "ScoreThreshold=50\\n"
-        "MinRR=12\\n"
-        "SLBufferAtr=35\\n"
-        "NewsSLFactor=7\\n"
+        "GS-PARAM-HASH-V2\n"
+        "FractalLeftH1=4\n"
+        "FractalRightH1=3\n"
+        "FractalLeftM5=2\n"
+        "FractalRightM5=2\n"
+        "MinSwingH1Atr=12\n"
+        "MinSwingM5Atr=25\n"
+        "BreakBufferAtr=10\n"
+        "ScoreThreshold=50\n"
+        "MinRR=12\n"
+        "SLBufferAtr=35\n"
+        "NewsSLFactor=7\n"
     )
 
 
