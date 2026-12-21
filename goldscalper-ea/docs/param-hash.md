@@ -1,7 +1,7 @@
 # Parameter hash contract
 
 **Normative contract:** ADR-002 §8.4 and ADR-002-A07.  
-**Current implementation status:** migration to V2 is in progress on feat/g22-scaled-param-hash.  
+**Implementation status:** Python and MQL5 source migrated to V2 on build/g22-scaled-param-hash; CI and MetaEditor verification are pending.  
 **Legacy:** GS-PARAM-HASH-V1 is historical evidence only.
 
 ## GS-PARAM-HASH-V2
