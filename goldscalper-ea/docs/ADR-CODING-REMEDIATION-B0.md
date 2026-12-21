@@ -205,10 +205,14 @@ Design work may proceed in parallel, but implementation at a hold point must wai
 | DEC-06 | Unknown-key rejection or warning policy | WP-03 |
 | DEC-07 | Logic manifest structure and versioning | WP-05 |
 | DEC-08 | Constants hash status and `log_floor` membership under G-28 | WP-05 |
-| DEC-09 | ZIP and nested structure treatment | WP-09 |
+| DEC-09 | APPROVED 2026-12-21 — retain `goldscalper-ea.zip` as a temporary historical snapshot; do not extract, move, delete, or overwrite it | WP-09 |
 | DEC-10 | Final RejectReason/ExitReason and CSV token taxonomy | WP-08 |
 
 No numeric default or policy value is introduced by this ADR.
+
+### DEC-09 — Owner decision record (2026-12-21)
+
+**APPROVED:** retain the tracked root archive `goldscalper-ea.zip` as a temporary historical snapshot. The archive remains unchanged at its current path. This approval does not authorize extraction into the active project, content restoration, overwrite, relocation, deletion, or restructuring. Any future change to archive custody or repository layout requires a separate explicit Owner decision.
 
 ## 6. Owner validation
 
