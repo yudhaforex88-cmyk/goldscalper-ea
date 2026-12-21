@@ -102,11 +102,18 @@ Inspect ZIP archives and duplicate nested directories before proposing deletion.
 
 ## 7. CI and local MT5 boundary
 
-CI must check out the exact PR commit/ref and use a checkout strategy verified against this repository's SHA-256 Git object format. The previous CI run #15 failed during checkout according to the earlier audit; the current HEAD CI result must be checked independently.
+CI must check out the exact PR commit/ref and use a checkout strategy verified against this repository's SHA-256 Git object format.
 
-CI must run Python syntax checks, include lint and pytest. CI green does not prove MetaEditor compilation or MQL5/Python runtime parity.
+Historical context: the earlier audit's CI run #15 failed during checkout. That failure is superseded by the successful B0 remediation runs below; it is historical context, not the current CI status.
 
-MetaEditor compilation and MT5 parity require evidence from the user's Windows MT5 environment. Do not claim these checks passed without their actual logs/output.
+**Verified CI evidence as of 2026-12-21:**
+- Push run [#143](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50712263685) and PR run [#144](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50712270624) completed successfully on source commit `4f8d719eecbdf1c1b4a8e34fed36a33bb5f498b646ee6142a8dc25df10845449`.
+- Push run [#50724370575](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50724370575) and PR run [#50724375205](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50724375205) completed successfully on documentation/evidence HEAD `09d0203d4a2e7aa4bf8d117666df47cc9f88f632f398584caf323f42b75be808`.
+- The #50724370575 job completed Python syntax, include lint, and pytest steps successfully. Its log reports `include lint passed: 27 MQL5 source files scanned` and `19 passed in 0.09s`.
+
+The latest verified CI SHA above is the evidence snapshot for this revision of the coding specification; any later commit must have its own CI result before G4 is carried forward. CI green does not prove MetaEditor compilation or MQL5/Python runtime parity.
+
+MetaEditor compilation and MT5 parity require evidence from the Owner's Windows MT5 environment. The Owner-supplied rerun at 2026-12-21 11:52 WITA is recorded in `docs/audit/evidence/WP-09-EVIDENCE-2026-12-21.md`: `GoldScalper.mq5` and `ParamHashParity.mq5` compiled with zero errors and zero warnings against source commit `4f8d719e...`. The MetaEditor and terminal build numbers were not included. The five runtime vectors passed under the legacy `CONST_V1` test contract; this is not full G-22 parity.
 
 ## 8. Evidence package — BC-09
 
@@ -118,16 +125,16 @@ Store evidence under docs/audit/evidence/ with:
 - repository hygiene inventory and hashes;
 - evidence manifest with SHA-256 for each artifact and date/environment.
 
-Evidence files are not fabricated by this specification. B0 stays NOT VERIFIED until genuine evidence is attached and reviewed.
+Evidence files are records of observed artifacts, not a substitute for testing. Current evidence and limitations are recorded in `docs/audit/evidence/WP-09-EVIDENCE-2026-12-21.md`; each gate below has its own status. B0 is not fully accepted while a required gate remains PARTIAL or NOT VERIFIED.
 
 ## 9. B0 exit gates
 
 | Gate | Required evidence | Current status |
 |---|---|---|
-| MetaEditor compile | build log from target MT5/MetaEditor, zero errors; warnings disclosed | NOT VERIFIED |
-| Include lint | successful full-root lint locally and in CI | NOT VERIFIED on current HEAD |
-| Production hash parity | five genuine MT5 .set cases read by both MQL5 and Python; matching outputs | NOT VERIFIED |
-| CI | green run on exact current PR head | NOT VERIFIED |
-| Repository hygiene | archive/duplicate inventory, unique-content disposition and hashes | NOT VERIFIED |
+| MetaEditor compile | Owner-supplied MetaEditor compile logs, source bound to commit `4f8d719e...`; both files 0 errors / 0 warnings. MetaEditor/terminal build numbers absent. | PASS |
+| Include lint | CI run #50724370575 on verified HEAD `09d0203d...`; 27 MQL5 source files scanned, lint passed. | PASS |
+| Production hash parity | 5/5 legacy golden vectors passed in MQL5; harness still uses `CONST_V1`, values remain hard-coded in MQL5, and G-22 actual-constants/scaled-integer contract is not implemented. | PARTIAL |
+| CI | Push #50724370575 and PR #50724375205 both green on exact HEAD `09d0203d...`. Later commits require fresh runs. | PASS on recorded HEAD |
+| Repository hygiene | WP-09 archive inventory, ZIP SHA-256, contents/overlap/unique-path disposition, and Owner DEC-09 preservation approval recorded. ZIP retained unchanged. | PASS (WP-09) |
 
 D-01 through D-09 remain implementation work packages. No gate is passed by a specification, Python-only test, lint on an earlier commit, or a document audit. PR #3 must not be merged and B0 must not be declared complete until every gate has independent evidence.
