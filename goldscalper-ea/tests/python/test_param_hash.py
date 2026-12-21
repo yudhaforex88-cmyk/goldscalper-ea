@@ -106,3 +106,35 @@ def test_read_set_rejects_duplicate_optimized_keys(
     assert "FractalLeftH1" in message
     assert f"{first_name} at line 1" in message
     assert f"{duplicate_name} at line 2" in message
+
+@pytest.mark.parametrize("unknown_key", ["InpUnknownSwitch", "UnexpectedSetting"])
+def test_read_set_rejects_unknown_assignment_keys(
+    tmp_path: Path,
+    unknown_key: str,
+) -> None:
+    path = tmp_path / "unknown.set"
+    path.write_text(
+        f"InpFractalLeftH1=4\n{unknown_key}=1\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="unknown .set key") as exc_info:
+        read_set(path)
+
+    message = str(exc_info.value)
+    assert "unknown.set:2" in message
+    assert unknown_key in message
+
+
+def test_read_set_accepts_known_provenance_inputs_without_adding_them_to_vector(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "known_provenance.set"
+    path.write_text(
+        "InpHistorySource=MT5_TERMINAL_CACHE\n"
+        "InpTesterModel=UNSPECIFIED\n"
+        "InpFractalLeftH1=4\n",
+        encoding="utf-8",
+    )
+
+    assert read_set(path) == {"FractalLeftH1": "4"}

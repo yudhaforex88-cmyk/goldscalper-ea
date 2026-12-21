@@ -99,11 +99,20 @@ This policy does not extend to duplicate non-optimized or unknown keys; those re
 
 ### DEC-06 — Unknown keys
 
-Current read_set ignores keys outside the 11 optimized aliases. Inputs.mqh also declares two non-optimized provenance inputs:
-- InpHistorySource
-- InpTesterModel
+**Owner decision: APPROVED 2026-12-21.**
 
-These are known EA inputs but are not members of the optimized parameter vector. The parser's inventory should distinguish known non-optimized inputs from genuinely unknown keys. Owner policy for truly unknown keys (reject or warning/report) remains pending.
+The parser accepts the 11 optimized parameters (their aliases or canonical names) and these two known non-optimized provenance inputs:
+- `InpHistorySource`
+- `InpTesterModel`
+
+The two provenance inputs are recognized but are not returned in the optimized parameter dictionary and are not members of `param_hash`. Any other `key=value` assignment is rejected with a hard parse error containing filename, line number, and unknown key.
+
+Implementation:
+- `tools/param_hash.py` defines the two known provenance input names in an explicit allow-list.
+- Unknown assignment keys raise `ValueError`; no warning-only or silent-ignore path remains.
+- Tests cover rejection of unknown assignment keys and acceptance/exclusion of both known provenance inputs.
+
+**Boundary:** blank lines, comments, and non-assignment lines retain their existing skip behavior. Duplicate handling for the two provenance inputs is not decided here. DEC-04 step validation remains OPEN.
 
 ## 4. Genuine MT5 .set exports required
 
@@ -113,11 +122,11 @@ The eventual fixture set should preserve source provenance and original bytes so
 
 ## 5. Scope boundary
 
-The implementation covers encoding detection/decoding and the Owner-approved duplicate-key rejection policy. It does not:
-- Decide DEC-04 step validation or DEC-06 unknown-key policy.
+The implementation covers encoding detection/decoding, DEC-05 duplicate optimized-key rejection, and DEC-06 unknown assignment-key rejection. It does not:
+- Decide DEC-04 step validation.
 - Add range/step validation.
 - Change the 11-parameter ordering or legacy hash payload.
 - Change MQL5 source, strategy logic, trading rules or input defaults.
 - Claim G-22 hash migration or G3 acceptance.
 
-**WP-03 remains PARTIAL.** Complete unknown-key handling only after DEC-06 is approved; complete fixture acceptance only after five genuine MT5 exports are supplied.
+**WP-03 remains PARTIAL.** DEC-04 step semantics and acceptance of five genuine MT5 exports remain open.

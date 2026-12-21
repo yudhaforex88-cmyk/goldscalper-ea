@@ -73,9 +73,9 @@ The plan does not authorize changes to trading strategy, strategy parameters, or
 6. Apply step validation only after Owner decides whether step is optimizer-grid-only or mandatory for all .set files.
 7. Use five actual MT5-exported .set fixtures supplied by Owner.
 
-**Acceptance:** supported encodings parse; duplicate/alias collisions are detected; unknown keys are reported; missing required keys are rejected; fixtures are genuine MT5 exports.
+**Acceptance:** supported encodings parse; duplicate/alias collisions are detected; unknown assignment keys are rejected except for the two recognized provenance inputs; missing required keys are rejected; fixtures are genuine MT5 exports.
 
-**Hold point:** DEC-05 is resolved — Owner approved duplicate rejection for recognized optimized parameters on 2026-12-21. Remaining Owner decisions are DEC-04 (step validation semantics) and DEC-06 (unknown-key handling). Genuine MT5-exported fixtures are still required.
+**Hold point:** DEC-05 (duplicate optimized keys) and DEC-06 (unknown assignment keys) are resolved by Owner decisions dated 2026-12-21. DEC-04 (step validation semantics) remains OPEN. Five genuine MT5-exported fixtures are still required.
 
 ### WP-04 — Include lint and dependency coverage
 **Finding:** GS-09 · **Priority:** P1
@@ -202,7 +202,7 @@ Design work may proceed in parallel, but implementation at a hold point must wai
 | DEC-03 | Excess-precision rejection policy | WP-02 |
 | DEC-04 | Step validation: optimizer grid only or mandatory .set validation | WP-03 |
 | DEC-05 | **APPROVED 2026-12-21** — reject duplicate occurrences of any recognized optimized parameter, including repeated identical keys and alias/canonical collisions | WP-03 |
-| DEC-06 | Unknown-key rejection or warning policy | WP-03 |
+| DEC-06 | **APPROVED 2026-12-21** — reject assignment keys other than the 11 optimized parameters and two known provenance inputs (`InpHistorySource`, `InpTesterModel`) | WP-03 |
 | DEC-07 | Logic manifest structure and versioning | WP-05 |
 | DEC-08 | Constants hash status and `log_floor` membership under G-28 | WP-05 |
 | DEC-09 | APPROVED 2026-12-21 — retain `goldscalper-ea.zip` as a temporary historical snapshot; do not extract, move, delete, or overwrite it | WP-09 |
@@ -222,7 +222,17 @@ No numeric default or policy value is introduced by this ADR.
 
 The reader must fail closed with a parse error. The diagnostic identifies the file, canonical optimized parameter, both source key names, and both line numbers. Neither first-write-wins nor last-write-wins is permitted.
 
-**Boundary:** this decision applies only to recognized optimized parameters. It does not decide how duplicate non-optimized or unknown keys are treated; DEC-06 remains open. It does not approve step/range validation; DEC-04 remains open.
+**Boundary:** this decision applies only to duplicate occurrences of the 11 optimized parameters. It does not decide duplicate handling for known non-optimized provenance inputs. Unknown assignment-key handling is governed separately by DEC-06. It does not approve step/range validation; DEC-04 remains OPEN.
+
+### DEC-06 — Owner decision record (2026-12-21)
+
+**APPROVED:** the `.set` reader must reject any assignment key that is neither:
+- One of the 11 recognized optimized parameters (alias or canonical key); nor
+- One of the two known non-optimized provenance inputs: `InpHistorySource` and `InpTesterModel`.
+
+The two provenance inputs are accepted as recognized EA inputs but are excluded from the returned optimized parameter dictionary and therefore from `param_hash`. Any other `key=value` assignment causes a hard parse error. The diagnostic identifies the filename, line number, and unknown key.
+
+**Boundary:** this decision does not change the existing handling of blank/comment/non-assignment lines. It does not decide duplicate handling for the two known provenance inputs, and it does not approve step/range validation; DEC-04 remains OPEN.
 
 ## 6. Owner validation
 

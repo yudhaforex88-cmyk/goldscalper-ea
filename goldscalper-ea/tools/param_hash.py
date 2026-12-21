@@ -5,6 +5,10 @@ import hashlib
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+NON_OPTIMIZED_PROVENANCE_INPUTS = frozenset(
+    {"InpHistorySource", "InpTesterModel"}
+)
+
 PARAMETERS = (
     ("FractalLeftH1", "InpFractalLeftH1", 0),
     ("FractalRightH1", "InpFractalRightH1", 0),
@@ -51,7 +55,7 @@ def _decode_set_text(raw: bytes) -> str:
 
 
 def read_set(path: str | Path) -> dict[str, str]:
-    """Read MT5 .set lines; ignore optimizer metadata after the first ||."""
+    """Read supported MT5 .set keys; exclude known provenance from the optimized vector."""
     values: dict[str, str] = {}
     aliases = {alias: key for key, alias, _ in PARAMETERS}
     aliases.update({key: key for key, _, _ in PARAMETERS})
@@ -74,6 +78,15 @@ def read_set(path: str | Path) -> dict[str, str]:
                 )
             seen[key] = (source_name, line_number)
             values[key] = raw_value.split("||", 1)[0].strip()
+        elif source_name in NON_OPTIMIZED_PROVENANCE_INPUTS:
+            # Recognized run provenance is accepted but never enters param_hash.
+            continue
+        else:
+            raise ValueError(
+                f"{Path(path).name}:{line_number}: unknown .set key "
+                f"{source_name!r}; expected an optimized parameter or known "
+                "provenance input"
+            )
     return values
 
 def canonical_payload(values: dict[str, str], constants_hash: str = DEFAULT_CONSTANTS_HASH,
