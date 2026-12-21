@@ -107,6 +107,12 @@ The plan does not authorize changes to trading strategy, strategy parameters, or
 3. Add tests for version consistency across EA, constants, and Python tooling.
 4. Add a CHANGELOG entry for changes actually implemented in B0.
 
+**Owner decision recorded 2026-12-21:**
+- Canonical project/EA version: `1.1.0` (SemVer).
+- MQL5 Market metadata uses the required `XXX.YYY` representation. Mapping: `MAJOR.(MINOR × 100 + PATCH)`, with the right-hand component zero-padded to three digits.
+- Example: SemVer `1.1.0` maps to `#property version "1.100"`.
+- Supported mapping bounds are MAJOR >= 1, MINOR 0–9, PATCH 0–99. The canonical project version remains SemVer; the mapped property value is not a second project version source.
+
 **Acceptance:** version mapping is explicit, drift tests pass, and changelog accurately reflects delivered changes.
 
 ### WP-07 — CsvWriter robustness
@@ -179,7 +185,7 @@ Runtime-dependent findings must be verified by Owner in MT5. Telemetry remains p
 | 5 | WP-11 Documentation reconciliation | Current documentation |
 | 6 | WP-03 .set reader | Owner policy and MT5 fixtures |
 | 7 | WP-05 Constants/logic manifest | Manifest decision and G-28 |
-| 8 | WP-08 Enum/CSV tokens | Owner taxonomy decision |
+| 8 | WP-08 Enum/CSV tokens | Owner taxonomy |
 | 9 | WP-07 CsvWriter | Tests and MT5 validation |
 | 10 | WP-02 Hash migration | G-22 numeric/canonicalization decisions |
 | 11 | WP-09 Repository hygiene | Inventory and Owner authorization |

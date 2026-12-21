@@ -19,7 +19,7 @@ PARAMETERS = (
     ("NewsSLFactor", "InpNewsSLFactor", 2),
 )
 DEFAULT_CONSTANTS_HASH = "CONST_V1"
-DEFAULT_EA_VERSION = "0.1.0-b0"
+DEFAULT_EA_VERSION = "1.1.0"
 DEFAULT_FRACTAL_VERSION = "PF-0.1.0"
 
 def read_set(path: str | Path) -> dict[str, str]:

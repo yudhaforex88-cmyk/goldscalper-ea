@@ -12,3 +12,5 @@ Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 - Expanded MQL5 include lint to cover all source files under src/MQL5, including Scripts, while excluding external standard-library includes from project-path resolution.
 - Explicitly allowed official parameter-hash .set fixtures while keeping other .set files ignored.
 - Added an executable version consistency contract for VERSION, GS_EA_VERSION, Python defaults and the MQL5 property version mapping.
+- Set the canonical project and EA version to 1.1.0; mapped it to MQL5 Market metadata version 1.100.
+- Refreshed the five legacy MQL5/Python parameter-hash golden vectors for EA version 1.1.0. This does not implement the deferred G-22 hash migration.

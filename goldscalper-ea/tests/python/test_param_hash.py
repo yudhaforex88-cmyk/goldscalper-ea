@@ -5,11 +5,11 @@ from tools.param_hash import calculate_param_hash, read_set
 ROOT = Path(__file__).parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "param_hash"
 EXPECTED = {
-    "case_01.set": "8f6200edbb91842b9359b7c8dde58b089fe8b506d05322b72a165f338de2dc5d",
-    "case_02.set": "1f4363d6ebd239a9a639993c14998f5046bd182511ff96fddfe04a78ec10ce5f",
-    "case_03.set": "a509e951892208e1f2f00a94d54c8eb983c1438a7dc89f260673743ee3af005f",
-    "case_04.set": "959dc816b70dfb1d11208bdc06caa5fea2ae8fe046fb474dac773d60464e090a",
-    "case_05.set": "4169f66b245c7168204da3275550b59cd18782a1184642e4eb46c21f85b2953a",
+    "case_01.set": "61f80ed77835ec98d5258503b8560f469c4304f1d5d3768ed2d8aa53111ffccf",
+    "case_02.set": "01073f4ef5999d2690116836f5eecaa16025ead178671c91ea354722d16b41c5",
+    "case_03.set": "d5f38a646ed2492d9169a1609928b6a05366a5eed589f5cb4d6b8f565934c1ea",
+    "case_04.set": "f4461de56c1b2f8325c9ca7d33ab3fa4b570f90ab5f47c9251222d3ec4e68a14",
+    "case_05.set": "f6f3e52f6d51ef28916e65aff363edebed2fe4483ead1d024988f886263852c8",
 }
 
 @pytest.mark.parametrize(("filename", "expected"), EXPECTED.items())
@@ -29,7 +29,7 @@ def test_hash_changes_when_constants_or_versions_change() -> None:
     values = read_set(FIXTURES / "case_01.set")
     base = calculate_param_hash(values)
     assert calculate_param_hash(values, constants_hash="CONST_V2") != base
-    assert calculate_param_hash(values, ea_version="0.1.1") != base
+    assert calculate_param_hash(values, ea_version="1.1.1") != base
     assert calculate_param_hash(values, fractal_version="PF-0.2.0") != base
 
 def test_missing_parameter_is_rejected() -> None:

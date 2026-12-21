@@ -2,7 +2,7 @@
 //| GoldScalper.mq5 - B0 bootstrap and passive G0 telemetry only      |
 //+------------------------------------------------------------------+
 #property copyright "GoldScalper"
-#property version   "0.10"
+#property version   "1.100"
 #property strict
 
 #include <GoldScalper/Config/Inputs.mqh>

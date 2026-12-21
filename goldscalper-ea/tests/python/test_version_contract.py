@@ -1,7 +1,26 @@
 from pathlib import Path
 import re
 
+import pytest
+
 ROOT = Path(__file__).parents[2]
+
+
+def mql5_market_version(project_version: str) -> str:
+    """Map SemVer MAJOR.MINOR.PATCH to MQL5 Market MAJOR.MINORPATCH."""
+    match = re.fullmatch(
+        r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?",
+        project_version,
+    )
+    if not match:
+        raise ValueError(f"invalid project version: {project_version}")
+
+    major, minor, patch = (int(part) for part in match.groups())
+    if major < 1 or minor > 9 or patch > 99:
+        raise ValueError(
+            "MQL5 Market mapping requires MAJOR >= 1, MINOR <= 9, PATCH <= 99"
+        )
+    return f"{major}.{minor * 100 + patch:03d}"
 
 
 def test_ea_version_mirrors_and_mql5_property_mapping() -> None:
@@ -21,11 +40,23 @@ def test_ea_version_mirrors_and_mql5_property_mapping() -> None:
     assert macro and macro.group(1) == canonical
     assert python_default and python_default.group(1) == canonical
     assert property_version
+    assert property_version.group(1) == mql5_market_version(canonical)
 
-    # MQL5 property version uses a two-component NN.NN form. The canonical
-    # SemVer major.minor pair is represented as major + two-digit minor;
-    # prerelease/build suffixes remain in VERSION and GS_EA_VERSION.
-    semver = re.fullmatch(r"(\d+)\.(\d+)\.\d+(?:-[0-9A-Za-z.-]+)?", canonical)
-    assert semver
-    expected_property = f"{int(semver.group(1))}.{int(semver.group(2)):02d}"
-    assert property_version.group(1) == expected_property
+
+@pytest.mark.parametrize(
+    ("project_version", "expected"),
+    [
+        ("1.0.0", "1.000"),
+        ("1.1.0", "1.100"),
+        ("1.1.7", "1.107"),
+        ("1.9.99", "1.999"),
+    ],
+)
+def test_mql5_market_version_mapping(project_version: str, expected: str) -> None:
+    assert mql5_market_version(project_version) == expected
+
+
+@pytest.mark.parametrize("project_version", ["0.1.0", "1.10.0", "1.1.100", "01.1.0"])
+def test_rejects_unsupported_mql5_market_version_mapping(project_version: str) -> None:
+    with pytest.raises(ValueError):
+        mql5_market_version(project_version)
