@@ -3,6 +3,7 @@
 //+------------------------------------------------------------------+
 #ifndef GS_UTILS_MQH
 #define GS_UTILS_MQH
+#include <GoldScalper/Config/Constants.mqh>
 #include <GoldScalper/Core/Types.mqh>
 
 union GS_DoubleBits
