@@ -84,6 +84,10 @@ def _load_shared_contract() -> tuple[str, dict[str, int], tuple[tuple[tuple[str,
 
 HASH_VERSION, PARAMETER_SCALES, HASH_TEST_VECTORS = _load_shared_contract()
 
+# Build provenance mirrors; deliberately excluded from param_hash payload.
+DEFAULT_EA_VERSION = "1.1.0"
+DEFAULT_FRACTAL_VERSION = "PF-0.1.0"
+
 # (canonical key, MT5 input alias, is_integer)
 PARAMETER_FIELDS = (
     ("FractalLeftH1", "InpFractalLeftH1", True),
@@ -197,8 +201,8 @@ def _scaled_integer(raw: str, scale: int, key: str) -> int:
         raise ValueError(f"{key} scaled value is not finite")
 
     # All currently approved optimized double parameters have non-negative ranges.
-    if scaled < 0:
-        raise ValueError(f"{key} must be non-negative")
+    if scaled < 0 or (scaled == 0.0 and math.copysign(1.0, scaled) < 0):
+        raise ValueError(f"{key} must be non-negative and not negative zero")
 
     nearest = math.floor(scaled + 0.5)
     if nearest < INT64_MIN or nearest > INT64_MAX:
