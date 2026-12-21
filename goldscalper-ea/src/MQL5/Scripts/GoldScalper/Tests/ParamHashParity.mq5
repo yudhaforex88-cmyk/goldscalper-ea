@@ -60,5 +60,10 @@ void OnStart()
       Print("FAIL greater-than-one-ULP value was accepted");
       return;
      }
+   if(GS_ScaledInteger(-0.0,100,canonical))
+     {
+      Print("FAIL negative zero was accepted");
+      return;
+     }
    Print("PASS: all 5 V2 SHA-256 vectors and ULP boundaries matched Python.");
   }
