@@ -49,10 +49,10 @@ No broken internal link was found in the checked README document index/link set.
 
 ## 5. Verification snapshot and limits
 
-CI baseline used by this documentation update:
-- [Push #50724370575](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50724370575) — success on 09d0203d4a2e7aa4bf8d117666df47cc9f88f632f398584caf323f42b75be808.
-- [PR #50724375205](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50724375205) — success on the same SHA.
-- Push job log reports 27 MQL5 source files scanned and 19 Python tests passed.
+CI baseline and final WP-11 documentation commit:
+- [Push #50724370575](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50724370575) and [PR #50724375205](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50724375205) — success on baseline SHA 09d0203d4a2e7aa4bf8d117666df47cc9f88f632f398584caf323f42b75be808.
+- [Push #50725202994](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50725202994) and [PR #50725207557](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50725207557) — success on WP-11 documentation HEAD 6ea4312a7bbd8e25d7ffc16406aa7286c1c96363f3f2e314bc8eabd9c288fa07.
+- The #50725202994 job log reports Python syntax, include lint and pytest all succeeded; 27 MQL5 source files scanned and 19 Python tests passed in 0.07s.
 
 MetaEditor evidence:
 - The Owner's 2026-12-21 11:52 WITA compile/parity rerun is recorded in docs/audit/evidence/WP-09-EVIDENCE-2026-12-21.md.
@@ -60,7 +60,7 @@ MetaEditor evidence:
 - Both GoldScalper.mq5 and ParamHashParity.mq5 compiled with 0 errors and 0 warnings.
 - G3 remains PARTIAL because current test vectors use legacy CONST_V1; no claim of G-22 production hash parity is made.
 
-The successful CI baseline above predates the documentation commits made by WP-11. Those commits must receive their own CI runs before the new branch HEAD is described as CI-verified.
+The two successful runs #50725202994/#50725207557 validate the WP-11 documentation commit 6ea4312a. A subsequent bookkeeping-only update to docs/coding/ADR-CODING-B0.md was committed as 846c515637c6ecfb5cb3ceed8e75abe1186cf6ba938f16b41d538b681d6f7f33; that later commit requires its own CI result before it is described as CI-verified.
 
 ## 6. Remaining work and hold points
 
