@@ -28,7 +28,7 @@ def test_hash_is_independent_of_set_line_order() -> None:
 
 def test_hash_changes_when_parameter_changes() -> None:
     values = read_set(FIXTURES / "case_01.set")
-    values["MinRR"] = "0.81"
+    values["MinRR"] = "1.0"
     assert calculate_param_hash(values) != EXPECTED["case_01.set"]
 
 def test_hash_excludes_provenance_inputs(tmp_path: Path) -> None:
