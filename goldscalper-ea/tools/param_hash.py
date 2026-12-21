@@ -122,8 +122,8 @@ def _scaled_integer(raw: str, scale: int, key: str) -> int:
         raise ValueError(f"{key} scaled value is not finite")
 
     # All currently approved optimized double parameters have non-negative ranges.
-    if scaled < 0:
-        raise ValueError(f"{key} must be non-negative")
+    if scaled < 0 or (scaled == 0.0 and math.copysign(1.0, scaled) < 0):
+        raise ValueError(f"{key} must be non-negative and not negative zero")
 
     nearest = math.floor(scaled + 0.5)
     if nearest < INT64_MIN or nearest > INT64_MAX:
