@@ -24,19 +24,19 @@ DEFAULT_FRACTAL_VERSION = "PF-0.1.0"
 
 def _decode_set_text(raw: bytes) -> str:
     """Decode supported MT5 .set encodings without lossy fallback."""
-    if raw.startswith(b"\\xff\\xfe"):
+    if raw.startswith(b"\xff\xfe"):
         try:
             return raw.decode("utf-16")
         except UnicodeDecodeError as exc:
             raise ValueError("invalid UTF-16 LE .set file") from exc
 
-    if raw.startswith(b"\\xfe\\xff"):
+    if raw.startswith(b"\xfe\xff"):
         raise ValueError(
             "unsupported .set encoding: UTF-16 BE; supported encodings are "
             "UTF-8 (optional BOM) and UTF-16 LE with BOM"
         )
 
-    if b"\\x00" in raw:
+    if b"\x00" in raw:
         raise ValueError(
             "unsupported .set encoding: UTF-16 requires a UTF-16 LE BOM"
         )
