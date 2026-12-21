@@ -61,6 +61,21 @@ Subsequent commits updated tools documentation and CHANGELOG only:
 
 The CI runs triggered by those documentation follow-ups are tracked separately; the branch HEAD must not be labelled CI-verified until those exact runs complete.
 
+### Owner-approved duplicate detection implementation and CI evidence
+
+Implementation commit:
+- `7cb40708c54c1cca8f3c840ba28690f0c6a47388caac4b9f64a1e42b38a857e5`
+
+Successful CI runs on that exact implementation commit:
+- [Push #50726335413](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50726335413) — success.
+- [PR #50726342661](https://github.com/yudhaforex88-cmyk/goldscalper-ea/actions/runs/50726342661) — success.
+
+Both job logs confirm:
+- Include lint passed; 27 MQL5 source files scanned.
+- Pytest: 26 passed (26 passed in 0.12s on push; 26 passed in 0.09s on pull request).
+
+These runs verify the DEC-05 parser change and test suite on the exact implementation commit. They do not constitute MetaEditor/MT5 compile or runtime validation.
+
 ## 3. Owner decisions still required
 
 ### DEC-04 — Parameter step validation
