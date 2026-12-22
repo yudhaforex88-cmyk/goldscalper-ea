@@ -13,9 +13,9 @@
 ## 0. Executive verdict
 
 **Verdict keseluruhan: BELUM LAYAK UNTUK MERGE / BELUM LAYAK SEBAGAI EA TRADING.**  
-**Verdict terbatas G-22 parameter identity: SOURCE + PYTHON-CI PASS; MQL5 RUNTIME PARITY NOT VERIFIED.**
+**Verdict terbatas G-22 parameter identity: SOURCE + PYTHON-CI PASS; OWNER-SUPPLIED MQL5 COMPILE + RUNTIME PARITY PASS, WITH SOURCE/BUILD PROVENANCE CAVEAT.**
 
-Branch ini menunjukkan implementasi G-22 V2 yang secara dokumentasi dan source sudah jauh lebih konsisten: 11 parameter optimisasi diserialisasi sebagai scaled integers, skala/vector diletakkan dalam satu header MQL5 bersama, dan Python mengonsumsi kontrak tersebut. GitHub Actions pada HEAD yang diaudit sukses. Akan tetapi, CI tidak mengompilasi MQL5 dan tidak menjalankan script parity pada MT5. Source EA sendiri menyatakan status SKELETON dan tidak melakukan trading. Modul Market, Signal, Filters, Risk, Trade, dan indikator fractal yang menentukan perilaku strategi masih berupa stub/TODO.
+Branch ini menunjukkan implementasi G-22 V2 yang secara dokumentasi dan source sudah jauh lebih konsisten: 11 parameter optimisasi diserialisasi sebagai scaled integers, skala/vector diletakkan dalam satu header MQL5 bersama, dan Python mengonsumsi kontrak tersebut. GitHub Actions pada HEAD yang diaudit sukses untuk Python + lint. Selain itu, log MT5 yang disuplai Owner pada 22 Desember 2026 menunjukkan kedua file berhasil dikompilasi (0 errors/0 warnings), kelima hash vector V2 cocok, dan ULP boundary checks PASS. Log tersebut belum mencantumkan source checkout SHA atau versi/build MetaEditor/terminal, sehingga hasilnya diterima sebagai bukti MT5 dari Owner namun binding provenance terhadap HEAD audit belum lengkap. Source EA sendiri menyatakan status SKELETON dan tidak melakukan trading. Modul Market, Signal, Filters, Risk, Trade, dan indikator fractal yang menentukan perilaku strategi masih berupa stub/TODO.
 
 PR #5 masih OPEN dan DRAFT; deskripsi PR sendiri menyatakan merge menunggu bukti MetaEditor/parity, provenance fixture .set, repository hygiene, dan audit independen.
 
@@ -25,7 +25,7 @@ PR #5 masih OPEN dan DRAFT; deskripsi PR sendiri menyatakan merge menunggu bukti
 |---|---|---|
 | A. Scope & architecture readiness | **PARTIAL / BLOCKED FOR TRADING** | Arsitektur dan ownership terdokumentasi; executable strategy modules belum diimplementasikan. Banyak keputusan G-01..G-30 tetap OPEN. |
 | B. G-22 hash contract | **PASS — STATIC/PYTHON** | V2 canonical payload, 11-field membership, shared scales/vectors, rejection tests dan Python suite tampak konsisten. |
-| C. MQL5 compile/runtime parity | **NOT VERIFIED** | Workflow tidak menjalankan MetaEditor; MQL5 parity script hanya tersedia sebagai source, tidak ada bukti run MT5 pada HEAD ini. |
+| C. MQL5 compile/runtime parity | **PASS WITH PROVENANCE CAVEAT** | Owner-supplied log records both MetaEditor compiles at 0 errors/0 warnings and all five V2 runtime vectors + ULP checks PASS; exact source SHA and tool builds are not stated in the log. |
 | D. Risk & execution safety | **NOT IMPLEMENTED / BLOCKED** | RiskGate, LotCalculator, EquityGuard, OrderExecutor, BasketManager, ExitManager masih skeleton. |
 | E. CSV/data provenance | **PARTIAL; BLOCKER BEFORE DATA USE** | G0 snapshot/manifest ada; CSV serialization/error accounting belum robust. G1–G4 belum diimplementasikan. |
 | F. Tests & CI | **PASS FOR CONFIGURED CI ONLY** | Python syntax, include lint, pytest sukses. Tidak membuktikan kompilasi MQL5, tester behavior, order safety atau strategy performance. |
@@ -70,30 +70,30 @@ Severity:
 - **Medium**: perlu ditutup sebelum penggunaan data/produksi tahap terkait.
 - **Low**: dokumentasi/maintainability.
 
-### AUD-22-01 — MQL5 hash runtime parity belum dibuktikan
-**Severity:** HIGH  
-**Classification:** [V]  
-**Status:** OPEN — blocking G-22 runtime acceptance / PR merge.
+### AUD-22-01 — MQL5 compile dan runtime parity sudah dibuktikan; source/build binding belum lengkap
+**Severity:** MEDIUM  
+**Classification:** [V] owner-supplied MT5 log; provenance limitation [V]  
+**Status:** PARTIALLY CLOSED — compile/parity result PASS; source SHA/tool-build traceability remains OPEN.
 
 **Evidence**
-- `src/MQL5/Scripts/GoldScalper/Tests/ParamHashParity.mq5` memuat lima golden vectors, satu ULP boundary accepted, greater-than-one-ULP rejected, dan negative-zero rejected.
-- `.github/workflows/ci.yml` hanya menjalankan Python syntax, `scripts/lint_includes.py`, dan pytest.
-- Workflow secara eksplisit menyatakan MetaEditor compilation tetap langkah lokal Windows sampai self-hosted Windows runner berisi MetaEditor64 dikonfigurasi.
-- Tidak ada bukti dalam branch/CI yang mengikat hasil MetaEditor compile dan output parity script ke SHA `925f910f...`.
+- Owner-supplied `test EA.txt` compile output reports `GoldScalper.mq5`: `0 errors, 0 warnings`, 956 ms.
+- The same log reports `ParamHashParity.mq5`: `0 errors, 0 warnings`, 828 ms.
+- MT5 Journal on 2026.12.22 08:12:50 reports PASS for all five V2 vectors with hashes matching the shared expected values.
+- The script prints: `PASS: all 5 V2 SHA-256 vectors and ULP boundaries matched Python.`
+- Journal records `GoldScalper` loaded successfully and B0 initialized with param hash `0f89c29664b88d84bae0c0e7334e4a5bbaf9dc9028e38ed684de9ddaf00b32f7`.
+- Evidence transcript is preserved at `docs/audit/evidence/MT5-G22-COMPILE-PARITY-2026-12-22.md`.
+- The CI workflow itself still does not run MetaEditor; the MT5 evidence is supplied separately by the Owner.
 
 **Impact**
-Python menguji canonicalizer Python; include lint hanya memeriksa resolusi include. Keduanya tidak membuktikan bahwa MQL5 menerima/menolak nilai floating point identik, membangun payload byte-identik, atau menghasilkan SHA-256 identik pada runtime MT5.
+The previously missing compile/runtime result is now evidenced. The supplied log does not state the compiled Git checkout SHA, source file SHA-256, MetaEditor version/build, or MT5 terminal version/build. It therefore demonstrates success in the Owner's MT5 environment, but the log alone does not independently prove that the compiled source is byte-identical to audited HEAD `925f910f...`.
 
 **Minimal closure**
-1. Owner compile `GoldScalper.mq5` dan `ParamHashParity.mq5` di MetaEditor pada source checkout persis SHA ini.
-2. Jalankan script parity di MT5 dan simpan log yang menunjukkan semua 5 vectors PASS serta boundary checks PASS.
-3. Catat build MetaEditor/terminal, OS, symbol-independent execution, source SHA dan hash file source.
-4. Simpan bukti sebagai audit evidence file baru; jangan ubah status sampai evidence dapat diperiksa.
+Record the source checkout SHA (or file hashes tied to that SHA), MetaEditor version/build, and terminal version/build alongside the compile log. No repeat compile is requested solely to recreate a result that is already present; the outstanding item is evidence traceability.
 
-### AUD-22-02 — MQL5 unsigned-bit ordering, MathRound dan signed-int boundary harus diverifikasi lintas compiler/runtime
-**Severity:** HIGH  
-**Classification:** [I] — analisis source; belum dibuktikan kegagalan.  
-**Status:** OPEN — blocking G-22 runtime acceptance.
+### AUD-22-02 — Perluasan pengujian batas numerik di luar rentang parameter saat ini
+**Severity:** LOW  
+**Classification:** [I] — rekomendasi cakupan uji, bukan defect teramati.  
+**Status:** NON-BLOCKING FOLLOW-UP — current G-22 vectors and exercised ULP checks have runtime PASS evidence.
 
 **Evidence**
 - `GS_ScaledInteger` di `Core/Utils.mqh` mengalikan `double` dengan scale, menghitung `MathRound`, membaca union bits, membandingkan unsigned distance <= 1 ULP, lalu mengkonversi ke `long`.
@@ -101,10 +101,10 @@ Python menguji canonicalizer Python; include lint hanya memeriksa resolusi inclu
 - Implementasi MQL5 secara eksplisit menolak sign bit (nilai negatif dan negative zero), sesuai rentang optimized doubles saat ini.
 
 **Audit reasoning**
-Kedua implementasi tampak mengikuti kebijakan A07 untuk rentang positif saat ini. Namun parity belum dibuktikan pada target compiler/runtime MQL5. Kasus batas signed 64-bit dan representasi double sekitar batas mantissa perlu ditambah/ditetapkan dalam pengujian lintas bahasa sebelum fungsi dianggap reusable di luar rentang parameter saat ini. Ini bukan klaim bahwa implementasi saat ini salah untuk parameter normal.
+Log MT5 yang diberikan sekarang membuktikan paritas untuk lima golden vectors dan boundary checks yang dijalankan oleh script aktif (termasuk accepted/rejected ULP cases dan negative zero sebagaimana didefinisikan pada source test script). Dengan demikian, dugaan bahwa runtime parity sama sekali belum teruji sudah tidak berlaku. Pengujian tambahan signed-64 boundary, subnormal dan kedua arah satu-ULP dapat memperluas robustness jika canonicalizer kelak digeneralisasi, tetapi bukan defect teramati atau blocker untuk vektor parameter G-22 saat ini.
 
-**Minimal closure**
-Tambahkan/rekam test vector lintas bahasa untuk nilai tepat integer, satu ULP bawah/atas, lebih dari satu ULP, signed-64 limit (nilai valid terdekat dan overflow), subnormal/zero, negative-zero, NaN/Inf, dan parameter integer pecahan. Pastikan fixture MQL5 menguji kedua arah satu-ULP, bukan hanya satu contoh.
+**Recommended improvement (non-blocking)**
+Tambahkan test vector signed-64 limits, subnormal/zero, dan satu-ULP bawah/atas jika kontrak canonicalizer diperluas ke domain numerik yang lebih luas. Jangan mengubah aturan A07 hanya untuk menambah kasus uji.
 
 ### AUD-22-03 — G-22 shared header sudah dipakai dua sisi, tetapi parser Python bukan parser preprocessor C
 **Severity:** MEDIUM  
@@ -336,11 +336,11 @@ Jangan ekstrak ke working tree aktif atau menimpa file source. Tidak ada tindaka
 
 ### 3.3 G-22 remaining acceptance gates
 
-- [ ] MetaEditor compile EA source at exact SHA.
-- [ ] MetaEditor compile parity script at exact SHA.
-- [ ] Execute MT5 parity script; capture five hashes and boundary checks.
-- [ ] Bind evidence to source checkout SHA and MetaEditor/terminal build.
-- [ ] Independently verify the actual one-ULP boundary on MQL5 runtime; Python tests alone insufficient.
+- [x] Owner-supplied MetaEditor compile for EA source: 0 errors / 0 warnings.
+- [x] Owner-supplied MetaEditor compile for parity script: 0 errors / 0 warnings.
+- [x] Execute MT5 parity script: all five V2 hashes and ULP boundary checks PASS.
+- [ ] Bind the supplied evidence to source checkout SHA and record MetaEditor/terminal build.
+- [x] Runtime ULP checks are evidenced for the cases exercised by the current parity script; broader numeric-boundary expansion is non-blocking.
 - [ ] Genuine .set export evidence or explicitly retain synthetic/unverified fixture status.
 - [ ] Complete independent reviewer acceptance before PR #5 leaves draft.
 
@@ -368,7 +368,7 @@ Batch readiness is not a strategy owner approval. Open decisions remain open unt
 
 | Priority | Action | Owner | Evidence required |
 |---|---|---|---|
-| P0 | Run MetaEditor compile + MT5 ParamHashParity on exact SHA | Project Owner / MT5 operator | Commit-bound build log + script log |
+| P0 | Bind the supplied MT5 compile/parity log to exact source SHA and record MetaEditor/terminal build | Project Owner / MT5 operator | Checkout SHA or source file hashes + tool build metadata |
 | P0 | Keep PR #5 draft until independent audit and all B0 conditions are reviewed | Project Owner | PR metadata/review |
 | P1 | Add robust MQL5 CSV writer serialization and IO error tests | Engineering | MT5 output + parser round trip |
 | P1 | Reconcile audit index/README with current branch and this addendum | Engineering/docs owner | Link check + commit |
@@ -392,12 +392,12 @@ Batch readiness is not a strategy owner approval. Open decisions remain open unt
 
 ## 7. Final conclusion
 
-**G-22 migration is materially implemented and its Python/CI checks pass on the audited commit. It is not yet independently accepted as complete because MQL5 compilation and runtime parity remain unverified.**
+**G-22 migration is materially implemented; Python/CI checks pass, and the Owner-supplied MT5 log demonstrates both MetaEditor compiles and runtime parity for all five V2 vectors plus the exercised ULP checks. The remaining G-22 evidence caveat is that the log does not bind those results to the audited source SHA or record MetaEditor/terminal build identifiers.**
 
 **The repository remains a B0 skeleton. It is not an executable GoldScalper trading EA and must not be described as ready for backtest strategy evaluation, demo trading, or live use.** This status is explicitly aligned with README and the current entrypoint/module source, not inferred from file count or metadata.
 
 Do not merge PR #5 until:
-1. MetaEditor compilation and MT5 parity evidence are attached to the exact source SHA;
+1. the supplied MetaEditor/MT5 evidence is bound to the exact source SHA and tool builds;
 2. independent audit findings are reviewed and dispositioned;
 3. fixture provenance is correctly labeled;
 4. the PR remains within its G-22 scope without strategy logic changes.
