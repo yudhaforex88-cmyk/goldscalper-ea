@@ -1,6 +1,6 @@
 # Pengendalian Dokumen dan Sumber Kebenaran — GoldScalper EA
 
-**Status:** PROPOSED — aturan tata kelola dokumentasi; tidak menetapkan atau mengubah aturan strategi.  
+**Status:** OWNER-APPROVED — 2026-12-22. Tata kelola dokumentasi; tidak menetapkan atau mengubah aturan strategi.
 **Berlaku untuk:** seluruh branch, batch, PR, audit, evidence, dan dokumen proyek.  
 **Pemilik kebijakan:** Project Owner.  
 **Pemelihara dokumen:** Architecture & Documentation Coordinator.
@@ -144,3 +144,7 @@ Gunakan PASS, FAIL, PARTIAL, atau NOT VERIFIED sesuai pekerjaan yang dijalankan.
 ## 8. Ruang lingkup persetujuan
 
 Kebijakan ini hanya mengatur kepemilikan, urutan perubahan, sinkronisasi, histori, dan validasi dokumentasi repositori. Dokumen ini tidak mengesahkan strategi, tidak mengubah keputusan G-01..G-30, tidak mengubah parameter, dan tidak mengizinkan perubahan MQL5 runtime di luar ADR/coding plan yang telah disetujui.
+
+## 9. Catatan persetujuan Owner
+
+Pada 2026-12-22, Project Owner menyetujui kebijakan pengendalian dokumen dan sumber kebenaran ini, termasuk matriks otoritas, kewajiban sinkronisasi dalam PR yang sama, dan perlindungan histori audit/evidence. Persetujuan ini terbatas pada tata kelola dokumentasi; tidak mengubah atau menyetujui aturan strategi, parameter, atau perilaku runtime EA.
