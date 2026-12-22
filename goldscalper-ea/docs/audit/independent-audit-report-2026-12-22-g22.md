@@ -2,11 +2,21 @@
 
 **Repository:** `yudhaforex88-cmyk/goldscalper-ea`  
 **Branch yang diaudit:** `build/g22-scaled-param-hash`  
-**HEAD yang diaudit:** `925f910f09dc2ee178418d7e03ffd75cca1adcca044f52fb58c4e63ea4b85348`  
+**Source HEAD yang ditelaah:** `925f910f09dc2ee178418d7e03ffd75cca1adcca044f52fb58c4e63ea4b85348`  
+**Branch HEAD saat revisi laporan ini:** `14e5d84fef6ad9bac0ee6d055c2abc8058bc830b0bbf8b52d843872064e9f338` (laporan/evidence-only commits setelah source snapshot)  
 **Tanggal audit:** 22 Desember 2026  
 **PR terkait:** [#5 — G-22: migrate parameter hash to scaled-integer V2](https://github.com/yudhaforex88-cmyk/goldscalper-ea/pull/5) (OPEN, DRAFT; base `build/b0-foundation`)  
 **Jenis audit:** audit source, kontrak, CI evidence, kesiapan build MT5, telemetry, dan repository governance.  
-**Perubahan kode strategi:** tidak dilakukan oleh audit ini.
+**Perubahan kode strategi:** tidak dilakukan oleh audit ini.  
+**Bukti MT5 Owner:** diterima dan direkam dalam revisi 22 Desember 2026; provenance source/build masih perlu dilengkapi.
+
+---
+
+## Revision note — owner-supplied MT5 evidence (2026-12-22)
+
+Laporan ini pertama kali dibuat terhadap source baseline `925f910f09dc2ee178418d7e03ffd75cca1adcca044f52fb58c4e63ea4b85348`. Setelah Owner menunjukkan `test EA.txt`, verdict compile/parity direvisi: GoldScalper.mq5 dan ParamHashParity.mq5 masing-masing compile dengan 0 errors/0 warnings; kelima V2 vectors dan ULP checks yang dijalankan script lulus pada MT5. Transcript evidence disimpan terpisah di `docs/audit/evidence/MT5-G22-COMPILE-PARITY-2026-12-22.md`.
+
+Commit sesudah source baseline ini hanya menambahkan/memperbarui dokumen audit dan evidence. Karena log MT5 tidak menyertakan checkout SHA dan tool build, hasil MT5 diterima sebagai bukti Owner tetapi belum dapat dibuktikan berasal dari source bytes yang sama dengan baseline `925f910f...`. Kesimpulan ini tidak menurunkan validitas hasil yang dilaporkan; ia membatasi traceability saja.
 
 ---
 
@@ -350,7 +360,7 @@ Jangan ekstrak ke working tree aktif atau menimpa file source. Tidak ada tindaka
 
 | Batch | Status at audited HEAD | Required before start/closure |
 |---|---|---|
-| B0 / G-22 | **PARTIAL — Python/CI pass; MT5 evidence pending** | MQL5 compile/parity evidence; fixture provenance caveat |
+| B0 / G-22 | **PARTIAL — Python/CI + owner MT5 compile/parity PASS; provenance and fixture origin caveats remain** | Bind supplied log to source SHA/tool builds; preserve fixture provenance label |
 | B1 account/time | **BLOCKED** | G-02, G-06, G-09, G-21 as relevant; exact rollover/session policy |
 | B2 pivot | **BLOCKED** | G-01 and pivot timeframe/period policies; implement closed-bar/no-repaint tests |
 | B3 zone/mode | **BLOCKED** | G-03, G-10, G-11, G-16, G-17 |
@@ -381,9 +391,9 @@ Batch readiness is not a strategy owner approval. Open decisions remain open unt
 
 ## 6. Scope limitations
 
-1. This audit is a remote source/document/CI review. It does not execute code in MT5 or access a live/Strategy Tester terminal.
-2. No MetaEditor binary/compiler was available through the GitHub audit connection. Therefore no MQL5 compile pass is asserted.
-3. No actual trade, backtest, optimization, forward test, broker execution, spread/slippage, or risk behavior is claimed tested.
+1. Source/document/CI inspection was performed through the GitHub connection; the audit agent did not itself operate a local MT5 terminal. Separate owner-supplied MetaEditor/MT5 output is recorded in `docs/audit/evidence/MT5-G22-COMPILE-PARITY-2026-12-22.md`.
+2. The supplied output demonstrates both MQL5 compile passes and runtime parity for five V2 vectors plus the ULP checks exercised by the script. The exact compiled checkout SHA and MetaEditor/terminal build identifiers are not present in that log.
+3. No actual trade execution, Strategy Tester backtest, optimization, forward test, broker execution, spread/slippage behavior, or strategy risk behavior is claimed tested.
 4. Branch-protection endpoint access returned HTTP 403; no assertion is made about protected branch/ruleset state.
 5. ZIP archive contents were not re-extracted in this audit; details rely on the earlier WP-09 inventory.
 6. Previous audit reports and remediation registers remain historical records, not live truth for this branch unless revalidated against the exact HEAD.
