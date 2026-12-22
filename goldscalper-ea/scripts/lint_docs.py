@@ -23,14 +23,7 @@ FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 NUMBERED_HEADING_RE = re.compile(
     r"^\s{0,3}#{1,6}\s+(\d+(?:\.\d+)*)(?:[.)-])?(?:\s|$)"
 )
-PROTECTED_AUDIT_RE = re.compile(
-    r"^(?:docs/audit/evidence/.*|"
-    r"docs/audit/independent-audit-report-.*\.md|"
-    r"docs/audit/remediation-register-.*\.md|"
-    r"docs/audit/remediation-addendum-.*\.md|"
-    r"docs/audit/wp-[^/]*\.md)$"
-)
-
+PROTECTED_AUDIT_RE = re.compile(r"^docs/audit/.*\\.md$")
 
 def remove_fenced_code(markdown: str) -> str:
     """Remove fenced code blocks so examples are not mistaken for links/headings."""
