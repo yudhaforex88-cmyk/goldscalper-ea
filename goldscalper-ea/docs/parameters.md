@@ -1,4 +1,4 @@
-> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. Amandemen A01–A04 dan A06 masih DRAFT/PROPOSED. A05 telah disetujui dan diinkorporasikan ke ADR-002 §8.4 untuk G-22; skala numerik per parameter dan toleransi tetap OPEN. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. G-22 identity hierarchy, skala per parameter, payload V2, dan aturan binary64 maksimum 1 ULP telah disetujui serta diinkorporasikan ke ADR-002 §8.4 melalui A05/A07. A01–A04 dan A06 tetap DRAFT/PROPOSED untuk lingkup yang belum disetujui/diinkorporasikan. Inventaris parameter terkunci tetap baseline terpisah; ringkasan ini tidak boleh mengubah nilai, range, atau step. Jika berbeda, ikuti ADR-002 dan parameter-inventory.
 
 # Parameter dan Optimasi — ADR-002 §8
 
