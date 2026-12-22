@@ -357,3 +357,8 @@ Keputusan G-01 sampai G-30 dicatat pada `docs/decisions/strategy-decision-regist
 Spesifikasi evaluasi CSV berada di `docs/evaluation/`; kontrak coding B0 dan roadmap berada di `docs/coding/`; proses governance dan audit tercatat di `docs/governance/` dan `docs/audit/`. Dokumen turunan tersebut tidak boleh mengalahkan ADR-002. Jika ditemukan konflik, hentikan implementasi terkait dan amandemen ADR-002 terlebih dahulu.
 
 Amandemen hanya boleh berstatus INCORPORATED setelah teks normatifnya hadir di bagian terkait ADR-002 dan riwayat di bawah mencatat tanggal, bagian, perubahan, dan alasan. Status Proposed pada ADR-002 tetap berlaku sampai seluruh persetujuan dan audit yang diperlukan selesai.
+
+
+## 8.4 — G-22 binary64 precision clarification (2026-12-22)
+
+For `.set` inputs, “excess precision” is evaluated after strict ASCII numeric-token validation and conversion to IEEE-754 binary64, not by lexical digit count. Double values are multiplied by their approved scale in binary64 and compared to the nearest integer through ordered binary64 bit-pattern distance: 0 or 1 ULP is accepted; greater than 1 ULP is rejected. Integer optimized inputs require strict ASCII integer syntax and must fit the MQL5 signed 32-bit `int` range. Canonical scaled values remain subject to signed-64-bit bounds. This clarification does not alter scales, defaults, ranges, optimizer steps, or strategy values.
