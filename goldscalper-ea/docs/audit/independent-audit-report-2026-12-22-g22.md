@@ -8,22 +8,22 @@
 **PR terkait:** [#5 — G-22: migrate parameter hash to scaled-integer V2](https://github.com/yudhaforex88-cmyk/goldscalper-ea/pull/5) (OPEN, DRAFT; base `build/b0-foundation`)  
 **Jenis audit:** audit source, kontrak, CI evidence, kesiapan build MT5, telemetry, dan repository governance.  
 **Perubahan kode strategi:** tidak dilakukan oleh audit ini.  
-**Bukti MT5 Owner:** diterima dan direkam dalam revisi 22 Desember 2026; provenance source/build masih perlu dilengkapi.
+**Bukti MT5 Owner:** diterima dan direkam; source file SHA-256 serta versi/build MetaEditor dan terminal kini tercatat dalam evidence record. Bukti tetap berstatus owner-supplied, bukan reproduksi auditor independen.
 
 ---
 
-## Revision note — owner-supplied MT5 evidence (2026-12-22)
+## Revision note — owner-supplied MT5 evidence and source/build binding (2026-12-22)
 
-Laporan ini pertama kali dibuat terhadap source baseline `925f910f09dc2ee178418d7e03ffd75cca1adcca044f52fb58c4e63ea4b85348`. Setelah Owner menunjukkan `test EA.txt`, verdict compile/parity direvisi: GoldScalper.mq5 dan ParamHashParity.mq5 masing-masing compile dengan 0 errors/0 warnings; kelima V2 vectors dan ULP checks yang dijalankan script lulus pada MT5. Transcript evidence disimpan terpisah di `docs/audit/evidence/MT5-G22-COMPILE-PARITY-2026-12-22.md`.
+Laporan ini pertama kali dibuat terhadap source baseline `925f910f09dc2ee178418d7e03ffd75cca1adcca044f52fb58c4e63ea4b85348`. Setelah Owner menyerahkan evidence lanjutan, record `docs/audit/evidence/MT5-G22-COMPILE-PARITY-2026-12-22.md` kini mencatat SHA-256 untuk tiga file MQL5 yang diuji, MetaEditor dan terminal `5.0.0.6410`, serta compile terbaru: `GoldScalper.mq5` 0 errors/0 warnings (1017 ms) dan `ParamHashParity.mq5` 0 errors/0 warnings (784 ms). Record juga mencatat lima V2 hashes, ULP boundary checks, dan PASS pada MT5 Journal.
 
-Commit sesudah source baseline ini hanya menambahkan/memperbarui dokumen audit dan evidence. Karena log MT5 tidak menyertakan checkout SHA dan tool build, hasil MT5 diterima sebagai bukti Owner tetapi belum dapat dibuktikan berasal dari source bytes yang sama dengan baseline `925f910f...`. Kesimpulan ini tidak menurunkan validitas hasil yang dilaporkan; ia membatasi traceability saja.
+Source MQL5 tidak berubah antara baseline `925f910f...` dan source HEAD `b9f89cbe4e120ed713feeabd9cfa6804e00cad4e3e16adc29cfaf526ef127bcf`; commit setelah baseline tersebut sampai `b9f89cbe...` hanya memperbarui dokumentasi/evidence. Evidence record mengikat hasil compile ke file hashes dan build yang dicatat. Batasan tetap: transcript berasal dari Owner, bukan raw binary log yang dikumpulkan auditor atau compile yang direproduksi secara independen. Dengan demikian, source/build traceability yang sebelumnya hilang telah dilengkapi pada tingkat evidence yang disediakan, tanpa mengubah statusnya menjadi independent reproduction.
 
 ---
 
 ## 0. Executive verdict
 
 **Verdict keseluruhan: BELUM LAYAK UNTUK MERGE / BELUM LAYAK SEBAGAI EA TRADING.**  
-**Verdict terbatas G-22 parameter identity: SOURCE + PYTHON-CI PASS; OWNER-SUPPLIED MQL5 COMPILE + RUNTIME PARITY PASS, WITH SOURCE/BUILD PROVENANCE CAVEAT.**
+**Verdict terbatas G-22 parameter identity: SOURCE + PYTHON-CI PASS; OWNER-SUPPLIED MQL5 COMPILE + RUNTIME PARITY PASS; SOURCE FILE HASHES AND TOOL BUILDS RECORDED, WITH OWNER-SUPPLIED EVIDENCE LIMITATION.**
 
 Branch ini menunjukkan implementasi G-22 V2 yang secara dokumentasi dan source sudah jauh lebih konsisten: 11 parameter optimisasi diserialisasi sebagai scaled integers, skala/vector diletakkan dalam satu header MQL5 bersama, dan Python mengonsumsi kontrak tersebut. GitHub Actions pada HEAD yang diaudit sukses untuk Python + lint. Selain itu, log MT5 yang disuplai Owner pada 22 Desember 2026 menunjukkan kedua file berhasil dikompilasi (0 errors/0 warnings), kelima hash vector V2 cocok, dan ULP boundary checks PASS. Log tersebut belum mencantumkan source checkout SHA atau versi/build MetaEditor/terminal, sehingga hasilnya diterima sebagai bukti MT5 dari Owner namun binding provenance terhadap HEAD audit belum lengkap. Source EA sendiri menyatakan status SKELETON dan tidak melakukan trading. Modul Market, Signal, Filters, Risk, Trade, dan indikator fractal yang menentukan perilaku strategi masih berupa stub/TODO.
 
@@ -35,7 +35,7 @@ PR #5 masih OPEN dan DRAFT. Deskripsi PR pada saat pemeriksaan awal masih mencan
 |---|---|---|
 | A. Scope & architecture readiness | **PARTIAL / BLOCKED FOR TRADING** | Arsitektur dan ownership terdokumentasi; executable strategy modules belum diimplementasikan. Banyak keputusan G-01..G-30 tetap OPEN. |
 | B. G-22 hash contract | **PASS — STATIC/PYTHON** | V2 canonical payload, 11-field membership, shared scales/vectors, rejection tests dan Python suite tampak konsisten. |
-| C. MQL5 compile/runtime parity | **PASS WITH PROVENANCE CAVEAT** | Owner-supplied log records both MetaEditor compiles at 0 errors/0 warnings and all five V2 runtime vectors + ULP checks PASS; exact source SHA and tool builds are not stated in the log. |
+| C. MQL5 compile/runtime parity | **PASS — OWNER EVIDENCE RECORDED** | Source file SHA-256 values and MetaEditor/terminal build `5.0.0.6410` are recorded with both successful compiles and five V2 runtime vectors + ULP checks. Evidence is owner-supplied, not independently reproduced. |
 | D. Risk & execution safety | **NOT IMPLEMENTED / BLOCKED** | RiskGate, LotCalculator, EquityGuard, OrderExecutor, BasketManager, ExitManager masih skeleton. |
 | E. CSV/data provenance | **PARTIAL; BLOCKER BEFORE DATA USE** | G0 snapshot/manifest ada; CSV serialization/error accounting belum robust. G1–G4 belum diimplementasikan. |
 | F. Tests & CI | **PASS FOR CONFIGURED CI ONLY** | Python syntax, include lint, pytest sukses. Tidak membuktikan kompilasi MQL5, tester behavior, order safety atau strategy performance. |
@@ -83,22 +83,19 @@ Severity:
 ### AUD-22-01 — MQL5 compile dan runtime parity sudah dibuktikan; source/build binding belum lengkap
 **Severity:** MEDIUM  
 **Classification:** [V] owner-supplied MT5 log; provenance limitation [V]  
-**Status:** PARTIALLY CLOSED — compile/parity result PASS; source SHA/tool-build traceability remains OPEN.
+**Status:** CLOSED FOR THE RECORDED EVIDENCE — compile/parity PASS and source file hashes/tool builds recorded. Independent reproduction remains outside this evidence record.
 
 **Evidence**
-- Owner-supplied `test EA.txt` compile output reports `GoldScalper.mq5`: `0 errors, 0 warnings`, 956 ms.
-- The same log reports `ParamHashParity.mq5`: `0 errors, 0 warnings`, 828 ms.
+- Latest Owner-supplied compile record reports `GoldScalper.mq5`: `0 errors, 0 warnings`, 1017 ms, and `ParamHashParity.mq5`: `0 errors, 0 warnings`, 784 ms.
+- Evidence record identifies MetaEditor and MT5 terminal as version/build `5.0.0.6410` and records SHA-256 values for the tested MQL5 source files.
 - MT5 Journal on 2026.12.22 08:12:50 reports PASS for all five V2 vectors with hashes matching the shared expected values.
 - The script prints: `PASS: all 5 V2 SHA-256 vectors and ULP boundaries matched Python.`
 - Journal records `GoldScalper` loaded successfully and B0 initialized with param hash `0f89c29664b88d84bae0c0e7334e4a5bbaf9dc9028e38ed684de9ddaf00b32f7`.
 - Evidence transcript is preserved at `docs/audit/evidence/MT5-G22-COMPILE-PARITY-2026-12-22.md`.
 - The CI workflow itself still does not run MetaEditor; the MT5 evidence is supplied separately by the Owner.
 
-**Impact**
-The previously missing compile/runtime result is now evidenced. The supplied log does not state the compiled Git checkout SHA, source file SHA-256, MetaEditor version/build, or MT5 terminal version/build. It therefore demonstrates success in the Owner's MT5 environment, but the log alone does not independently prove that the compiled source is byte-identical to audited HEAD `925f910f...`.
-
-**Minimal closure**
-Record the source checkout SHA (or file hashes tied to that SHA), MetaEditor version/build, and terminal version/build alongside the compile log. No repeat compile is requested solely to recreate a result that is already present; the outstanding item is evidence traceability.
+**Impact / disposition**
+The evidence record now contains source file SHA-256 values and the MetaEditor/terminal version/build, and the latest recorded compile/parity results are PASS. This closes the previously identified missing-field traceability action for the Owner-supplied evidence. It does not convert the evidence into an independent reproduction or raw log capture. No repeat compile is required solely to recreate the supplied PASS result; any future source change must produce fresh evidence bound to that source.
 
 ### AUD-22-02 — Perluasan pengujian batas numerik di luar rentang parameter saat ini
 **Severity:** LOW  
