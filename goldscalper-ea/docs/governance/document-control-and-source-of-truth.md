@@ -23,7 +23,7 @@
 | Aturan strategi dan arsitektur yang disetujui | `docs/adr-002-alur-logika.md` | `docs/architecture.md`, `docs/state-machine.md`, amendment A01–A07 sebagai proposal/rekaman approval | Coordinator | Project/Strategy Owner |
 | Status keputusan G-01..G-30 | `docs/decisions/strategy-decision-register.md` | `docs/open-items.md` adalah indeks ringkas | Coordinator | Owner untuk setiap keputusan |
 | Riwayat keputusan/amendment | ADR-002 §12–13 setelah inkorporasi | `docs/amendments/ADR-002-A*.md` menyimpan proposal/rincian/approval trace | Coordinator | Owner |
-| Baseline parameter terkunci | `docs/parameter-inventory.md` | `docs/parameters.md` adalah ringkasan | Coordinator | Owner untuk perubahan baseline/strategi |
+| Baseline parameter terkunci | `docs/parameter-inventory.md` sebagai snapshot; status terbaru pasca-A07 di `docs/amendments/parameter-inventory-status-2026-12-22.md` | `docs/parameters.md` adalah ringkasan | Coordinator | Owner untuk perubahan baseline/strategi |
 | Input aktual dan default runtime | `src/MQL5/Include/GoldScalper/Config/Inputs.mqh` | parameter inventory dan dokumen parameter | Implementer | Owner untuk perubahan nilai/rentang/step yang memengaruhi strategi |
 | Kontrak normatif hash | ADR-002 §8.4 dan A07 yang telah disetujui/diinkorporasikan | `docs/param-hash.md` adalah panduan implementasi | Coordinator | Owner |
 | Data implementasi G-22: versi, scale macro, golden vectors | `src/MQL5/Include/GoldScalper/Config/ParamHashContract.mqh` | Python loader, parity script, test, README | Implementer | Owner untuk perubahan kontrak normatif; auditor memverifikasi parity |
