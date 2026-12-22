@@ -1,4 +1,4 @@
-> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. Amandemen A01–A06 saat ini DRAFT/PROPOSED dan belum berlaku sampai disetujui serta diincorporate ke ADR-002. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 §7 adalah sumber normatif prinsip dan aturan CSV; dokumen ini merangkum skema dan implementasi yang benar-benar tersedia. G-22 identity/precision telah disetujui dan diinkorporasikan ke ADR-002 §8.4 melalui A05/A07. A01–A04 dan A06 tetap DRAFT/PROPOSED untuk lingkup yang belum diinkorporasikan. Perubahan arti/skema harus mengikuti approval dan migration process; ringkasan ini tidak memberi persetujuan schema baru.
 
 # Kontrak CSV — mengikuti ADR-002 §7
 
@@ -53,68 +53,70 @@ Rincian normatif field, flush, ID, dan versi mengikuti ADR-002 §7.
 
 Bagian ini adalah inventaris implementasi pada B0, bukan persetujuan atas perubahan kontrak normatif ADR-002. Sumber pemeriksaan: CsvWriter.mqh (writer), Constants.mqh (versi skema), Types.mqh (tipe konfigurasi), serta pemanggil EA GoldScalper.mq5. Urutan field di bawah mengikuti string header yang benar-benar ditulis oleh kode.
 
-**Versi skema G0 saat ini: 1.0** (GS_CSV_SCHEMA_G0). Satu macro yang sama dipakai oleh kedua file. Kedua file ditulis oleh EA B0; kode saat ini belum mengimplementasikan grup G1–G4.
+**Versi skema G0 saat ini: 1.1** (GS_CSV_SCHEMA_G0). Satu macro yang sama dipakai oleh kedua file. Kedua file ditulis oleh EA B0; kode saat ini belum mengimplementasikan grup G1–G4.
 
 ### config_snapshot.csv
 
-**Jumlah kolom header: 31.** Tabel ini menginventarisasi urutan header, tipe representasi yang ditulis, sumber, dan format aktual.
+**Jumlah kolom header: 32.** Tabel ini menginventarisasi urutan header, tipe representasi yang ditulis, sumber, dan format aktual.
 
 | # | Field | Representasi | Sumber dan format aktual |
 |---:|---|---|---|
 | 01 | run_id | string | g_gs_run_id; dibuat EA dari simbol, TimeLocal() (detik), dan GetTickCount(). GS_SafeToken hanya mengganti spasi, slash, dan backslash dengan underscore. |
-| 02 | schema_version | string | Macro GS_CSV_SCHEMA_G0, saat ini 1.0. |
-| 03 | symbol | string | Argumen symbol; pemanggil EA mengirim _Symbol. |
-| 04 | timeframe | string | Argumen timeframe; pemanggil EA mengirim EnumToString(_Period). |
-| 05 | ea_version | string | cfg.ea_version; diisi dari GS_EA_VERSION (1.1.0). |
-| 06 | fractal_version | string | cfg.fractal_version; diisi dari GS_FRACTAL_VERSION (PF-0.1.0). |
-| 07 | param_hash | string | cfg.param_hash; hasil GS_CalculateParamHash. |
-| 08 | logic_hash | string | cfg.logic_hash; SHA-256 dari GS_LOGIC_CANONICAL. |
-| 09 | constants_hash | string | cfg.constants_hash; SHA-256 dari GS_CONSTANTS_CANONICAL. |
-| 10 | fractal_left_h1 | integer | cfg.fractal_left_h1; IntegerToString. |
-| 11 | fractal_right_h1 | integer | cfg.fractal_right_h1; IntegerToString. |
-| 12 | fractal_left_m5 | integer | cfg.fractal_left_m5; IntegerToString. |
-| 13 | fractal_right_m5 | integer | cfg.fractal_right_m5; IntegerToString. |
-| 14 | min_swing_h1_atr | decimal | cfg.min_swing_h1_atr; DoubleToString(..., 2). |
-| 15 | min_swing_m5_atr | decimal | cfg.min_swing_m5_atr; DoubleToString(..., 2). |
-| 16 | break_buffer_atr | decimal | cfg.break_buffer_atr; DoubleToString(..., 2). |
-| 17 | score_threshold | integer | cfg.score_threshold; IntegerToString. |
-| 18 | min_rr | decimal | cfg.min_rr; DoubleToString(..., 2). |
-| 19 | sl_buffer_atr | decimal | cfg.sl_buffer_atr; DoubleToString(..., 2). |
-| 20 | news_sl_factor | decimal | cfg.news_sl_factor; DoubleToString(..., 2). |
-| 21 | history_source | string | Argumen history_source; pemanggil EA mengirim InpHistorySource tanpa normalisasi di writer. |
-| 22 | tester_model | string | Argumen tester_model; InpTesterModel saat Strategy Tester, selain itu literal LIVE. |
-| 23 | broker | string | AccountInfoString(ACCOUNT_COMPANY). |
-| 24 | server | string | AccountInfoString(ACCOUNT_SERVER). |
-| 25 | account_currency | string | AccountInfoString(ACCOUNT_CURRENCY). |
-| 26 | account_trade_mode | integer | (int)AccountInfoInteger(ACCOUNT_TRADE_MODE); kode enum numerik, bukan label teks. |
-| 27 | account_margin_mode | integer | (int)AccountInfoInteger(ACCOUNT_MARGIN_MODE); kode enum numerik, bukan label teks. |
-| 28 | symbol_digits | integer | (int)SymbolInfoInteger(symbol, SYMBOL_DIGITS). |
-| 29 | point | decimal | SymbolInfoDouble(symbol, SYMBOL_POINT) diformat dengan _Digits. |
-| 30 | tick_size | decimal | SymbolInfoDouble(symbol, SYMBOL_TRADE_TICK_SIZE) diformat dengan _Digits. |
-| 31 | tick_value | decimal | SymbolInfoDouble(symbol, SYMBOL_TRADE_TICK_VALUE) diformat dengan 2 digit desimal. |
+| 02 | schema_version | string | Macro GS_CSV_SCHEMA_G0, saat ini 1.1. |
+| 03 | param_hash_version | string | Macro GS_PARAM_HASH_VER, bersumber dari GS_PARAM_HASH_VERSION pada ParamHashContract.mqh. |
+| 04 | symbol | string | Argumen symbol; pemanggil EA mengirim _Symbol. |
+| 05 | timeframe | string | Argumen timeframe; pemanggil EA mengirim EnumToString(_Period). |
+| 06 | ea_version | string | cfg.ea_version; diisi dari GS_EA_VERSION (1.1.0). |
+| 07 | fractal_version | string | cfg.fractal_version; diisi dari GS_FRACTAL_VERSION (PF-0.1.0). |
+| 08 | param_hash | string | cfg.param_hash; hasil GS_CalculateParamHash. |
+| 09 | logic_hash | string | cfg.logic_hash; SHA-256 dari GS_LOGIC_CANONICAL. |
+| 10 | constants_hash | string | cfg.constants_hash; SHA-256 dari GS_CONSTANTS_CANONICAL. |
+| 11 | fractal_left_h1 | integer | cfg.fractal_left_h1; IntegerToString. |
+| 12 | fractal_right_h1 | integer | cfg.fractal_right_h1; IntegerToString. |
+| 13 | fractal_left_m5 | integer | cfg.fractal_left_m5; IntegerToString. |
+| 14 | fractal_right_m5 | integer | cfg.fractal_right_m5; IntegerToString. |
+| 15 | min_swing_h1_atr | decimal | cfg.min_swing_h1_atr; DoubleToString(..., 2). |
+| 16 | min_swing_m5_atr | decimal | cfg.min_swing_m5_atr; DoubleToString(..., 2). |
+| 17 | break_buffer_atr | decimal | cfg.break_buffer_atr; DoubleToString(..., 2). |
+| 18 | score_threshold | integer | cfg.score_threshold; IntegerToString. |
+| 19 | min_rr | decimal | cfg.min_rr; DoubleToString(..., 2). |
+| 20 | sl_buffer_atr | decimal | cfg.sl_buffer_atr; DoubleToString(..., 2). |
+| 21 | news_sl_factor | decimal | cfg.news_sl_factor; DoubleToString(..., 2). |
+| 22 | history_source | string | Argumen history_source; pemanggil EA mengirim InpHistorySource tanpa normalisasi di writer. |
+| 23 | tester_model | string | Argumen tester_model; InpTesterModel saat Strategy Tester, selain itu literal LIVE. |
+| 24 | broker | string | AccountInfoString(ACCOUNT_COMPANY). |
+| 25 | server | string | AccountInfoString(ACCOUNT_SERVER). |
+| 26 | account_currency | string | AccountInfoString(ACCOUNT_CURRENCY). |
+| 27 | account_trade_mode | integer | (int)AccountInfoInteger(ACCOUNT_TRADE_MODE); kode enum numerik, bukan label teks. |
+| 28 | account_margin_mode | integer | (int)AccountInfoInteger(ACCOUNT_MARGIN_MODE); kode enum numerik, bukan label teks. |
+| 29 | symbol_digits | integer | (int)SymbolInfoInteger(symbol, SYMBOL_DIGITS). |
+| 30 | point | decimal | SymbolInfoDouble(symbol, SYMBOL_POINT) diformat dengan _Digits. |
+| 31 | tick_size | decimal | SymbolInfoDouble(symbol, SYMBOL_TRADE_TICK_SIZE) diformat dengan _Digits. |
+| 32 | tick_value | decimal | SymbolInfoDouble(symbol, SYMBOL_TRADE_TICK_VALUE) diformat dengan 2 digit desimal. |
 
 ### run_manifest.csv
 
-**Jumlah kolom header: 16.** Urutan berikut juga mengikuti string header aktual.
+**Jumlah kolom header: 17.** Urutan berikut juga mengikuti string header aktual.
 
 | # | Field | Representasi | Sumber dan format aktual |
 |---:|---|---|---|
 | 01 | run_id | string | g_gs_run_id yang sama dengan config snapshot pada instance EA tersebut. |
-| 02 | schema_version | string | Macro GS_CSV_SCHEMA_G0, saat ini 1.0. |
-| 03 | symbol | string | Argumen symbol; pemanggil EA mengirim _Symbol. |
-| 04 | period | string | Argumen period; pemanggil EA mengirim EnumToString(_Period). |
-| 05 | ea_version | string | cfg.ea_version; bersumber dari GS_EA_VERSION (1.1.0). |
-| 06 | fractal_version | string | cfg.fractal_version; bersumber dari GS_FRACTAL_VERSION (PF-0.1.0). |
-| 07 | param_hash | string | cfg.param_hash. |
-| 08 | logic_hash | string | cfg.logic_hash. |
-| 09 | constants_hash | string | cfg.constants_hash. |
-| 10 | tester_model | string | InpTesterModel saat Strategy Tester; selain itu literal LIVE. |
-| 11 | history_source | string | InpHistorySource, diteruskan sebagai argumen tanpa normalisasi di writer. |
-| 12 | history_from | string | TimeToString(g_run_started_at, TIME_DATE|TIME_MINUTES); g_run_started_at diambil dari TimeCurrent() pada OnInit. |
-| 13 | history_to | string | TimeToString(TimeCurrent(), TIME_DATE|TIME_MINUTES) pada OnDeinit. |
-| 14 | history_quality_note | string | Pada pemanggil B0 saat ini literal NOT_ASSESSED_B0. |
-| 15 | history_gap_count | integer | Literal -1 pada writer: sentinel bahwa gap belum dihitung; bukan jumlah gap yang terukur. |
-| 16 | log_errors | integer | g_gs_log_errors saat manifest ditulis. Di writer saat ini counter bertambah ketika FileOpen gagal. |
+| 02 | schema_version | string | Macro GS_CSV_SCHEMA_G0, saat ini 1.1. |
+| 03 | param_hash_version | string | Macro GS_PARAM_HASH_VER, bersumber dari GS_PARAM_HASH_VERSION pada ParamHashContract.mqh. |
+| 04 | symbol | string | Argumen symbol; pemanggil EA mengirim _Symbol. |
+| 05 | period | string | Argumen period; pemanggil EA mengirim EnumToString(_Period). |
+| 06 | ea_version | string | cfg.ea_version; bersumber dari GS_EA_VERSION (1.1.0). |
+| 07 | fractal_version | string | cfg.fractal_version; bersumber dari GS_FRACTAL_VERSION (PF-0.1.0). |
+| 08 | param_hash | string | cfg.param_hash. |
+| 09 | logic_hash | string | cfg.logic_hash. |
+| 10 | constants_hash | string | cfg.constants_hash. |
+| 11 | tester_model | string | InpTesterModel saat Strategy Tester; selain itu literal LIVE. |
+| 12 | history_source | string | InpHistorySource, diteruskan sebagai argumen tanpa normalisasi di writer. |
+| 13 | history_from | string | TimeToString(g_run_started_at, TIME_DATE|TIME_MINUTES); g_run_started_at diambil dari TimeCurrent() pada OnInit. |
+| 14 | history_to | string | TimeToString(TimeCurrent(), TIME_DATE|TIME_MINUTES) pada OnDeinit. |
+| 15 | history_quality_note | string | Pada pemanggil B0 saat ini literal NOT_ASSESSED_B0. |
+| 16 | history_gap_count | integer | Literal -1 pada writer: sentinel bahwa gap belum dihitung; bukan jumlah gap yang terukur. |
+| 17 | log_errors | integer | g_gs_log_errors saat manifest ditulis. Di writer saat ini counter bertambah ketika FileOpen gagal. |
 
 ### Aturan serialisasi yang benar-benar diterapkan
 
