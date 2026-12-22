@@ -14,6 +14,7 @@
 
 Config g_config;
 datetime g_run_started_at=0;
+bool g_initialized=false;
 
 bool GS_LoadConfig()
   {
@@ -30,39 +31,48 @@ bool GS_LoadConfig()
    g_config.news_sl_factor=InpNewsSLFactor;
    g_config.ea_version=GS_EA_VERSION;
    g_config.fractal_version=GS_FRACTAL_VERSION;
-   if(!GS_SHA256(GS_CONSTANTS_CANONICAL,g_config.constants_hash))
-      return false;
-   if(!GS_SHA256(GS_LOGIC_CANONICAL,g_config.logic_hash))
-      return false;
+   if(!GS_SHA256(GS_CONSTANTS_CANONICAL,g_config.constants_hash)) return false;
+   if(!GS_SHA256(GS_LOGIC_CANONICAL,g_config.logic_hash)) return false;
    return GS_CalculateParamHash(g_config,g_config.param_hash);
   }
 
 int OnInit()
   {
+   g_initialized=false;
    if(!GS_LoadConfig())
      {
-      Print("GoldScalper: failed to calculate configuration hashes.");
+      Print("GoldScalper: configuration hash rejected; check optimized input values.");
+      PrintFormat("Rejected candidate inputs: InpMinSwingH1Atr=%.17g, InpMinSwingM5Atr=%.17g, InpBreakBufferAtr=%.17g, InpMinRR=%.17g, InpSLBufferAtr=%.17g, InpNewsSLFactor=%.17g",
+                  InpMinSwingH1Atr,InpMinSwingM5Atr,InpBreakBufferAtr,InpMinRR,InpSLBufferAtr,InpNewsSLFactor);
       return INIT_FAILED;
      }
    g_run_started_at=TimeCurrent();
    string run_id=_Symbol+"_"+IntegerToString((int)TimeLocal())+"_"+
                  IntegerToString((int)GetTickCount());
-   GS_CsvInit(run_id);
-   GS_WriteConfigSnapshot(g_config,_Symbol,EnumToString(_Period),
-                          InpHistorySource,(MQLInfoInteger(MQL_TESTER) ? InpTesterModel : "LIVE"));
-   Print("GoldScalper B0 initialized. param_hash=",g_config.param_hash);
+   if(!GS_CsvInit(run_id))
+     {
+      Print("GoldScalper: CSV initialization failed.");
+      return INIT_FAILED;
+     }
+   if(!GS_WriteConfigSnapshot(g_config,_Symbol,EnumToString(_Period),
+                              InpHistorySource,(MQLInfoInteger(MQL_TESTER) ? InpTesterModel : "LIVE")))
+      Print("GoldScalper: config snapshot write failed; telemetry is degraded.");
+   g_initialized=true;
+   Print("GoldScalper B0 initialized. param_hash_version=",GS_PARAM_HASH_VER,
+         " param_hash=",g_config.param_hash);
    return INIT_SUCCEEDED;
   }
 
 void OnDeinit(const int reason)
   {
-   // The observed run interval and history assessment are metadata, not trading inputs.
+   if(!g_initialized) return;
    GS_WriteRunManifest(g_config,_Symbol,EnumToString(_Period),
                        (MQLInfoInteger(MQL_TESTER) ? InpTesterModel : "LIVE"),
                        InpHistorySource,
                        TimeToString(g_run_started_at,TIME_DATE|TIME_MINUTES),
                        TimeToString(TimeCurrent(),TIME_DATE|TIME_MINUTES),
                        "NOT_ASSESSED_B0");
+   g_initialized=false;
   }
 
 void OnTick()
