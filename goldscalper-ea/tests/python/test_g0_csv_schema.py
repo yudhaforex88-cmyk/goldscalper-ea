@@ -56,7 +56,7 @@ def test_g0_schema_version_matches_documentation() -> None:
     match = re.search(r'^#define\s+GS_CSV_SCHEMA_G0\s+"([^"]+)"', constants, re.M)
 
     assert match
-    assert match.group(1) == "1.0"
+    assert match.group(1) == "1.1"
     assert re.search(
         rf"\*\*Versi skema G0 saat ini:\s*{re.escape(match.group(1))}\*\*",
         document,
@@ -70,7 +70,7 @@ def test_config_snapshot_header_documentation_and_row_width_match_source() -> No
         source, "GS_WriteConfigSnapshot", "GS_WriteRunManifest"
     )
 
-    assert len(header) == 31
+    assert len(header) == 32
     assert _documented_fields(document, "config_snapshot.csv") == header
     assert _literal_delimiter_count(row_expression) == len(header) - 1
 
@@ -82,6 +82,6 @@ def test_run_manifest_header_documentation_and_row_width_match_source() -> None:
         source, "GS_WriteRunManifest", None
     )
 
-    assert len(header) == 16
+    assert len(header) == 17
     assert _documented_fields(document, "run_manifest.csv") == header
     assert _literal_delimiter_count(row_expression) == len(header) - 1
