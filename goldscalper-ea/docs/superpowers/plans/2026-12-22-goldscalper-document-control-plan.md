@@ -1,6 +1,6 @@
 # GoldScalper Document Control Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Establish a single document-control policy, explicit role ownership, synchronized repository documentation, and CI safeguards against stale links, duplicate normative sections, and overwritten audit evidence.
 
@@ -42,12 +42,12 @@
 - Consumes: current ADR hierarchy, strategy decision register, parameter inventory, coding ADRs, CSV schema docs, audit/evidence layout.
 - Produces: authoritative document ownership matrix, RACI responsibility matrix, update-impact matrix, PR documentation checklist.
 
-- [ ] Write the control document with one authority path per domain, document maintainer/approver, lifecycle statuses, immutable-record rule, and update matrix.
-- [ ] Update role/workflow to define Owner, Coordinator, Implementer, Independent Auditor, MT5 Operator, and Release Maintainer without granting strategy authority to non-Owner roles.
-- [ ] Update CONTRIBUTING with the mandatory same-PR synchronization checklist and exact-SHA evidence requirements.
-- [ ] Update README with links to governance entry points and concise source-of-truth navigation.
-- [ ] Ensure the ADR/repository hygiene register points to the new policy and does not repeat it as a second policy.
-- [ ] Check changed documents for consistent status vocabulary and authority wording.
+- [x] Write the control document with one authority path per domain, document maintainer/approver, lifecycle statuses, immutable-record rule, and update matrix.
+- [x] Update role/workflow to define Owner, Coordinator, Implementer, Independent Auditor, MT5 Operator, and Release Maintainer without granting strategy authority to non-Owner roles.
+- [x] Update CONTRIBUTING with the mandatory same-PR synchronization checklist and exact-SHA evidence requirements.
+- [x] Update README with links to governance entry points and concise source-of-truth navigation.
+- [x] Ensure the ADR/repository hygiene register points to the new policy and does not repeat it as a second policy.
+- [x] Check changed documents for consistent status vocabulary and authority wording.
 
 ### Task 2: Restore immutable audit history and isolate the remediation addendum
 
@@ -60,11 +60,11 @@
 - Consumes: immutable Owner-supplied audit/evidence snapshot at the PR #6 base.
 - Produces: preserved original audit/evidence plus a separate remediation disposition file tied to PR #6 HEAD.
 
-- [ ] Restore the original audit report and evidence exactly; do not summarize or rewrite them.
-- [ ] Create a separate remediation addendum with F-01 through F-09 dispositions and exact branch/commit boundaries.
-- [ ] Correct F-01 count to six optimized double inputs, grounded in `Inputs.mqh` and the 11-field contract; do not invent a seventh input.
-- [ ] Label unapproved precision wording as proposed and keep it out of normative ADR-002 until Owner approval.
-- [ ] Update the PR body or README only where needed to point to the new addendum; do not present historical evidence as validation for remediation HEAD.
+- [x] Restore the original audit report and evidence exactly; do not summarize or rewrite them.
+- [x] Create a separate remediation addendum with F-01 through F-09 dispositions and exact branch/commit boundaries.
+- [x] Correct F-01 count to six optimized double inputs, grounded in `Inputs.mqh` and the 11-field contract; do not invent a seventh input.
+- [x] Label unapproved precision wording as proposed and keep it out of normative ADR-002 until Owner approval.
+- [x] Update the PR body or README only where needed to point to the new addendum; do not present historical evidence as validation for remediation HEAD.
 
 ### Task 3: Add preventive documentation CI checks
 
@@ -78,14 +78,14 @@
 - Consumes: Markdown links, numbered headings, Git diff against PR base, exact historical blob IDs.
 - Produces: nonzero CI result for broken local links, duplicate numbered sections, or modified/deleted historical audit/evidence records.
 
-- [ ] Implement link parsing that skips fenced code blocks, external URLs, and anchor-only references.
-- [ ] Validate repository-relative file/directory targets from each Markdown file's parent path.
-- [ ] Reject duplicate numbered heading identifiers within one Markdown file while allowing repeated ordinary headings.
-- [ ] Compare PR changes against the base ref; block modified/deleted audit snapshots/evidence except for the two exact, hash-pinned restorations in this package.
-- [ ] Pin restoration exceptions to exact Git blob SHAs; any later content change must fail.
-- [ ] Add pytest coverage for valid/broken nested links, fenced-code exclusion, duplicate/unique numbered headings, new-vs-modified audit files, and exact-hash restoration allowlist.
-- [ ] Change pull_request trigger to run for all target branches and ensure full base history is available for the audit-history diff check.
-- [ ] Add documentation lint step to CI.
+- [x] Implement link parsing that skips fenced code blocks, external URLs, and anchor-only references.
+- [x] Validate repository-relative file/directory targets from each Markdown file's parent path.
+- [x] Reject duplicate numbered heading identifiers within one Markdown file while allowing repeated ordinary headings.
+- [x] Compare PR changes against the base ref; block modified/deleted audit snapshots/evidence except for the two exact, hash-pinned restorations in this package.
+- [x] Pin restoration exceptions to exact Git blob SHAs; any later content change must fail.
+- [x] Add pytest coverage for valid/broken nested links, fenced-code exclusion, duplicate/unique numbered headings, new-vs-modified audit files, and exact-hash restoration allowlist.
+- [x] Change pull_request trigger to run for all target branches and ensure full base history is available for the audit-history diff check.
+- [x] Add documentation lint step to CI.
 
 ### Task 4: Final synchronization and verification
 
@@ -93,9 +93,9 @@
 - Inspect all files changed in Tasks 1–3.
 - Update any broken link or stale ownership/status reference discovered.
 
-- [ ] Verify all source-of-truth paths in the new matrix exist on the branch.
-- [ ] Verify no duplicate §8.4 section remains in ADR-002; restore the base normative file if the PR #6 addendum appended an unincorporated second §8.4.
-- [ ] Restore the Owner-approved A07 text from the base if PR #6 replaced it with an unapproved shortened rewrite; keep the 2026-12-22 clarification as a proposal in the separate addendum.
+- [x] Verify all source-of-truth paths in the new matrix exist on the branch.
+- [x] Verify no duplicate §8.4 section remains in ADR-002; restore the base normative file if the PR #6 addendum appended an unincorporated second §8.4.
+- [x] Restore the Owner-approved A07 text from the base if PR #6 replaced it with an unapproved shortened rewrite; keep the 2026-12-22 clarification as a proposal in the separate addendum.
 - [ ] Run `python scripts/lint_docs.py` and `python -m pytest -q` from `goldscalper-ea/`.
 - [ ] Confirm CI workflow can run for PR base `fix/g22-independent-review-remediation`.
 - [ ] Re-fetch PR metadata and exact changed-file list; confirm PR #5 and PR #6 remain unmerged and Draft.
