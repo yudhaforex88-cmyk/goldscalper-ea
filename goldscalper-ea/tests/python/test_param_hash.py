@@ -1,210 +1,133 @@
 from decimal import Decimal
 from pathlib import Path
 import pytest
-from tools.param_hash import (
-    HASH_TEST_VECTORS,
-    PARAMETERS,
-    _scaled_integer,
-    calculate_param_hash,
-    canonical_payload,
-    read_set,
-)
+from tools.param_hash import HASH_TEST_VECTORS, INT32_MAX, INT32_MIN, PARAMETERS, _scaled_integer, calculate_param_hash, canonical_payload, read_set
 
-ROOT = Path(__file__).parents[2]
-FIXTURES = ROOT / "tests" / "fixtures" / "param_hash"
-EXPECTED = {
-    f"case_{index:02d}.set": expected
-    for index, (_values, expected) in enumerate(HASH_TEST_VECTORS, start=1)
-}
+ROOT=Path(__file__).parents[2]
+FIXTURES=ROOT/"tests"/"fixtures"/"param_hash"
+EXPECTED={f"case_{i:02d}.set":h for i,(_,h) in enumerate(HASH_TEST_VECTORS,start=1)}
 
-@pytest.mark.parametrize(("filename", "expected"), EXPECTED.items())
-def test_five_golden_set_hashes(filename: str, expected: str) -> None:
-    values = read_set(FIXTURES / filename)
-    vector_index = int(filename.removeprefix("case_").removesuffix(".set")) - 1
-    shared_values, shared_expected = HASH_TEST_VECTORS[vector_index]
-    assert tuple(Decimal(values[key]) for key, _alias, _scale, _integer in PARAMETERS) == tuple(
-        Decimal(value) for value in shared_values
-    )
-    assert expected == shared_expected
-    assert calculate_param_hash(values) == expected
+@pytest.mark.parametrize(("filename","expected"),EXPECTED.items())
+def test_five_golden_set_hashes(filename,expected):
+    values=read_set(FIXTURES/filename)
+    idx=int(filename.removeprefix("case_").removesuffix(".set"))-1
+    shared_values,shared_expected=HASH_TEST_VECTORS[idx]
+    assert tuple(Decimal(values[k]) for k,_,_,_ in PARAMETERS)==tuple(Decimal(v) for v in shared_values)
+    assert expected==shared_expected and calculate_param_hash(values)==expected
 
-def test_read_set_preserves_off_grid_step_value_without_rounding() -> None:
-    values = read_set(FIXTURES / "case_05.set")
-    assert values["MinSwingM5Atr"] == "0.25"
-    assert calculate_param_hash(values) == EXPECTED["case_05.set"]
+def test_off_grid_value_is_preserved():
+    values=read_set(FIXTURES/"case_05.set")
+    assert values["MinSwingM5Atr"]=="0.25"
+    assert calculate_param_hash(values)==EXPECTED["case_05.set"]
 
+def test_line_order_independent():
+    values=read_set(FIXTURES/"case_01.set")
+    assert calculate_param_hash(values)==calculate_param_hash(dict(reversed(list(values.items()))))
 
-def test_hash_is_independent_of_set_line_order() -> None:
-    values = read_set(FIXTURES / "case_01.set")
-    assert calculate_param_hash(values) == calculate_param_hash(dict(reversed(list(values.items()))))
+def test_hash_changes_for_parameter_change():
+    values=read_set(FIXTURES/"case_01.set")
+    values["MinRR"]="1.0"
+    assert calculate_param_hash(values)!=EXPECTED["case_01.set"]
 
-def test_hash_changes_when_parameter_changes() -> None:
-    values = read_set(FIXTURES / "case_01.set")
-    values["MinRR"] = "1.0"
-    assert calculate_param_hash(values) != EXPECTED["case_01.set"]
+def test_provenance_does_not_change_hash(tmp_path):
+    source=(FIXTURES/"case_01.set").read_text(encoding="utf-8")
+    a=tmp_path/"a.set"; b=tmp_path/"b.set"
+    a.write_text("InpHistorySource=MT5_TERMINAL_CACHE\nInpTesterModel=UNSPECIFIED\n"+source,encoding="utf-8")
+    b.write_text("InpHistorySource=EXTERNAL_TICKS\nInpTesterModel=EVERY_TICK\n"+source,encoding="utf-8")
+    assert calculate_param_hash(read_set(a))==calculate_param_hash(read_set(b))
 
-def test_hash_excludes_provenance_inputs(tmp_path: Path) -> None:
-    source = (FIXTURES / "case_01.set").read_text(encoding="utf-8")
-    first = tmp_path / "first.set"
-    second = tmp_path / "second.set"
-    first.write_text(
-        "InpHistorySource=MT5_TERMINAL_CACHE\nInpTesterModel=UNSPECIFIED\n" + source,
-        encoding="utf-8",
-    )
-    second.write_text(
-        "InpHistorySource=EXTERNAL_TICKS\nInpTesterModel=EVERY_TICK\n" + source,
-        encoding="utf-8",
-    )
-    assert calculate_param_hash(read_set(first)) == calculate_param_hash(read_set(second))
+def test_v2_payload_is_scaled_integer_only():
+    values=read_set(FIXTURES/"case_05.set")
+    assert canonical_payload(values)=="GS-PARAM-HASH-V2\nFractalLeftH1=4\nFractalRightH1=3\nFractalLeftM5=2\nFractalRightM5=2\nMinSwingH1Atr=12\nMinSwingM5Atr=25\nBreakBufferAtr=10\nScoreThreshold=50\nMinRR=12\nSLBufferAtr=35\nNewsSLFactor=7\n"
 
+def test_one_ulp_boundary_accepts():
+    assert _scaled_integer("0.14",100,"MinSwingM5Atr")==14
 
-def test_canonical_payload_is_v2_scaled_integer_only() -> None:
-    values = read_set(FIXTURES / "case_05.set")
-    assert canonical_payload(values) == (
-        "GS-PARAM-HASH-V2\n"
-        "FractalLeftH1=4\n"
-        "FractalRightH1=3\n"
-        "FractalLeftM5=2\n"
-        "FractalRightM5=2\n"
-        "MinSwingH1Atr=12\n"
-        "MinSwingM5Atr=25\n"
-        "BreakBufferAtr=10\n"
-        "ScoreThreshold=50\n"
-        "MinRR=12\n"
-        "SLBufferAtr=35\n"
-        "NewsSLFactor=7\n"
-    )
+def test_more_than_one_ulp_rejects():
+    with pytest.raises(ValueError,match="exceeds 1 ULP"):
+        _scaled_integer("0.14000000000000003",100,"MinSwingM5Atr")
 
+def test_negative_zero_rejects():
+    with pytest.raises(ValueError,match="negative zero"):
+        _scaled_integer("-0.0",100,"MinSwingM5Atr")
 
-def test_scaled_value_accepts_one_ulp_representation_error() -> None:
-    assert _scaled_integer("0.14", 100, "MinSwingM5Atr") == 14
+@pytest.mark.parametrize("raw",["NaN","Infinity","-Infinity"])
+def test_nonfinite_rejects(raw):
+    with pytest.raises(ValueError,match="finite"):
+        _scaled_integer(raw,100,"MinSwingM5Atr")
 
-
-def test_scaled_value_rejects_more_than_one_ulp() -> None:
-    with pytest.raises(ValueError, match="exceeds 1 ULP"):
-        _scaled_integer("0.14000000000000003", 100, "MinSwingM5Atr")
-
-
-def test_scaled_value_rejects_negative_zero() -> None:
-    with pytest.raises(ValueError, match="negative zero"):
-        _scaled_integer("-0.0", 100, "MinSwingM5Atr")
-
-
-@pytest.mark.parametrize("raw", ["NaN", "Infinity", "-Infinity"])
-def test_scaled_value_rejects_non_finite(raw: str) -> None:
-    with pytest.raises(ValueError, match="finite"):
-        _scaled_integer(raw, 100, "MinSwingM5Atr")
-
-
-def test_integer_parameter_rejects_fractional_value() -> None:
-    values = read_set(FIXTURES / "case_01.set")
-    values["FractalLeftH1"] = "4.5"
-    with pytest.raises(ValueError, match="must be an integer"):
+@pytest.mark.parametrize("raw",["4_0","４"," 4","4 ","4.0"])
+def test_int_token_is_strict_ascii(raw):
+    values=read_set(FIXTURES/"case_01.set"); values["FractalLeftH1"]=raw
+    with pytest.raises(ValueError,match="strict ASCII integer"):
         canonical_payload(values)
 
-def test_missing_parameter_is_rejected() -> None:
-    values = read_set(FIXTURES / "case_01.set")
-    values.pop("MinRR")
-    with pytest.raises(ValueError, match="missing optimized parameter"):
+@pytest.mark.parametrize("raw",["0_9","．9","0.９"," 0.9","0.9 "])
+def test_double_token_is_strict_ascii(raw):
+    values=read_set(FIXTURES/"case_01.set"); values["MinRR"]=raw
+    with pytest.raises(ValueError,match="strict ASCII decimal"):
+        canonical_payload(values)
+
+@pytest.mark.parametrize("value",[str(INT32_MIN),str(INT32_MAX)])
+def test_int32_boundaries_accept(value):
+    values=read_set(FIXTURES/"case_01.set"); values["FractalLeftH1"]=value
+    assert f"FractalLeftH1={value}\n" in canonical_payload(values)
+
+@pytest.mark.parametrize("value",[str(INT32_MIN-1),str(INT32_MAX+1),"3000000000"])
+def test_int32_overflow_rejects(value):
+    values=read_set(FIXTURES/"case_01.set"); values["FractalLeftH1"]=value
+    with pytest.raises(ValueError,match="MQL5 signed 32-bit int range"):
+        canonical_payload(values)
+
+def test_scaled_int64_overflow_rejects():
+    with pytest.raises(ValueError,match="signed 64-bit range"):
+        _scaled_integer("9223372036854775808",1,"MinRR")
+
+def test_missing_parameter_rejects():
+    values=read_set(FIXTURES/"case_01.set"); values.pop("MinRR")
+    with pytest.raises(ValueError,match="missing optimized parameter"):
         calculate_param_hash(values)
 
-def test_read_set_supports_utf8_with_bom(tmp_path: Path) -> None:
-    path = tmp_path / "utf8_bom.set"
-    text = "InpFractalLeftH1=4" + chr(13) + chr(10)
-    path.write_bytes(bytes.fromhex("efbbbf") + text.encode("utf-8"))
-    assert read_set(path) == {"FractalLeftH1": "4"}
+def test_utf8_bom_supported(tmp_path):
+    p=tmp_path/"a.set"; p.write_bytes(bytes.fromhex("efbbbf")+b"InpFractalLeftH1=4\r\n")
+    assert read_set(p)=={"FractalLeftH1":"4"}
 
+def test_utf16_le_bom_supported(tmp_path):
+    p=tmp_path/"a.set"; p.write_bytes("InpFractalLeftH1=4\r\n".encode("utf-16"))
+    assert read_set(p)=={"FractalLeftH1":"4"}
 
-def test_read_set_supports_utf16_le_bom(tmp_path: Path) -> None:
-    path = tmp_path / "utf16_le.set"
-    text = "InpFractalLeftH1=4" + chr(13) + chr(10)
-    path.write_bytes(text.encode("utf-16"))
-    assert read_set(path) == {"FractalLeftH1": "4"}
+def test_utf16_be_rejected(tmp_path):
+    p=tmp_path/"a.set"; p.write_bytes(bytes.fromhex("feff")+"InpFractalLeftH1=4\r\n".encode("utf-16-be"))
+    with pytest.raises(ValueError,match="UTF-16 BE"): read_set(p)
 
+def test_utf16_without_bom_rejected(tmp_path):
+    p=tmp_path/"a.set"; p.write_bytes("InpFractalLeftH1=4\r\n".encode("utf-16-le"))
+    with pytest.raises(ValueError,match="UTF-16 requires"): read_set(p)
 
-def test_read_set_rejects_utf16_be_bom(tmp_path: Path) -> None:
-    path = tmp_path / "utf16_be.set"
-    text = "InpFractalLeftH1=4" + chr(13) + chr(10)
-    path.write_bytes(bytes.fromhex("feff") + text.encode("utf-16-be"))
-    with pytest.raises(ValueError, match="UTF-16 BE"):
-        read_set(path)
+def test_invalid_utf8_rejected(tmp_path):
+    p=tmp_path/"a.set"; p.write_bytes(bytes([0xff]))
+    with pytest.raises(ValueError,match="invalid or unsupported"): read_set(p)
 
+@pytest.mark.parametrize(("text","first","second"),[
+    ("InpFractalLeftH1=4\nInpFractalLeftH1=5\n","InpFractalLeftH1","InpFractalLeftH1"),
+    ("InpFractalLeftH1=4\nFractalLeftH1=4\n","InpFractalLeftH1","FractalLeftH1")
+])
+def test_duplicate_keys_rejected(tmp_path,text,first,second):
+    p=tmp_path/"duplicate.set"; p.write_text(text,encoding="utf-8")
+    with pytest.raises(ValueError,match="duplicate optimized parameter") as exc:
+        read_set(p)
+    msg=str(exc.value)
+    assert "duplicate.set:2" in msg and "FractalLeftH1" in msg
+    assert f"{first} at line 1" in msg and f"{second} at line 2" in msg
 
-def test_read_set_rejects_utf16_without_bom(tmp_path: Path) -> None:
-    path = tmp_path / "utf16_no_bom.set"
-    text = "InpFractalLeftH1=4" + chr(13) + chr(10)
-    path.write_bytes(text.encode("utf-16-le"))
-    with pytest.raises(ValueError, match="UTF-16 requires"):
-        read_set(path)
+@pytest.mark.parametrize("key",["InpUnknownSwitch","UnexpectedSetting"])
+def test_unknown_keys_rejected(tmp_path,key):
+    p=tmp_path/"unknown.set"; p.write_text(f"InpFractalLeftH1=4\n{key}=1\n",encoding="utf-8")
+    with pytest.raises(ValueError,match="unknown .set key") as exc:
+        read_set(p)
+    assert "unknown.set:2" in str(exc.value) and key in str(exc.value)
 
-
-def test_read_set_rejects_invalid_utf8(tmp_path: Path) -> None:
-    path = tmp_path / "invalid_utf8.set"
-    path.write_bytes(bytes([0xFF]))
-    with pytest.raises(ValueError, match="invalid or unsupported .set encoding"):
-        read_set(path)
-
-@pytest.mark.parametrize(
-    ("source", "first_name", "duplicate_name"),
-    [
-        (
-            "InpFractalLeftH1=4\nInpFractalLeftH1=5\n",
-            "InpFractalLeftH1",
-            "InpFractalLeftH1",
-        ),
-        (
-            "InpFractalLeftH1=4\nFractalLeftH1=4\n",
-            "InpFractalLeftH1",
-            "FractalLeftH1",
-        ),
-    ],
-)
-def test_read_set_rejects_duplicate_optimized_keys(
-    tmp_path: Path,
-    source: str,
-    first_name: str,
-    duplicate_name: str,
-) -> None:
-    path = tmp_path / "duplicate.set"
-    path.write_text(source, encoding="utf-8")
-
-    with pytest.raises(ValueError, match="duplicate optimized parameter") as exc_info:
-        read_set(path)
-
-    message = str(exc_info.value)
-    assert "duplicate.set:2" in message
-    assert "FractalLeftH1" in message
-    assert f"{first_name} at line 1" in message
-    assert f"{duplicate_name} at line 2" in message
-
-@pytest.mark.parametrize("unknown_key", ["InpUnknownSwitch", "UnexpectedSetting"])
-def test_read_set_rejects_unknown_assignment_keys(
-    tmp_path: Path,
-    unknown_key: str,
-) -> None:
-    path = tmp_path / "unknown.set"
-    path.write_text(
-        f"InpFractalLeftH1=4\n{unknown_key}=1\n",
-        encoding="utf-8",
-    )
-
-    with pytest.raises(ValueError, match="unknown .set key") as exc_info:
-        read_set(path)
-
-    message = str(exc_info.value)
-    assert "unknown.set:2" in message
-    assert unknown_key in message
-
-
-def test_read_set_accepts_known_provenance_inputs_without_adding_them_to_vector(
-    tmp_path: Path,
-) -> None:
-    path = tmp_path / "known_provenance.set"
-    path.write_text(
-        "InpHistorySource=MT5_TERMINAL_CACHE\n"
-        "InpTesterModel=UNSPECIFIED\n"
-        "InpFractalLeftH1=4\n",
-        encoding="utf-8",
-    )
-
-    assert read_set(path) == {"FractalLeftH1": "4"}
+def test_known_provenance_is_not_in_vector(tmp_path):
+    p=tmp_path/"prov.set"
+    p.write_text("InpHistorySource=MT5_TERMINAL_CACHE\nInpTesterModel=UNSPECIFIED\nInpFractalLeftH1=4\n",encoding="utf-8")
+    assert read_set(p)=={"FractalLeftH1":"4"}
