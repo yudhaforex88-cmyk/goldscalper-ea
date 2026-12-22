@@ -32,7 +32,7 @@ Use one status vocabulary across the document set:
 - INCORPORATED: normative text placed in ADR-002 with history reference.
 - SUPERSEDED: replaced by a later approved document.
 
-The ADR design document is “Approved — document structure/workflow only”. It does not approve strategy decisions or A01–A06 amendment contents. A01/A02 remain DRAFT until all required tables and decisions are complete.
+The ADR design document's approval is limited to document structure/workflow; it does not itself approve strategy decisions. A01 and the remaining scope of A02 stay DRAFT until their required decisions are complete; only G-14 from A02 is approved/incorporated. G-22 identity and numeric canonicalization in A05/A07 are approved/incorporated in ADR-002 §8.4. A03, A04, and A06 remain DRAFT/PROPOSED for scope not yet approved and incorporated.
 
 ## 4. Legacy summary documents — GV-06
 
