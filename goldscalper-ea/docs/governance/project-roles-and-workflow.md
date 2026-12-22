@@ -1,7 +1,7 @@
 # Project Roles, Responsibilities & Workflow
 
 **Project:** GoldScalper EA  
-**Status:** Proposed operational responsibility assignment; no strategy behavior is approved here.  
+**Status:** OWNER-APPROVED — 2026-12-22; operational responsibility assignment. No strategy behavior is approved or changed here.
 **Controlling policy:** [Document Control and Source of Truth](document-control-and-source-of-truth.md)
 
 ## 1. Purpose
@@ -175,3 +175,7 @@ No compile, hash-parity, or documentation pass implies strategy completeness, ba
 ## 8. Governing principle
 
 **The Owner decides. The Coordinator keeps the approved design and documents synchronized. The Implementer changes the code. The Independent Audit Team verifies conformance. The MT5 Operator supplies environment-specific evidence. The Release Maintainer merges only after gates are accepted.**
+
+## 9. Owner approval record
+
+On 2026-12-22, the Project Owner approved this responsibility assignment and workflow, including the separation between implementation and independent audit, the Owner's strategy/acceptance authority, and the requirement for exact-HEAD evidence. This approval is limited to project governance and does not approve or change strategy rules, parameter values, or EA runtime behavior.
