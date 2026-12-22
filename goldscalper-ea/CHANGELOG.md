@@ -7,6 +7,7 @@ Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 ### Added
 - Document-control policy with a source-of-truth matrix, explicit role ownership, same-PR synchronization rules, and append-only audit/evidence controls.
 - Documentation CI checks for local Markdown links, duplicate numbered sections, and protected historical audit records.
+- Parameter inventory status addendum clarifying that the locked baseline predates the approved G-22/A07 numeric scale decision.
 
 ### Added
 - GS-PARAM-HASH-V2 migration for the 11 optimized parameter identity fields.
