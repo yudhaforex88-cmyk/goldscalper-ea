@@ -96,10 +96,10 @@
 - [x] Verify all source-of-truth paths in the new matrix exist on the branch.
 - [x] Verify no duplicate §8.4 section remains in ADR-002; restore the base normative file if the PR #6 addendum appended an unincorporated second §8.4.
 - [x] Restore the Owner-approved A07 text from the base if PR #6 replaced it with an unapproved shortened rewrite; keep the 2026-12-22 clarification as a proposal in the separate addendum.
-- [ ] Run `python scripts/lint_docs.py` and `python -m pytest -q` from `goldscalper-ea/`.
-- [ ] Confirm CI workflow can run for PR base `fix/g22-independent-review-remediation`.
-- [ ] Re-fetch PR metadata and exact changed-file list; confirm PR #5 and PR #6 remain unmerged and Draft.
-- [ ] Create a draft documentation PR targeting `fix/g22-independent-review-remediation`; do not merge either PR.
+- [x] Run documentation lint, include lint, and `python -m pytest -q` through exact-HEAD GitHub Actions; final run #287 passed with 71 tests.
+- [x] Configure pull_request for every target branch and verify the docs-branch push workflow fetched `fix/g22-independent-review-remediation` and passed the exact three-dot history check; PR-event activation takes effect once this workflow is present on the base branch.
+- [x] Re-fetch PR metadata and exact changed-file list; PR #5 and PR #6 remain unmerged and Draft.
+- [x] Create PR #7 as Draft targeting `fix/g22-independent-review-remediation`; do not merge either PR.
 
 ## Final acceptance
 
