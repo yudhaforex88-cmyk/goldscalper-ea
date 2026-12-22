@@ -1,4 +1,4 @@
-> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. Amandemen A01–A06 saat ini DRAFT/PROPOSED dan belum berlaku sampai disetujui serta diincorporate ke ADR-002. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 §7 adalah sumber normatif prinsip dan aturan CSV; dokumen ini merangkum skema dan implementasi yang benar-benar tersedia. G-22 identity/precision telah disetujui dan diinkorporasikan ke ADR-002 §8.4 melalui A05/A07. A01–A04 dan A06 tetap DRAFT/PROPOSED untuk lingkup yang belum diinkorporasikan. Perubahan arti/skema harus mengikuti approval dan migration process; ringkasan ini tidak memberi persetujuan schema baru.
 
 # Kontrak CSV — mengikuti ADR-002 §7
 
