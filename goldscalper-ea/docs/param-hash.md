@@ -1,7 +1,7 @@
 # Parameter hash contract
 
 **Normative contract:** ADR-002 §8.4 and ADR-002-A07.  
-**Implementation status:** Python and MQL5 source migrated to V2 on build/g22-scaled-param-hash; CI and MetaEditor verification are pending.  
+**Implementation status (2026-12-22):** Python and MQL5 source migrated to V2 on `build/g22-scaled-param-hash`. GitHub Actions CI passed on PR HEAD `722a8d7bb4af820702173bac4965e914d2f37a5805133fbe2704dc895c721a04` (Python syntax, MQL5 include dependency lint, and 42 pytest cases). Owner-supplied MetaEditor evidence records successful compilation of `GoldScalper.mq5` and `ParamHashParity.mq5` (0 errors/0 warnings each), and MT5 runtime parity PASS for all five V2 vectors plus the ULP checks exercised by the script. CI does not compile MQL5; MT5 evidence is separately supplied by the Owner and is not an independent reproduction.  
 **Legacy:** GS-PARAM-HASH-V1 is historical evidence only.
 
 ## GS-PARAM-HASH-V2
