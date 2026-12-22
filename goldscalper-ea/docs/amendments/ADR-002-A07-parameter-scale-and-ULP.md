@@ -1,14 +1,10 @@
 # ADR-002-A07 — Parameter scales and binary64 canonicalization
 
-**Status:** Owner-approved; normative text incorporated into ADR-002 §8.4  
-**Approval:** Explicit owner approval in conversation, 2026-12-21  
-**Date:** 2026-12-21  
-**Supersedes:** OPEN scale/tolerance items in ADR-002-A05 §4 and G-22 register note  
-**Scope:** Parameter-vector identity only. No strategy values or trading behavior change.
+**Status:** Owner-approved; clarification recorded 2026-12-22  
+**Original approval:** Explicit owner approval, 2026-12-21  
+**Scope:** Parameter-vector identity only; no strategy behavior changes.
 
-## 1. Decision
-
-The 11 optimized inputs are canonicalized as signed integer values after applying a fixed per-parameter scale. Integer inputs use scale 1. Double inputs use the scales below. The canonical hash format is GS-PARAM-HASH-V2.
+## 1. Approved scales
 
 | Canonical key | MT5 input | Runtime type | Scale |
 |---|---|---:|---:|
@@ -24,65 +20,26 @@ The 11 optimized inputs are canonicalized as signed integer values after applyin
 | SLBufferAtr | InpSLBufferAtr | double | 100 |
 | NewsSLFactor | InpNewsSLFactor | double | 10 |
 
-The table uses the candidate decimal precision already recorded in the locked parameter inventory. It does not change defaults, ranges, or optimizer steps. In particular, InpMinSwingM5Atr=0.25 maps to canonical integer 25 and remains valid as an off-grid .set value under DEC-04.
+Defaults, ranges, and optimizer steps do not change. Off-grid `.set` values remain preserved.
 
-## 2. MQL5 binary64 acceptance rule
+## 2. Binary64 rule for double inputs
 
-For each double input:
-1. Reject a non-finite input.
-2. Compute scaled = value × scale using IEEE-754 binary64.
-3. Compute nearest = MathRound(scaled). Current optimized double inputs are non-negative.
-4. Reinterpret scaled and nearest as unsigned 64-bit IEEE-754 bit patterns. Accept only when their ordered bit-pattern distance is at most **1 ULP**.
-5. Convert nearest to the canonical integer only after distance and signed-64-bit bounds checks pass.
+Convert the runtime value to IEEE-754 binary64, multiply by the approved scale in binary64, and compare with the nearest integer using ordered binary64 bit-pattern distance. Distance 0 or 1 ULP is accepted; greater than 1 ULP is rejected. No decimal rounding, optimizer-grid rounding, fixed epsilon, or `NormalizeDouble` is permitted. Negative, negative-zero, non-finite, and signed-64 canonical overflow values are rejected.
 
-The one-ULP allowance compensates only for the final binary64 multiplication representation. It is not a decimal rounding rule, optimizer-step tolerance, or permission to collapse materially distinct parameter values. No decimal rounding is performed. Inputs more than one ULP from the scaled integer are rejected.
+**“Excess precision” is not a lexical digit-count rule.** It is evaluated only after conversion to binary64 and scaling. Tokens that produce the same binary64 runtime value are equivalent under this rule, after strict ASCII numeric syntax validation.
 
-For current non-negative values, unsigned IEEE-754 bit patterns are monotonically ordered. Negative values and negative zero are rejected explicitly. Implementation must use a 64-bit union/reinterpretation helper and integer bit-distance comparison; it must not approximate ULP distance with a fixed epsilon or NormalizeDouble.
+## 3. Python integer input rule
 
-## 3. Python parity rule
+Integer optimized inputs must use strict ASCII integer syntax and fit the MQL5 signed 32-bit `int` range. Python underscores and Unicode digit lookalikes are invalid. Canonical output remains integer and is subject to the signed-64 canonical contract.
 
-Python reads the original .set token as Decimal, rejects invalid/non-finite values, converts it to binary64, applies the same scale multiplication, and applies the same one-ULP bit-distance rule using the IEEE-754 binary64 bit pattern. This models the value MT5 supplies to MQL5 rather than retaining lexical decimal text as a separate identity.
+## 4. Payload and provenance
 
-Integer parameters must be exact integral values. All inputs must be finite and safely representable in the canonical signed-64-bit integer. The implementation must reject values outside the one-ULP acceptance window; it must never round an invalid value into acceptance.
+The UTF-8/LF payload has a trailing LF and exactly 11 optimized fields in canonical order following `GS-PARAM-HASH-V2`. `constants_hash`, software versions, `InpHistorySource`, and `InpTesterModel` remain excluded from `param_hash`.
 
-## 4. Canonical payload
+## 5. Required tests
 
-The payload is UTF-8, LF-delimited, and ends with LF. It contains the version header followed by exactly 11 key/value lines in the order below. Double values are serialized as scaled integers.
-
-    GS-PARAM-HASH-V2
-    FractalLeftH1=<integer>
-    FractalRightH1=<integer>
-    FractalLeftM5=<integer>
-    FractalRightM5=<integer>
-    MinSwingH1Atr=<scaled-integer>
-    MinSwingM5Atr=<scaled-integer>
-    BreakBufferAtr=<scaled-integer>
-    ScoreThreshold=<integer>
-    MinRR=<scaled-integer>
-    SLBufferAtr=<scaled-integer>
-    NewsSLFactor=<scaled-integer>
-
-Only these 11 fields are included. constants_hash, ea_version, fractal_version, InpHistorySource, and InpTesterModel are excluded from param_hash and remain in their respective constants/build/run provenance identities. Previous GS-PARAM-HASH-V1 vectors are legacy evidence and must not be compared to V2 hashes.
-
-## 5. Required parity and rejection tests
-
-- Shared input vectors and scales are defined once in ParamHashContract.mqh; Python parses that header and the MQL5 code includes it directly.
-- Shared input vectors produce byte-identical canonical payloads and SHA-256 hashes in Python and MQL5.
-- Include all five existing fixtures, including the off-grid 0.25 value.
-- Test scaled binary64 results exactly integral, exactly one ULP from integer, and more than one ULP away.
-- Reject non-finite values, negative zero, missing fields, fractional integer parameters, and signed-64-bit overflow.
-- Verify .set line-order independence while canonical output order remains fixed.
-- Verify changes to constants/build/provenance do not change param_hash.
-- The five committed .set files are not represented as genuine MT5 exports until their origin is independently verified. Hash-vector parity and genuine-export provenance are separate acceptance gates.
-
-## 6. Non-goals and safeguards
-
-- No change to strategy defaults, parameter ranges, optimizer steps, or locked parameter inventory v0.1.
-- No rounding of off-grid .set values. DEC-04 remains in force: optimizer step applies only to optimizer-grid generation/validation.
-- Preserve DEC-06 allowlist: 11 optimized parameters plus InpHistorySource and InpTesterModel; other assignment keys remain rejected.
-- No inclusion of non-optimized parameters in param_hash.
-- No claim of MetaEditor compilation or MT5 runtime parity without evidence from the owner's MT5 environment.
-
-## 7. Traceability
-
-This amendment resolves the numeric scale and comparison-rule hold points left OPEN by G-22 / ADR-002-A05. The locked parameter inventory remains an immutable baseline snapshot; this amendment is the separate owner-approved scale decision.
+- Five shared golden vectors, including off-grid 0.25.
+- Exact and one-ULP acceptance; greater-than-one-ULP rejection.
+- Non-finite, negative-zero, strict token grammar, missing key, fractional integer, int32 overflow, and signed-64 scaled overflow.
+- Line-order independence and provenance invariance.
+- MQL5/Python parity after source edits using owner MetaEditor/MT5 evidence.
