@@ -182,7 +182,8 @@ def changed_paths(base_ref: str) -> list[tuple[str, str]]:
 
 
 def blob_sha(path: str) -> str | None:
-    candidate = ROOT / path
+    normalized = path.replace("\\\\", "/").removeprefix("goldscalper-ea/")
+    candidate = ROOT / normalized
     if not candidate.is_file():
         return None
     result = subprocess.run(
@@ -215,7 +216,7 @@ def lint_repository(base_ref: str | None = None) -> list[str]:
             changes = changed_paths(base_ref)
             allowlist = load_allowlist()
             hashes = {
-                path: value
+                path.replace("\\\\", "/").removeprefix("goldscalper-ea/"): value
                 for _status, path in changes
                 if is_protected_audit_path(path)
                 if (value := blob_sha(path)) is not None
