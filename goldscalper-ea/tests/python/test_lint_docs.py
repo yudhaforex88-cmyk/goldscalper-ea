@@ -42,7 +42,9 @@ def test_fenced_code_links_are_ignored() -> None:
         + fence + "markdown\n"
         + "[example](does-not-exist.md)\n"
         + fence + "\n"
+        + fence + "text\n"
         + "[other](also-missing.md)\n"
+        + fence + "\n"
     )
     assert lint_docs.extract_local_targets(markdown) == ["docs/target.md"]
 
