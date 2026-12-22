@@ -35,10 +35,17 @@ def test_ea_version_mirrors_and_mql5_property_mapping() -> None:
 
     macro = re.search(r'#define\s+GS_EA_VERSION\s+"([^"]+)"', constants)
     property_version = re.search(r'^#property\s+version\s+"([^"]+)"', entrypoint, re.M)
-    python_default = re.search(r'^DEFAULT_EA_VERSION\s*=\s*"([^"]+)"', python_tool, re.M)
+    fractal_macro = re.search(r'#define\s+GS_FRACTAL_VERSION\s+"([^"]+)"', constants)
+    python_defaults = re.search(
+        r'^DEFAULT_EA_VERSION,\s*DEFAULT_FRACTAL_VERSION\s*=\s*"([^"]+)",\s*"([^"]+)"',
+        python_tool,
+        re.M,
+    )
 
     assert macro and macro.group(1) == canonical
-    assert python_default and python_default.group(1) == canonical
+    assert fractal_macro
+    assert python_defaults and python_defaults.group(1) == canonical
+    assert python_defaults.group(2) == fractal_macro.group(1)
     assert property_version
     assert property_version.group(1) == mql5_market_version(canonical)
 
