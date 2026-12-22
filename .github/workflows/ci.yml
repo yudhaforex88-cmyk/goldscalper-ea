@@ -47,5 +47,6 @@ jobs:
         run: python -m pytest -q
 
 # Documentation lint and audit-history checks are repository integrity gates.
+# The docs/g22-document-control push validates its full diff against the PR #6 base.
 # MetaEditor compilation remains a local Windows step until a self-hosted
 # Windows runner with MetaEditor64.exe is configured.
