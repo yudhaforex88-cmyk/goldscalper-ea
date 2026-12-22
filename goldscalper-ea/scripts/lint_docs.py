@@ -27,6 +27,7 @@ PROTECTED_AUDIT_RE = re.compile(
     r"^(?:docs/audit/evidence/.*|"
     r"docs/audit/independent-audit-report-.*\.md|"
     r"docs/audit/remediation-register-.*\.md|"
+    r"docs/audit/remediation-addendum-.*\.md|"
     r"docs/audit/wp-[^/]*\.md)$"
 )
 
@@ -182,7 +183,7 @@ def changed_paths(base_ref: str) -> list[tuple[str, str]]:
 
 
 def blob_sha(path: str) -> str | None:
-    normalized = path.replace("\\\\", "/").removeprefix("goldscalper-ea/")
+    normalized = path.removeprefix("goldscalper-ea/")
     candidate = ROOT / normalized
     if not candidate.is_file():
         return None
@@ -216,7 +217,7 @@ def lint_repository(base_ref: str | None = None) -> list[str]:
             changes = changed_paths(base_ref)
             allowlist = load_allowlist()
             hashes = {
-                path.replace("\\\\", "/").removeprefix("goldscalper-ea/"): value
+                path.removeprefix("goldscalper-ea/"): value
                 for _status, path in changes
                 if is_protected_audit_path(path)
                 if (value := blob_sha(path)) is not None
