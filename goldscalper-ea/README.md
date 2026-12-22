@@ -4,13 +4,13 @@
 
 ## G-22 parameter identity
 
-Kontrak aktif adalah **GS-PARAM-HASH-V2**. Payload SHA-256 memuat tepat 11 optimized parameters dalam urutan kanonik, memakai skala tetap per parameter dan toleransi representasi binary64 maksimum 1 ULP. `docs/param-hash.md` merupakan catatan historis V1, bukan kontrak implementasi aktif. Kedua output CSV mencatat `param_hash_version`; skema G0 meningkat menjadi 1.1.
+Kontrak aktif adalah **GS-PARAM-HASH-V2**. Payload SHA-256 memuat tepat 11 optimized parameters dalam urutan kanonik, memakai skala tetap per parameter dan toleransi representasi binary64 maksimum 1 ULP. `docs/param-hash.md` adalah panduan implementasi turunan; aturan normatif berada di ADR-002 §8.4 dan A07. Kedua output CSV mencatat `param_hash_version`; skema G0 adalah 1.1.
 
-Lima file `.set` pada `tests/fixtures/param_hash/` adalah golden test fixtures dengan asal-usul belum diverifikasi, bukan ekspor MT5 terverifikasi.
+Enam dari sebelas optimized inputs bertipe `double`; lima lainnya bertipe `int`. Lima fixture `.set` pada `tests/fixtures/param_hash/` adalah golden test fixtures dengan asal-usul belum diverifikasi, bukan ekspor MT5 terverifikasi.
 
 ## Prinsip dan alur
 
-EA mempertahankan pemisahan Market -> Signal -> Risk -> Trade. Logging bersifat pasif. Evaluasi dan optimasi `.set` dilakukan oleh pipeline Python terpisah. Hasil kandidat tetap harus melewati Strategy Tester, walk-forward, holdout, dan forward test sesuai acceptance yang berlaku.
+EA mempertahankan pemisahan Market → Signal → Risk → Trade. Logging bersifat pasif. Evaluasi dan optimasi `.set` dilakukan oleh pipeline Python terpisah. Hasil kandidat tetap harus melewati Strategy Tester, walk-forward, holdout, dan forward test sesuai acceptance yang berlaku.
 
 ## Mulai
 
@@ -19,9 +19,17 @@ EA mempertahankan pemisahan Market -> Signal -> Risk -> Trade. Logging bersifat 
 3. Jalankan Strategy Tester sesuai `tests/tester/README.md`.
 4. Jalankan pipeline Python sesuai `tools/README.md`.
 
-## Dokumen penting
+## Dokumen otoritatif dan tata kelola
 
-- `docs/adr-002-alur-logika.md`: ADR strategi dan arsitektur.
-- `docs/amendments/ADR-002-A07-parameter-scale-and-ULP.md`: keputusan skala dan aturan binary64.
-- `docs/param-hash.md`: catatan historis GS-PARAM-HASH-V1.
-- `docs/audit/evidence/`: evidence dengan identitas source/build dan batas validasinya.
+- [ADR-002 — aturan strategi/arsitektur normatif](docs/adr-002-alur-logika.md).
+- [Strategy Decision Register — status G-01..G-30](docs/decisions/strategy-decision-register.md).
+- [Parameter Inventory — baseline parameter](docs/parameter-inventory.md).
+- [A07 — skala parameter dan aturan binary64](docs/amendments/ADR-002-A07-parameter-scale-and-ULP.md).
+- [Document Control — sumber kebenaran, pemilik dokumen, dan sinkronisasi](docs/governance/document-control-and-source-of-truth.md).
+- [Project Roles and Workflow — tanggung jawab dan approval boundary](docs/governance/project-roles-and-workflow.md).
+- [CONTRIBUTING — checklist branch/PR dan sinkronisasi](CONTRIBUTING.md).
+- [Implementation Roadmap](docs/coding/implementation-roadmap.md).
+- [CSV schema](docs/csv-schema.md).
+- [G-22 implementation guide](docs/param-hash.md) dan [audit/evidence index](docs/audit/).
+
+README ini hanya overview dan index. Bila ringkasan berbeda dari dokumen otoritatif, ikuti sumber otoritatif dan ajukan koreksi summary dalam PR yang sama. Status audit/evidence selalu terikat exact commit SHA dan tidak disimpulkan dari teks README.
