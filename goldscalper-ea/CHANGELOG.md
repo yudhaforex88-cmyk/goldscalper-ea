@@ -5,6 +5,10 @@ Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 ## [Unreleased]
 
 ### Added
+- Document-control policy with a source-of-truth matrix, explicit role ownership, same-PR synchronization rules, and append-only audit/evidence controls.
+- Documentation CI checks for local Markdown links, duplicate numbered sections, and protected historical audit records.
+
+### Added
 - GS-PARAM-HASH-V2 migration for the 11 optimized parameter identity fields.
 - `param_hash_version` telemetry column in config snapshot and run manifest (G0 schema 1.1).
 - Strict ASCII numeric token validation and MQL5 signed-int32 compatibility in Python tooling.
