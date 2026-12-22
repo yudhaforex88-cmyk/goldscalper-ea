@@ -24,6 +24,7 @@ EA mempertahankan pemisahan Market → Signal → Risk → Trade. Logging bersif
 - [ADR-002 — aturan strategi/arsitektur normatif](docs/adr-002-alur-logika.md).
 - [Strategy Decision Register — status G-01..G-30](docs/decisions/strategy-decision-register.md).
 - [Parameter Inventory — baseline parameter](docs/parameter-inventory.md).
+- [Parameter Inventory Status Addendum — status pasca-A07](docs/amendments/parameter-inventory-status-2026-12-22.md).
 - [A07 — skala parameter dan aturan binary64](docs/amendments/ADR-002-A07-parameter-scale-and-ULP.md).
 - [Document Control — sumber kebenaran, pemilik dokumen, dan sinkronisasi](docs/governance/document-control-and-source-of-truth.md).
 - [Project Roles and Workflow — tanggung jawab dan approval boundary](docs/governance/project-roles-and-workflow.md).
