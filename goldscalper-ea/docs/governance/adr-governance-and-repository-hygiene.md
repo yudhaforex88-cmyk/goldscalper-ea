@@ -66,3 +66,12 @@ PR #3 must describe Issue #2 as related, not as closed, until B0 compile, parity
 ## 7. Batch governance
 
 One issue and one branch per batch. Documentation branches and implementation branches must use the conventions in CONTRIBUTING. Any strategy rule, schema meaning or hash identity change requires an amendment to ADR-002 before the related code is changed. A new audit report must be recorded with the exact audited commit SHA.
+
+
+## 8. Relationship to the active document-control policy
+
+This file remains the historical governance/repository-hygiene register for L-14 and GV-01..GV-08. It is not a second document-ownership policy or a live project-status dashboard.
+
+The active source-of-truth map, document owner assignments, responsibility boundaries, and same-PR synchronization procedure are maintained in [Document Control and Source of Truth](document-control-and-source-of-truth.md). Operational roles and workflow are maintained in [Project Roles and Workflow](project-roles-and-workflow.md); contributor-facing PR requirements are in [CONTRIBUTING](../../CONTRIBUTING.md).
+
+When this dated register and the active document-control policy differ on process, follow the active policy. When any summary differs from ADR-002 on strategy/architecture, ADR-002 governs. This register remains preserved as an audit/governance history record and must not be treated as a live status register.
