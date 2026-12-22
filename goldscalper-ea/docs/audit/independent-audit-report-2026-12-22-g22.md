@@ -3,7 +3,7 @@
 **Repository:** `yudhaforex88-cmyk/goldscalper-ea`  
 **Branch yang diaudit:** `build/g22-scaled-param-hash`  
 **Source HEAD yang ditelaah:** `925f910f09dc2ee178418d7e03ffd75cca1adcca044f52fb58c4e63ea4b85348`  
-**Branch HEAD saat revisi laporan ini:** `14e5d84fef6ad9bac0ee6d055c2abc8058bc830b0bbf8b52d843872064e9f338` (laporan/evidence-only commits setelah source snapshot)  
+**Branch HEAD sebelum rekonsiliasi laporan ini:** `14e5d84fef6ad9bac0ee6d055c2abc8058bc830b0bbf8b52d843872064e9f338` (laporan/evidence-only commits setelah source snapshot)  
 **Tanggal audit:** 22 Desember 2026  
 **PR terkait:** [#5 — G-22: migrate parameter hash to scaled-integer V2](https://github.com/yudhaforex88-cmyk/goldscalper-ea/pull/5) (OPEN, DRAFT; base `build/b0-foundation`)  
 **Jenis audit:** audit source, kontrak, CI evidence, kesiapan build MT5, telemetry, dan repository governance.  
@@ -27,7 +27,7 @@ Commit sesudah source baseline ini hanya menambahkan/memperbarui dokumen audit d
 
 Branch ini menunjukkan implementasi G-22 V2 yang secara dokumentasi dan source sudah jauh lebih konsisten: 11 parameter optimisasi diserialisasi sebagai scaled integers, skala/vector diletakkan dalam satu header MQL5 bersama, dan Python mengonsumsi kontrak tersebut. GitHub Actions pada HEAD yang diaudit sukses untuk Python + lint. Selain itu, log MT5 yang disuplai Owner pada 22 Desember 2026 menunjukkan kedua file berhasil dikompilasi (0 errors/0 warnings), kelima hash vector V2 cocok, dan ULP boundary checks PASS. Log tersebut belum mencantumkan source checkout SHA atau versi/build MetaEditor/terminal, sehingga hasilnya diterima sebagai bukti MT5 dari Owner namun binding provenance terhadap HEAD audit belum lengkap. Source EA sendiri menyatakan status SKELETON dan tidak melakukan trading. Modul Market, Signal, Filters, Risk, Trade, dan indikator fractal yang menentukan perilaku strategi masih berupa stub/TODO.
 
-PR #5 masih OPEN dan DRAFT; deskripsi PR sendiri menyatakan merge menunggu bukti MetaEditor/parity, provenance fixture .set, repository hygiene, dan audit independen.
+PR #5 masih OPEN dan DRAFT. Deskripsi PR pada saat pemeriksaan awal masih mencantumkan MetaEditor/parity sebagai bukti yang menunggu; setelah Owner menyerahkan log MT5, laporan audit ini dan evidence repository telah diperbarui, tetapi deskripsi PR belum direkonsiliasi. Provenance fixture .set, repository hygiene, dan review independen tetap menjadi gerbang terpisah.
 
 ### 0.1 Verdict per workstream
 
@@ -39,7 +39,7 @@ PR #5 masih OPEN dan DRAFT; deskripsi PR sendiri menyatakan merge menunggu bukti
 | D. Risk & execution safety | **NOT IMPLEMENTED / BLOCKED** | RiskGate, LotCalculator, EquityGuard, OrderExecutor, BasketManager, ExitManager masih skeleton. |
 | E. CSV/data provenance | **PARTIAL; BLOCKER BEFORE DATA USE** | G0 snapshot/manifest ada; CSV serialization/error accounting belum robust. G1–G4 belum diimplementasikan. |
 | F. Tests & CI | **PASS FOR CONFIGURED CI ONLY** | Python syntax, include lint, pytest sukses. Tidak membuktikan kompilasi MQL5, tester behavior, order safety atau strategy performance. |
-| G. Governance/repository | **PARTIAL** | PR #5 draft; beberapa dokumen audit lama masih terikat pada branch/SHA sebelumnya. Branch protection tidak dapat diverifikasi oleh koneksi audit (403). |
+| G. Governance/repository | **PARTIAL** | PR #5 masih Draft dan deskripsi PR belum mencerminkan bukti MT5 terbaru; beberapa dokumen audit lama tetap snapshot historis branch/SHA sebelumnya. Branch protection tidak dapat diverifikasi oleh koneksi audit (403). |
 
 ---
 
