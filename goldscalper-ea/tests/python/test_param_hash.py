@@ -1,4 +1,5 @@
 from decimal import Decimal
+import math
 from pathlib import Path
 import pytest
 from tools.param_hash import HASH_TEST_VECTORS, INT32_MAX, INT32_MIN, PARAMETERS, _scaled_integer, calculate_param_hash, canonical_payload, read_set
@@ -40,12 +41,18 @@ def test_v2_payload_is_scaled_integer_only():
     values=read_set(FIXTURES/"case_05.set")
     assert canonical_payload(values)=="GS-PARAM-HASH-V2\nFractalLeftH1=4\nFractalRightH1=3\nFractalLeftM5=2\nFractalRightM5=2\nMinSwingH1Atr=12\nMinSwingM5Atr=25\nBreakBufferAtr=10\nScoreThreshold=50\nMinRR=12\nSLBufferAtr=35\nNewsSLFactor=7\n"
 
-def test_one_ulp_boundary_accepts():
-    assert _scaled_integer("0.14",100,"MinSwingM5Atr")==14
+def test_exact_integer_scaled_value_accepts():
+    assert _scaled_integer("14",1,"MinSwingM5Atr")==14
 
-def test_more_than_one_ulp_rejects():
+def test_exactly_one_ulp_from_integer_accepts():
+    one_ulp = repr(math.nextafter(14.0, math.inf))
+    assert _scaled_integer(one_ulp,1,"MinSwingM5Atr")==14
+
+def test_more_than_one_ulp_from_integer_rejects():
+    one_ulp = math.nextafter(14.0, math.inf)
+    two_ulp = repr(math.nextafter(one_ulp, math.inf))
     with pytest.raises(ValueError,match="exceeds 1 ULP"):
-        _scaled_integer("0.14000000000000003",100,"MinSwingM5Atr")
+        _scaled_integer(two_ulp,1,"MinSwingM5Atr")
 
 def test_negative_zero_rejects():
     with pytest.raises(ValueError,match="negative zero"):
