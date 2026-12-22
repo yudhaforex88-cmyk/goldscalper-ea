@@ -60,7 +60,7 @@ def test_negative_zero_rejects():
 
 @pytest.mark.parametrize("raw",["NaN","Infinity","-Infinity"])
 def test_nonfinite_rejects(raw):
-    with pytest.raises(ValueError,match="finite"):
+    with pytest.raises(ValueError,match="strict ASCII decimal"):
         _scaled_integer(raw,100,"MinSwingM5Atr")
 
 @pytest.mark.parametrize("raw",["4_0","４"," 4","4 ","4.0"])
