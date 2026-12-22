@@ -2,7 +2,7 @@
 
 # Parameter dan Optimasi — ADR-002 §8
 
-Inventaris lengkap input, tipe MQL5, konstanta, provenance, parameter yang belum diputuskan, serta pekerjaan penetapan skala berada di [parameter-inventory.md](parameter-inventory.md). Dokumen ini hanya ringkasan rentang optimasi.
+Inventaris lengkap input, tipe MQL5, konstanta, provenance, dan baseline range/step berada di [parameter-inventory.md](parameter-inventory.md), yang dipertahankan sebagai snapshot terkunci. Status pasca-persetujuan G-22/A07 yang lebih baru dijelaskan di [Parameter Inventory Status Addendum 2026-12-22](amendments/parameter-inventory-status-2026-12-22.md). Dokumen ini hanya ringkasan rentang optimasi.
 
 Parameter dibagi berdasarkan tingkat optimasi. EA hanya membaca konfigurasi; EA tidak melakukan optimasi mandiri dan tidak mengubah parameter live.
 
