@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -74,7 +75,8 @@ def extract_local_targets(markdown: str) -> list[str]:
         if not parsed.scheme and not parsed.netloc and parsed.path:
             targets.append(unquote(parsed.path))
     without_inline = LINK_RE.sub("", text)
-    for match in REFERENCE_USE_RE.finditer(without_inline):
+    without_definitions = REFERENCE_DEF_RE.sub("", without_inline)
+    for match in REFERENCE_USE_RE.finditer(without_definitions):
         label = (match.group(2) or match.group(1)).strip().lower()
         target = definitions.get(label)
         if target:
@@ -201,7 +203,7 @@ def allowlist_exists_in_ref(base_ref: str) -> bool:
     )
     if result.returncode == 0:
         return True
-    if "does not exist in" in result.stderr:
+    if "does not exist in" in result.stderr or "exists on disk, but not in" in result.stderr:
         return False
     raise RuntimeError(f"cannot inspect allowlist in base ref {base_ref}: {result.stderr.strip()}")
 
@@ -249,11 +251,7 @@ def blob_sha(path: str) -> str | None:
     candidate = ROOT / normalize_repo_path(path)
     if not candidate.is_file():
         return None
-    result = subprocess.run(
-        ["git", "hash-object", str(candidate)], cwd=ROOT, check=True,
-        capture_output=True, text=True, encoding="utf-8",
-    )
-    return result.stdout.strip()
+    return hashlib.sha256(candidate.read_bytes()).hexdigest()
 
 
 def check_change_impact(changes: list[tuple[str, str]]) -> list[str]:
