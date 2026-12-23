@@ -37,33 +37,27 @@
 | Gambaran umum proyek | `README.md` | Tautan ke dokumen otoritatif | Coordinator | Owner untuk perubahan arah/claim penting |
 | Riwayat rilis | `CHANGELOG.md` | VERSION dan metadata versi sesuai version contract | Implementer / Coordinator | Owner untuk rilis |
 
+
+### Pemetaan modul MQL5
+
+Tabel ini memetakan kelompok arsitektur ke lokasi implementasi. ADR-002 tetap sumber normatif untuk perilaku/kontrak; path source menunjukkan implementasi yang tersedia pada exact HEAD. Modul yang belum memiliki folder source ditandai sebagai rencana, bukan dianggap sudah diimplementasikan.
+
+| Kelompok | Sumber normatif / desain | Lokasi source saat tersedia | Status baseline B0 |
+|---|---|---|---|
+| Market | ADR-002 §§2, 3, 5.1–5.2 | `src/MQL5/Include/GoldScalper/Market/` | Folder tersedia; isi harus dinilai pada exact commit |
+| Signal | ADR-002 §§3.1, 5.3 | `src/MQL5/Include/GoldScalper/Signal/` | Belum menjadi folder implementasi; direncanakan pada B4 |
+| Filters | ADR-002 §§2, 3.1, 5.5 | `src/MQL5/Include/GoldScalper/Filters/` | Folder tersedia; perilaku yang belum dibangun tetap mengikuti status batch |
+| Risk | ADR-002 §§2, 3.1, 5.5–6 | `src/MQL5/Include/GoldScalper/Account/`, `Filters/`, dan `Config/` untuk kontrak terkait | Implementasi RiskGate/LotCalculator penuh direncanakan pada B5; jangan menyimpulkan folder ini sudah lengkap |
+| Trade | ADR-002 §§2, 3.1, 5.4–5.6 | `src/MQL5/Include/GoldScalper/Trade/` | Belum menjadi folder implementasi; OrderExecutor/BasketManager/ExitManager direncanakan pada B6 |
+| Logging | ADR-002 §§2, 3.1, 7 | `src/MQL5/Include/GoldScalper/Logging/` | Folder tersedia; kontrak CSV rinci di `docs/csv-schema.md` |
+
+`Core/` dan `Config/` adalah fondasi lintas modul, bukan pengganti kategori Market/Signal/Filters/Risk/Trade/Logging.
+
 **Catatan interpretasi:** “Sumber otoritatif” tidak berarti dokumen itu boleh menyimpang dari ADR-002. ADR-002 tetap satu-satunya sumber normatif untuk keputusan strategi/arsitektur. File source adalah bukti implementasi aktual, bukan sumber persetujuan strategi. File dengan status DRAFT/PROPOSED tidak boleh dipakai sebagai instruksi implementasi yang mengisi keputusan OPEN.
 
 ## 3. Pembagian tanggung jawab
 
-Gunakan RACI berikut: **R** = melakukan pekerjaan; **A** = akuntabel/approval final; **C** = dimintai masukan; **I** = diberi informasi.
-
-| Aktivitas | Project Owner | Architecture & Documentation Coordinator | Implementation Author | Independent Audit Team | MT5 Validation Operator |
-|---|---:|---:|---:|---:|---:|
-| Menetapkan arah/scope strategi | A/R | C | I | C | I |
-| Menyetujui nilai, formula, dan keputusan OPEN | A/R | C | I | C | I |
-| Menyusun ADR/amendment dan acceptance plan | A | R | C | C | I |
-| Menjaga decision register, index, dan doc map | A | R | C | C | I |
-| Menulis/mengubah source code | A untuk scope | C / coordinator | R | I | I |
-| Memperbarui dokumen implementasi yang terdampak | A untuk dokumen normatif | R/koordinasi | R untuk rincian source/test | C | C |
-| Menjalankan tes otomatis/CI | A untuk acceptance | C | R | R jika audit melakukan reproduksi | I |
-| Menjalankan MetaEditor/MT5 dan mengumpulkan evidence | A | C | C | tidak menggantikan operator | R |
-| Audit independen pada exact HEAD | A untuk menerima disposition | C | C/menjawab temuan | R | C |
-| Menentukan closure temuan yang memerlukan Owner decision | A/R | C | C | memberikan verdict | C |
-| Merge, tag, dan release | A/R | C | I | C | I |
-
-### Batas kewenangan
-
-- Coordinator boleh menulis draft dan merapikan konsistensi, tetapi tidak boleh mengubah status OPEN menjadi APPROVED tanpa bukti keputusan Owner.
-- Implementer boleh memilih detail teknis yang sudah diizinkan oleh ADR dan coding plan; jika detail tersebut memengaruhi strategi, parameter, identitas hash normatif, atau arti schema, pekerjaan berhenti sampai Owner menyetujui amandemen.
-- Auditor hanya menilai baseline yang disebutkan. Auditor tidak menetapkan aturan, mengubah ADR, atau mengimplementasikan temuannya dalam peran audit.
-- MT5 Operator hanya menyatakan hasil yang benar-benar dieksekusi dan harus menyebutkan commit/source hash, build, log, input, dan keterbatasan uji.
-- Project Owner adalah pihak yang memutuskan apakah hasil audit/tes cukup untuk acceptance dan merge.
+Matriks RACI tunggal berada di [Project Roles and Workflow, §3](project-roles-and-workflow.md#3-responsibility-matrix). Dokumen ini tidak menyalin matriks tersebut agar tidak tercipta dua sumber yang dapat menyimpang. Batas kewenangan kebijakan pada §1 tetap berlaku.
 
 ## 4. Prosedur sinkronisasi dokumen
 
@@ -130,7 +124,7 @@ Gunakan PASS, FAIL, PARTIAL, atau NOT VERIFIED sesuai pekerjaan yang dijalankan.
 3. Setiap koreksi bukti menggunakan correction/addendum baru yang menyebut path asli, SHA/blob lama, alasan koreksi, dan SHA/blob pengganti bila ada.
 4. Evidence wajib menyebut commit/source hashes, environment/build, command/cara menjalankan, hasil mentah atau artefak, dan batasan.
 5. Evidence owner-supplied harus dilabeli owner-supplied. Evidence auditor hanya dapat disebut independent reproduction jika auditor benar-benar menjalankan ulang proses tersebut.
-6. CI menolak modifikasi/penghapusan snapshot audit/evidence yang sudah ada, kecuali pemulihan historis yang telah dipatok ke exact content hash dalam allowlist kontrol.
+6. CI membandingkan perubahan terhadap base commit tepercaya. Allowlist dibaca dari base, bukan working tree kandidat; saat allowlist belum ada di base, bootstrap memakai hash restorasi yang dipatok di linter dan file allowlist baru wajib identik dengan pin tersebut. Semua file yang sudah ada di `docs/audit/` append-only, termasuk log/evidence non-Markdown. Perubahan linter, workflow, CODEOWNERS, dan allowlist memerlukan Owner review yang ditegakkan melalui branch protection.
 
 ## 7. Pencegahan konflik dan sinkronisasi berulang
 
