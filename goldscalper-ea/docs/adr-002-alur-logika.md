@@ -205,6 +205,8 @@ Relasi: zone_id -> signal_id -> basket_id -> ticket, semuanya dengan run_id. Sat
 
 1. Setiap file punya empat blok kolom berurutan: kunci (run_id, id, schema_version), konteks (fakta saat keputusan: harga, ATR, spread, jam), keputusan (hasil modul + alasan), hasil (diisi kemudian). Simpan nilai mentah (komponen skor, jarak dalam ATR), bukan hanya lolos atau gagal.
 2. `schema_version` per file, format major.minor. Tambah kolom di akhir = minor (ingest tetap menerima). Ubah arti, hapus, atau ubah urutan = major (ingest menolak sampai diperbarui).
+
+   Keputusan Owner 2026-12-23 untuk implementasi G0: param_hash_version ditambahkan sebagai kolom terakhir pada config_snapshot (32 field) dan run_manifest (17 field). Penambahan append-only memakai schema G0 1.1, bukan major 2.0. File memakai suffix versi (config_snapshot_v1_1.csv dan run_manifest_v1_1.csv); writer memvalidasi header sebelum append dan tidak mencampur row antar-schema.
 3. ID deterministik: zone_id = hash(simbol, TF, waktu pivot, tipe); signal_id = zone_id + waktu bar M5; basket_id = signal_id + urutan. Peristiwa pasar yang sama punya ID yang sama di semua set parameter sehingga bisa dibandingkan.
 4. `log_floor` skor (konstanta terkunci, usulan 25, di bawah rentang ambang 35-55): sinyal dengan skor di atasnya dicatat walau ditolak, sehingga ambang bisa dievaluasi ulang offline tanpa menjalankan ulang. Batasan: replay offline tidak meniru interaksi antar-basket, jadi kandidat akhir tetap divalidasi ulang di tester.
 5. Flush: zones dan signals periodik lewat OnTimer dan saat OnDeinit; baskets dan orders saat basket selesai; equity_log saat hari baru. Folder live dan tester terpisah. Di Strategy Tester, file ditulis ke sandbox agent, jadi pakai FILE_COMMON atau salin dari folder agent; CSV berita memakai `#property tester_file`.
@@ -338,6 +340,8 @@ Item terbuka lama di `docs/open-items.md` (re-entry, jam sesi, bobot skor, atura
 | 2026-12-21 | §5.3, §12–§13 | Menginkorporasikan keputusan G-14: candle M5 yang close bersamaan dengan pembukaan jendela tidak dihitung; bar 1 adalah candle pertama yang close setelah timestamp pembukaan; bar 12 tetap dievaluasi sebelum WINDOW_EXPIRED | Persetujuan eksplisit Owner atas Pilihan B; tidak mengubah jumlah 12 bar, aturan pola, atau ambang skor |
 | 2026-12-21 | §8.4, §12–§13 | Menetapkan skala per parameter, hash GS-PARAM-HASH-V2, payload 11 parameter saja, dan toleransi representasi binary64 maksimum 1 ULP | Persetujuan eksplisit Owner atas skala kandidat inventaris dan pendekatan ULP; tidak mengubah inventory v0.1, rentang, step optimizer, atau aturan strategi |
 
+| 2026-12-23 | §7.2, §12–§13 | param_hash_version menjadi kolom terakhir pada kedua file G0; schema 1.1 dipertahankan dan file/header dipisah menurut versi | Persetujuan Owner atas remediasi PR #6; penambahan append-only mengikuti aturan major/minor yang berlaku |
+
 ## 13. Register amandemen dan status proposal
 
 ADR-002 tetap menjadi satu-satunya sumber normatif arsitektur. Dokumen di `docs/amendments/` adalah rekaman proposal yang dapat ditelusuri; isi proposal belum mengubah aturan strategi sampai disetujui pemilik strategi dan dimasukkan ke bagian normatif ADR-002.
@@ -357,8 +361,3 @@ Keputusan G-01 sampai G-30 dicatat pada `docs/decisions/strategy-decision-regist
 Spesifikasi evaluasi CSV berada di `docs/evaluation/`; kontrak coding B0 dan roadmap berada di `docs/coding/`; proses governance dan audit tercatat di `docs/governance/` dan `docs/audit/`. Dokumen turunan tersebut tidak boleh mengalahkan ADR-002. Jika ditemukan konflik, hentikan implementasi terkait dan amandemen ADR-002 terlebih dahulu.
 
 Amandemen hanya boleh berstatus INCORPORATED setelah teks normatifnya hadir di bagian terkait ADR-002 dan riwayat di bawah mencatat tanggal, bagian, perubahan, dan alasan. Status Proposed pada ADR-002 tetap berlaku sampai seluruh persetujuan dan audit yang diperlukan selesai.
-
-
-## 8.4 — G-22 binary64 precision clarification (2026-12-22)
-
-For `.set` inputs, “excess precision” is evaluated after strict ASCII numeric-token validation and conversion to IEEE-754 binary64, not by lexical digit count. Double values are multiplied by their approved scale in binary64 and compared to the nearest integer through ordered binary64 bit-pattern distance: 0 or 1 ULP is accepted; greater than 1 ULP is rejected. Integer optimized inputs require strict ASCII integer syntax and must fit the MQL5 signed 32-bit `int` range. Canonical scaled values remain subject to signed-64-bit bounds. This clarification does not alter scales, defaults, ranges, optimizer steps, or strategy values.
