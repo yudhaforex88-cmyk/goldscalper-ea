@@ -112,6 +112,8 @@ A branch being technically mergeable does not mean the PR is approved for merge.
 
 R = performs the work; A = final accountability/approval; C = consulted; I = informed.
 
+Current allocation: Project Owner saat ini merangkap MT5 Operator dan Release Maintainer. Ketiga fungsi tetap dipisahkan dalam matriks agar delegasi dan bukti pelaksanaannya eksplisit.
+
 | Aktivitas | Project Owner | Coordinator | Implementer | Independent Auditor | MT5 Operator | Release Maintainer |
 |---|---:|---:|---:|---:|---:|
 | Strategy scope and rules | A/R | C | I | C | I | I |
