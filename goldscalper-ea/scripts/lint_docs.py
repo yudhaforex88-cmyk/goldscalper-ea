@@ -1,11 +1,4 @@
-"""Documentation integrity checks for the GoldScalper repository.
-
-Checks local Markdown links, duplicate numbered headings, and append-only audit
-history. Run from the project root:
-
-    python scripts/lint_docs.py
-    python scripts/lint_docs.py --base-ref origin/main
-"""
+"""Documentation integrity checks for the GoldScalper repository."""
 from __future__ import annotations
 
 import argparse
@@ -17,16 +10,39 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-ALLOWLIST_PATH = ROOT / "docs" / "audit" / "immutable-history-allowlist.json"
+ALLOWLIST_RELATIVE_PATH = "docs/audit/immutable-history-allowlist.json"
+ALLOWLIST_PATH = ROOT / ALLOWLIST_RELATIVE_PATH
 LINK_RE = re.compile(r"!?(?:\[[^\]]*\])\((<[^>]+>|[^\s)]+)(?:\s+[\"'][^)]*[\"'])?\)")
-FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
-NUMBERED_HEADING_RE = re.compile(
-    r"^\s{0,3}#{1,6}\s+(\d+(?:\.\d+)*)(?:[.)-])?(?:\s|$)"
-)
-PROTECTED_AUDIT_RE = re.compile(r"^docs/audit/.*\.md$")
+REFERENCE_DEF_RE = re.compile(r"^\s{0,3}\[([^\]]+)\]:\s*(\S+)", re.MULTILINE)
+REFERENCE_USE_RE = re.compile(r"(?<!!)\[([^\]]+)\](?:\[([^\]]*)\])?")
+FENCE_RE = re.compile(r"^\s{0,3}(\x60{3,}|~{3,})")
+NUMBERED_HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+(\d+(?:\.\d+)*)(?:[.)-])?(?:\s|$)")
+PROTECTED_AUDIT_RE = re.compile(r"^docs/audit/.+")
+
+# Bootstrap trust is compiled in so a PR cannot authorize its own history rewrite.
+BOOTSTRAP_ALLOWLIST = {
+    "docs/audit/independent-audit-report-2026-12-22-g22.md":
+        "ac98d417ae9a9d18034bed5eef29b3bc65c9191bcda2ad06327ba6fc1e3df178",
+    "docs/audit/evidence/MT5-G22-COMPILE-PARITY-2026-12-22.md":
+        "1e2991fc1d0ed090150c1b687537ace8315deed964406e902e1803aa65dfba73",
+}
+
+CHANGE_IMPACT_RULES = {
+    "src/MQL5/Include/GoldScalper/Logging/CsvWriter.mqh": ("docs/csv-schema.md",),
+    "src/MQL5/Include/GoldScalper/Config/ParamHashContract.mqh": (
+        "docs/param-hash.md", "docs/adr-002-alur-logika.md",
+    ),
+    "src/MQL5/Include/GoldScalper/Config/Inputs.mqh": (
+        "docs/parameter-inventory.md", "docs/parameters.md",
+    ),
+}
+
+
+def normalize_repo_path(path: str) -> str:
+    return path.replace("\\", "/").removeprefix("goldscalper-ea/")
+
 
 def remove_fenced_code(markdown: str) -> str:
-    """Remove fenced code blocks so examples are not mistaken for links/headings."""
     output: list[str] = []
     fence_char: str | None = None
     fence_length = 0
@@ -35,8 +51,7 @@ def remove_fenced_code(markdown: str) -> str:
         if fence_char is None:
             if match:
                 token = match.group(1)
-                fence_char = token[0]
-                fence_length = len(token)
+                fence_char, fence_length = token[0], len(token)
                 output.append("")
             else:
                 output.append(line)
@@ -44,30 +59,32 @@ def remove_fenced_code(markdown: str) -> str:
             if match:
                 token = match.group(1)
                 if token[0] == fence_char and len(token) >= fence_length:
-                    fence_char = None
-                    fence_length = 0
+                    fence_char, fence_length = None, 0
             output.append("")
     return "\n".join(output)
 
 
 def extract_local_targets(markdown: str) -> list[str]:
-    """Return link/image targets that are not external URLs or anchor-only refs."""
     text = remove_fenced_code(markdown)
     targets: list[str] = []
+    definitions = {key.strip().lower(): value for key, value in REFERENCE_DEF_RE.findall(text)}
     for match in LINK_RE.finditer(text):
-        target = match.group(1)
-        if target.startswith("<") and target.endswith(">"):
-            target = target[1:-1]
-        target = target.replace("\\(", "(").replace("\\)", ")")
+        target = match.group(1).strip("<>")
         parsed = urlsplit(target)
-        if parsed.scheme or parsed.netloc or not parsed.path:
-            continue
-        targets.append(unquote(parsed.path))
+        if not parsed.scheme and not parsed.netloc and parsed.path:
+            targets.append(unquote(parsed.path))
+    without_inline = LINK_RE.sub("", text)
+    for match in REFERENCE_USE_RE.finditer(without_inline):
+        label = (match.group(2) or match.group(1)).strip().lower()
+        target = definitions.get(label)
+        if target:
+            parsed = urlsplit(target.strip("<>"))
+            if not parsed.scheme and not parsed.netloc and parsed.path:
+                targets.append(unquote(parsed.path))
     return targets
 
 
 def find_broken_links(markdown_path: Path, markdown: str, repo_root: Path = ROOT) -> list[str]:
-    """Find local Markdown links/images whose repository target does not exist."""
     errors: list[str] = []
     source = markdown_path if markdown_path.is_absolute() else repo_root / markdown_path
     for target in extract_local_targets(markdown):
@@ -82,8 +99,30 @@ def find_broken_links(markdown_path: Path, markdown: str, repo_root: Path = ROOT
     return errors
 
 
+def find_broken_anchors(markdown_path: Path, markdown: str, repo_root: Path = ROOT) -> list[str]:
+    errors: list[str] = []
+    source = markdown_path if markdown_path.is_absolute() else repo_root / markdown_path
+    text = remove_fenced_code(markdown)
+    for match in LINK_RE.finditer(text):
+        target = match.group(1).strip("<>")
+        parsed = urlsplit(target)
+        if parsed.scheme or parsed.netloc or not parsed.fragment:
+            continue
+        resolved = (source.parent / unquote(parsed.path)).resolve() if parsed.path else source
+        if not resolved.is_file():
+            continue
+        content = remove_fenced_code(resolved.read_text(encoding="utf-8"))
+        headings = re.findall(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$", content, re.MULTILINE)
+        def slug(value: str) -> str:
+            value = re.sub(r"[\x60*_~]", "", value).strip().lower()
+            value = re.sub(r"[^\w\- ]", "", value)
+            return re.sub(r"\s+", "-", value)
+        if unquote(parsed.fragment).lower() not in {slug(item) for item in headings}:
+            errors.append(f"{markdown_path}: broken local anchor: {target}")
+    return errors
+
+
 def find_duplicate_numbered_headings(markdown: str, markdown_path: str = "<memory>") -> list[str]:
-    """Reject duplicate numbered section identifiers within one Markdown file."""
     seen: dict[str, int] = {}
     errors: list[str] = []
     for line_number, line in enumerate(remove_fenced_code(markdown).splitlines(), start=1):
@@ -93,8 +132,8 @@ def find_duplicate_numbered_headings(markdown: str, markdown_path: str = "<memor
         section = match.group(1)
         if section in seen:
             errors.append(
-                f"{markdown_path}:{line_number}: duplicate numbered section "
-                f"{section}; first declared at line {seen[section]}"
+                f"{markdown_path}:{line_number}: duplicate numbered section {section}; "
+                f"first declared at line {seen[section]}"
             )
         else:
             seen[section] = line_number
@@ -102,9 +141,7 @@ def find_duplicate_numbered_headings(markdown: str, markdown_path: str = "<memor
 
 
 def is_protected_audit_path(path: str) -> bool:
-    """Return whether a path is an append-only audit/evidence record."""
-    normalized = path.replace("\\", "/").removeprefix("goldscalper-ea/")
-    return bool(PROTECTED_AUDIT_RE.match(normalized))
+    return bool(PROTECTED_AUDIT_RE.match(normalize_repo_path(path)))
 
 
 def parse_name_status(output: str) -> list[tuple[str, str]]:
@@ -120,75 +157,111 @@ def parse_name_status(output: str) -> list[tuple[str, str]]:
 
 
 def check_protected_history_changes(
-    changes: list[tuple[str, str]],
-    allowlist: dict[str, str],
+    changes: list[tuple[str, str]], allowlist: dict[str, str],
     blob_sha_by_path: dict[str, str],
 ) -> list[str]:
-    """Block edits/deletions of audit snapshots; permit only pinned exact restorations."""
     errors: list[str] = []
     for status, path in changes:
-        normalized = path.replace("\\", "/").removeprefix("goldscalper-ea/")
-        is_allowlist_file = normalized == "docs/audit/immutable-history-allowlist.json"
+        normalized = normalize_repo_path(path)
         if status.startswith("A"):
             continue
-        if is_allowlist_file:
+        if normalized == ALLOWLIST_RELATIVE_PATH:
             errors.append(f"{path}: immutable-history allowlist cannot be modified or deleted")
             continue
         if not is_protected_audit_path(normalized):
             continue
-        expected = allowlist.get(normalized)
-        actual = blob_sha_by_path.get(normalized)
+        expected, actual = allowlist.get(normalized), blob_sha_by_path.get(normalized)
         if status.startswith("M") and expected and actual == expected:
             continue
         errors.append(
             f"{path}: audit/evidence history is append-only; add a new dated file. "
-            "A modification is permitted only when its blob matches the exact restoration allowlist."
+            "Only exact-byte restorations pinned in the trusted base allowlist are permitted."
         )
     return errors
 
 
-def load_allowlist(path: Path = ALLOWLIST_PATH) -> dict[str, str]:
-    if not path.exists():
-        return {}
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    restorations = payload.get("restorations", [])
-    return {
-        str(item["path"]): str(item["blob_sha"])
-        for item in restorations
-    }
-
-
-def git_output(*args: str) -> str:
+def git_output(*args: str, check: bool = True) -> str:
     result = subprocess.run(
-        ["git", *args],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
+        ["git", *args], cwd=ROOT, check=check, capture_output=True,
+        text=True, encoding="utf-8",
     )
     return result.stdout
 
 
+def allowlist_exists_in_ref(base_ref: str) -> bool:
+    result = subprocess.run(
+        ["git", "cat-file", "-e", f"{base_ref}:{ALLOWLIST_RELATIVE_PATH}"],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+    if result.returncode == 0:
+        return True
+    if result.returncode == 1:
+        return False
+    raise RuntimeError(f"cannot inspect allowlist in base ref {base_ref}: {result.stderr.strip()}")
+
+
+def parse_allowlist(payload: dict) -> dict[str, str]:
+    result: dict[str, str] = {}
+    for item in payload.get("restorations", []):
+        path, digest = normalize_repo_path(str(item["path"])), str(item["blob_sha"])
+        if not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"invalid SHA-256 for allowlist entry {path}")
+        result[path] = digest
+    return result
+
+
+def load_allowlist(base_ref: str | None = None) -> dict[str, str]:
+    """Read allowlist only from trusted base history; never from candidate working tree."""
+    if base_ref and allowlist_exists_in_ref(base_ref):
+        raw = git_output("show", f"{base_ref}:{ALLOWLIST_RELATIVE_PATH}")
+        return parse_allowlist(json.loads(raw))
+    return dict(BOOTSTRAP_ALLOWLIST)
+
+
+def check_bootstrap_allowlist(base_ref: str) -> list[str]:
+    if allowlist_exists_in_ref(base_ref) or not ALLOWLIST_PATH.is_file():
+        return []
+    try:
+        candidate = parse_allowlist(json.loads(ALLOWLIST_PATH.read_text(encoding="utf-8")))
+    except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+        return [f"{ALLOWLIST_RELATIVE_PATH}: invalid bootstrap allowlist: {exc}"]
+    if candidate != BOOTSTRAP_ALLOWLIST:
+        return [
+            f"{ALLOWLIST_RELATIVE_PATH}: initial allowlist must exactly match "
+            "the restoration hashes pinned in lint_docs.py"
+        ]
+    return []
+
+
 def changed_paths(base_ref: str) -> list[tuple[str, str]]:
-    output = git_output("diff", "--name-status", "--no-renames", f"{base_ref}...HEAD")
-    return parse_name_status(output)
+    return parse_name_status(git_output(
+        "diff", "--name-status", "--no-renames", f"{base_ref}...HEAD"
+    ))
 
 
 def blob_sha(path: str) -> str | None:
-    normalized = path.removeprefix("goldscalper-ea/")
-    candidate = ROOT / normalized
+    candidate = ROOT / normalize_repo_path(path)
     if not candidate.is_file():
         return None
     result = subprocess.run(
-        ["git", "hash-object", str(candidate)],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
+        ["git", "hash-object", str(candidate)], cwd=ROOT, check=True,
+        capture_output=True, text=True, encoding="utf-8",
     )
     return result.stdout.strip()
+
+
+def check_change_impact(changes: list[tuple[str, str]]) -> list[str]:
+    changed = {normalize_repo_path(path) for _status, path in changes}
+    errors: list[str] = []
+    for source, required_docs in CHANGE_IMPACT_RULES.items():
+        if source in changed:
+            missing = [path for path in required_docs if path not in changed]
+            if missing:
+                errors.append(
+                    f"{source}: source contract changed without required documentation update: "
+                    + ", ".join(missing)
+                )
+    return errors
 
 
 def lint_repository(base_ref: str | None = None) -> list[str]:
@@ -199,34 +272,31 @@ def lint_repository(base_ref: str | None = None) -> list[str]:
     )
     for path in markdown_files:
         relative = path.relative_to(ROOT).as_posix()
-        # Dated audit snapshots may reference historical branch paths by design.
         if not relative.startswith("docs/audit/"):
             content = path.read_text(encoding="utf-8")
             errors.extend(find_broken_links(Path(relative), content))
+            errors.extend(find_broken_anchors(Path(relative), content))
             errors.extend(find_duplicate_numbered_headings(content, relative))
-
     if base_ref:
         try:
             changes = changed_paths(base_ref)
-            allowlist = load_allowlist()
+            allowlist = load_allowlist(base_ref)
             hashes = {
-                path.removeprefix("goldscalper-ea/"): value
-                for _status, path in changes
+                normalize_repo_path(path): digest for _status, path in changes
                 if is_protected_audit_path(path)
-                if (value := blob_sha(path)) is not None
+                if (digest := blob_sha(path)) is not None
             }
             errors.extend(check_protected_history_changes(changes, allowlist, hashes))
-        except (subprocess.CalledProcessError, ValueError, json.JSONDecodeError) as exc:
-            errors.append(f"history diff check failed: {exc}")
+            errors.extend(check_bootstrap_allowlist(base_ref))
+            errors.extend(check_change_impact(changes))
+        except (subprocess.CalledProcessError, RuntimeError, ValueError, json.JSONDecodeError) as exc:
+            errors.append(f"history/change-impact check failed: {exc}")
     return errors
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--base-ref",
-        help="compare audit/evidence history with this Git ref (for pull requests)",
-    )
+    parser.add_argument("--base-ref", help="trusted Git ref used for history and change-impact checks")
     args = parser.parse_args()
     errors = lint_repository(args.base_ref)
     if errors:
