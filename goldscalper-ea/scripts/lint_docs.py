@@ -188,14 +188,20 @@ def git_output(*args: str, check: bool = True) -> str:
     return result.stdout
 
 
+def git_path_from_repository_root(path: str) -> str:
+    prefix = git_output("rev-parse", "--show-prefix").strip()
+    return f"{prefix}{path}"
+
+
 def allowlist_exists_in_ref(base_ref: str) -> bool:
+    trusted_path = git_path_from_repository_root(ALLOWLIST_RELATIVE_PATH)
     result = subprocess.run(
-        ["git", "cat-file", "-e", f"{base_ref}:{ALLOWLIST_RELATIVE_PATH}"],
+        ["git", "cat-file", "-e", f"{base_ref}:{trusted_path}"],
         cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
     )
     if result.returncode == 0:
         return True
-    if result.returncode == 1:
+    if "does not exist in" in result.stderr:
         return False
     raise RuntimeError(f"cannot inspect allowlist in base ref {base_ref}: {result.stderr.strip()}")
 
@@ -213,7 +219,7 @@ def parse_allowlist(payload: dict) -> dict[str, str]:
 def load_allowlist(base_ref: str | None = None) -> dict[str, str]:
     """Read allowlist only from trusted base history; never from candidate working tree."""
     if base_ref and allowlist_exists_in_ref(base_ref):
-        raw = git_output("show", f"{base_ref}:{ALLOWLIST_RELATIVE_PATH}")
+        raw = git_output("show", f"{base_ref}:{git_path_from_repository_root(ALLOWLIST_RELATIVE_PATH)}")
         return parse_allowlist(json.loads(raw))
     return dict(BOOTSTRAP_ALLOWLIST)
 
