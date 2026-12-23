@@ -1,0 +1,7 @@
+# These paths gate audit-history integrity and must be reviewed by the repository owner.
+# Repository settings must enable "Require review from Code Owners" on protected branches.
+.github/CODEOWNERS @yudhaforex88-cmyk
+.github/workflows/ci.yml @yudhaforex88-cmyk
+goldscalper-ea/scripts/lint_docs.py @yudhaforex88-cmyk
+goldscalper-ea/tests/python/test_lint_docs.py @yudhaforex88-cmyk
+goldscalper-ea/docs/audit/** @yudhaforex88-cmyk
