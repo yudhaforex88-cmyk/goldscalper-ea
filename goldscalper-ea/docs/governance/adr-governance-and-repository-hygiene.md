@@ -32,7 +32,7 @@ Use one status vocabulary across the document set:
 - INCORPORATED: normative text placed in ADR-002 with history reference.
 - SUPERSEDED: replaced by a later approved document.
 
-The ADR design document is “Approved — document structure/workflow only”. It does not approve strategy decisions or A01–A06 amendment contents. A01/A02 remain DRAFT until all required tables and decisions are complete.
+The ADR design document's approval is limited to document structure/workflow; it does not itself approve strategy decisions. A01 and the remaining scope of A02 stay DRAFT until their required decisions are complete; only G-14 from A02 is approved/incorporated. G-22 identity and numeric canonicalization in A05/A07 are approved/incorporated in ADR-002 §8.4. A03, A04, and A06 remain DRAFT/PROPOSED for scope not yet approved and incorporated.
 
 ## 4. Legacy summary documents — GV-06
 
@@ -66,3 +66,12 @@ PR #3 must describe Issue #2 as related, not as closed, until B0 compile, parity
 ## 7. Batch governance
 
 One issue and one branch per batch. Documentation branches and implementation branches must use the conventions in CONTRIBUTING. Any strategy rule, schema meaning or hash identity change requires an amendment to ADR-002 before the related code is changed. A new audit report must be recorded with the exact audited commit SHA.
+
+
+## 8. Relationship to the active document-control policy
+
+This file remains the historical governance/repository-hygiene register for L-14 and GV-01..GV-08. It is not a second document-ownership policy or a live project-status dashboard.
+
+The active source-of-truth map, document owner assignments, responsibility boundaries, and same-PR synchronization procedure are maintained in [Document Control and Source of Truth](document-control-and-source-of-truth.md). Operational roles and workflow are maintained in [Project Roles and Workflow](project-roles-and-workflow.md); contributor-facing PR requirements are in [CONTRIBUTING](../../CONTRIBUTING.md).
+
+When this dated register and the active document-control policy differ on process, follow the active policy. When any summary differs from ADR-002 on strategy/architecture, ADR-002 governs. This register remains preserved as an audit/governance history record and must not be treated as a live status register.
