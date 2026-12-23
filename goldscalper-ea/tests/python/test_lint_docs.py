@@ -256,3 +256,50 @@ def test_existing_allowlist_is_loaded_from_base_not_candidate_tree(
         {"docs/audit/report.md": rewritten_sha},
     )
     assert len(errors) == 2
+
+
+
+def _init_history_repo(root: Path) -> str:
+    root.mkdir(parents=True, exist_ok=True)
+    _git(root, "init")
+    _git(root, "config", "user.name", "test")
+    _git(root, "config", "user.email", "test@example.invalid")
+    (root / "README.md").write_text("# test\n", encoding="utf-8")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-m", "trusted base")
+    return _git(root, "rev-parse", "HEAD")
+
+
+def test_new_audit_file_added_once_is_allowed_in_commit_history(
+    tmp_path: Path, monkeypatch
+) -> None:
+    base = _init_history_repo(tmp_path)
+    monkeypatch.setattr(lint_docs, "ROOT", tmp_path)
+    evidence = tmp_path / "docs" / "audit" / "evidence" / "runtime.log"
+    evidence.parent.mkdir(parents=True)
+    evidence.write_text("complete evidence\n", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-m", "add immutable evidence")
+
+    assert lint_docs.check_new_audit_file_history(base) == []
+
+
+def test_new_audit_file_modified_in_later_commit_is_blocked(
+    tmp_path: Path, monkeypatch
+) -> None:
+    base = _init_history_repo(tmp_path)
+    monkeypatch.setattr(lint_docs, "ROOT", tmp_path)
+    evidence = tmp_path / "docs" / "audit" / "evidence" / "runtime.log"
+    evidence.parent.mkdir(parents=True)
+    evidence.write_text("first committed version\n", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-m", "add evidence")
+
+    evidence.write_text("rewritten after addition\n", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-m", "rewrite evidence")
+
+    errors = lint_docs.check_new_audit_file_history(base)
+    assert len(errors) == 1
+    assert "was changed again" in errors[0]
+    assert "runtime.log" in errors[0]

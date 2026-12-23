@@ -28,6 +28,11 @@ BOOTSTRAP_ALLOWLIST = {
         "1e2991fc1d0ed090150c1b687537ace8315deed964406e902e1803aa65dfba73",
 }
 
+# The history policy takes effect from this synchronized PR #7 HEAD. This
+# intentionally excludes pre-policy development commits while keeping every
+# subsequent commit in the PR/push range subject to commit-by-commit checks.
+AUDIT_HISTORY_POLICY_BASELINE_SHA = "fefcd7b0f18208f6efddc48be70dfdce80ee023bef4e38594a8cc5db770d7c7b"
+
 CHANGE_IMPACT_RULES = {
     "src/MQL5/Include/GoldScalper/Logging/CsvWriter.mqh": ("docs/csv-schema.md",),
     "src/MQL5/Include/GoldScalper/Config/ParamHashContract.mqh": (
@@ -247,6 +252,72 @@ def changed_paths(base_ref: str) -> list[tuple[str, str]]:
     ))
 
 
+def ref_contains_path(ref: str, path: str) -> bool:
+    repo_path = git_path_from_repository_root(path)
+    result = subprocess.run(
+        ["git", "cat-file", "-e", f"{ref}:{repo_path}"],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+    if result.returncode == 0:
+        return True
+    if "does not exist in" in result.stderr or "exists on disk, but not in" in result.stderr:
+        return False
+    raise RuntimeError(f"cannot inspect {path} in ref {ref}: {result.stderr.strip()}")
+
+
+def audit_history_base_ref(base_ref: str) -> str:
+    """Use the trusted PR base when it has the policy; otherwise use its pinned rollout baseline."""
+    if ref_contains_path(base_ref, "scripts/lint_docs.py"):
+        return base_ref
+    result = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", AUDIT_HISTORY_POLICY_BASELINE_SHA, "HEAD"],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+    )
+    if result.returncode == 0:
+        return AUDIT_HISTORY_POLICY_BASELINE_SHA
+    if result.returncode == 1:
+        return base_ref
+    raise RuntimeError(
+        "cannot determine audit-history policy baseline ancestry: "
+        + result.stderr.strip()
+    )
+
+
+def check_new_audit_file_history(base_ref: str) -> list[str]:
+    """Allow a new audit/evidence file once; block any later commit that edits or deletes it."""
+    commits = git_output(
+        "rev-list", "--reverse", "--topo-order", f"{base_ref}..HEAD"
+    ).splitlines()
+    first_added_commit: dict[str, str] = {}
+    errors: list[str] = []
+    for commit in commits:
+        parent_line = git_output("rev-list", "--parents", "-n", "1", commit).split()
+        if len(parent_line) > 1:
+            raw_changes = git_output(
+                "diff", "--name-status", "--no-renames", parent_line[1], commit
+            )
+        else:
+            raw_changes = git_output(
+                "diff-tree", "--root", "--no-commit-id", "--name-status",
+                "-r", "--no-renames", commit,
+            )
+        for status, path in parse_name_status(raw_changes):
+            normalized = normalize_repo_path(path)
+            if not is_protected_audit_path(normalized):
+                continue
+            if status.startswith("A"):
+                first_added_commit.setdefault(normalized, commit)
+                continue
+            original_commit = first_added_commit.get(normalized)
+            if original_commit:
+                errors.append(
+                    f"{path}: audit/evidence file added in {original_commit[:12]} "
+                    f"was changed again in {commit[:12]}; new audit records must be "
+                    "complete in their first commit. Add corrections as a new dated file."
+                )
+    return errors
+
+
 def blob_sha(path: str) -> str | None:
     candidate = ROOT / normalize_repo_path(path)
     if not candidate.is_file():
@@ -284,6 +355,8 @@ def lint_repository(base_ref: str | None = None) -> list[str]:
     if base_ref:
         try:
             changes = changed_paths(base_ref)
+            history_base = audit_history_base_ref(base_ref)
+            errors.extend(check_new_audit_file_history(history_base))
             allowlist = load_allowlist(base_ref)
             hashes = {
                 normalize_repo_path(path): digest for _status, path in changes
