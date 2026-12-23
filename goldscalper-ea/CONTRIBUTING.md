@@ -12,14 +12,7 @@
 
 ## 2. Pembagian tanggung jawab
 
-- **Project/Strategy Owner:** menyetujui keputusan strategi, parameter, schema semantics, scope, acceptance, merge, dan release.
-- **Architecture & Documentation Coordinator:** menyiapkan ADR/plan, menjaga document map/register/index dan sinkronisasi antarfile. Tidak menyetujui keputusan strategi.
-- **Implementation Author:** mengubah source, tes, dan dokumen implementasi sesuai ADR/plan yang disetujui.
-- **Independent Audit Team:** mengaudit exact commit SHA secara terpisah; tidak mengubah source atau keputusan normatif dalam peran auditor.
-- **MT5 Validation Operator:** menjalankan MetaEditor/MT5 dan mengumpulkan evidence; saat ini peran ini dijalankan Owner kecuali didelegasikan.
-- **Release Maintainer:** memeriksa gate dan melakukan merge/tag; saat ini Project Owner.
-
-Penulis perubahan tidak boleh menjadi satu-satunya auditor independen untuk perubahan yang sama.
+Gunakan [Project Roles and Workflow](docs/governance/project-roles-and-workflow.md) sebagai satu-satunya sumber definisi peran dan matriks RACI. [Document Control and Source of Truth](docs/governance/document-control-and-source-of-truth.md) menetapkan otoritas dokumen dan change-impact matrix. File CONTRIBUTING ini hanya menerjemahkan aturan tersebut menjadi langkah kerja; tidak mengulang daftar peran atau tabel RACI.
 
 ## 3. Cabang dan PR
 
