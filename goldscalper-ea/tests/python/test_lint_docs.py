@@ -134,3 +134,123 @@ def test_name_status_parser_handles_simple_changes() -> None:
         ("M", "docs/readme.md"),
         ("A", "docs/new.md"),
     ]
+
+
+def test_reference_style_link_is_extracted() -> None:
+    markdown = "[guide][guide]\n\n[guide]: docs/guide.md\n"
+    assert lint_docs.extract_local_targets(markdown) == ["docs/guide.md"]
+
+
+def test_all_files_under_audit_are_protected() -> None:
+    errors = lint_docs.check_protected_history_changes(
+        [("M", "goldscalper-ea/docs/audit/evidence/runtime.log")], {}, {}
+    )
+    assert len(errors) == 1
+    assert "append-only" in errors[0]
+
+
+def test_writer_change_requires_csv_schema_documentation() -> None:
+    source = "goldscalper-ea/src/MQL5/Include/GoldScalper/Logging/CsvWriter.mqh"
+    errors = lint_docs.check_change_impact([("M", source)])
+    assert len(errors) == 1
+    assert "docs/csv-schema.md" in errors[0]
+    assert lint_docs.check_change_impact([
+        ("M", source), ("M", "goldscalper-ea/docs/csv-schema.md")
+    ]) == []
+
+
+def _git(root: Path, *args: str) -> str:
+    import subprocess
+    result = subprocess.run(
+        ["git", *args], cwd=root, check=True, capture_output=True, text=True
+    )
+    return result.stdout.strip()
+
+
+def test_bootstrap_allowlist_cannot_self_authorize_in_same_pr(
+    tmp_path: Path, monkeypatch
+) -> None:
+    import json
+
+    audit = tmp_path / "docs" / "audit"
+    audit.mkdir(parents=True)
+    report = audit / "report.md"
+    report.write_text("historical baseline\n", encoding="utf-8")
+    _git(tmp_path, "init")
+    _git(tmp_path, "config", "user.name", "test")
+    _git(tmp_path, "config", "user.email", "test@example.invalid")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-m", "base without allowlist")
+    base = _git(tmp_path, "rev-parse", "HEAD")
+    original_sha = _git(tmp_path, "hash-object", "docs/audit/report.md")
+    allowlist_path = audit / "immutable-history-allowlist.json"
+    monkeypatch.setattr(lint_docs, "ROOT", tmp_path)
+    monkeypatch.setattr(lint_docs, "ALLOWLIST_PATH", allowlist_path)
+    monkeypatch.setattr(
+        lint_docs, "BOOTSTRAP_ALLOWLIST",
+        {"docs/audit/report.md": original_sha},
+    )
+
+    report.write_text("rewritten historical baseline\n", encoding="utf-8")
+    rewritten_sha = _git(tmp_path, "hash-object", "docs/audit/report.md")
+    allowlist_path.write_text(json.dumps({
+        "version": 1,
+        "restorations": [{"path": "docs/audit/report.md", "blob_sha": rewritten_sha}],
+    }), encoding="utf-8")
+
+    trusted = lint_docs.load_allowlist(base)
+    assert trusted == {"docs/audit/report.md": original_sha}
+    errors = lint_docs.check_protected_history_changes(
+        [("M", "docs/audit/report.md")],
+        trusted,
+        {"docs/audit/report.md": rewritten_sha},
+    )
+    assert errors
+    assert lint_docs.check_bootstrap_allowlist(base)
+
+
+def test_existing_allowlist_is_loaded_from_base_not_candidate_tree(
+    tmp_path: Path, monkeypatch
+) -> None:
+    import json
+
+    audit = tmp_path / "docs" / "audit"
+    audit.mkdir(parents=True)
+    report = audit / "report.md"
+    report.write_text("original\n", encoding="utf-8")
+    original_sha = __import__("hashlib").sha1(
+        b"blob 9\\0original\\n"
+    ).hexdigest()
+    # Use Git's own object hash so the fixture matches the real blob identity.
+    _git(tmp_path, "init")
+    _git(tmp_path, "config", "user.name", "test")
+    _git(tmp_path, "config", "user.email", "test@example.invalid")
+    _git(tmp_path, "add", ".")
+    original_sha = _git(tmp_path, "hash-object", "docs/audit/report.md")
+    allowlist_path = audit / "immutable-history-allowlist.json"
+    allowlist_path.write_text(json.dumps({
+        "version": 1,
+        "restorations": [{"path": "docs/audit/report.md", "blob_sha": original_sha}],
+    }), encoding="utf-8")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-m", "base with allowlist")
+    base = _git(tmp_path, "rev-parse", "HEAD")
+
+    monkeypatch.setattr(lint_docs, "ROOT", tmp_path)
+    monkeypatch.setattr(lint_docs, "ALLOWLIST_PATH", allowlist_path)
+    report.write_text("attacker rewrite\n", encoding="utf-8")
+    rewritten_sha = _git(tmp_path, "hash-object", "docs/audit/report.md")
+    allowlist_path.write_text(json.dumps({
+        "version": 1,
+        "restorations": [{"path": "docs/audit/report.md", "blob_sha": rewritten_sha}],
+    }), encoding="utf-8")
+
+    trusted = lint_docs.load_allowlist(base)
+    assert trusted == {"docs/audit/report.md": original_sha}
+    errors = lint_docs.check_protected_history_changes(
+        [("M", "docs/audit/report.md"),
+         ("M", "docs/audit/immutable-history-allowlist.json")],
+        trusted,
+        {"docs/audit/report.md": rewritten_sha},
+    )
+    assert len(errors) == 2
