@@ -112,18 +112,18 @@ A branch being technically mergeable does not mean the PR is approved for merge.
 
 R = performs the work; A = final accountability/approval; C = consulted; I = informed.
 
-| Activity | Owner | Coordinator | Implementer | Auditor | MT5 Operator |
+| Aktivitas | Project Owner | Coordinator | Implementer | Independent Auditor | MT5 Operator | Release Maintainer |
 |---|---:|---:|---:|---:|---:|
-| Strategy scope and rules | A/R | C | I | C | I |
-| Approve OPEN strategy decisions | A/R | C | I | C | I |
-| Draft ADR/amendment and coding plan | A | R | C | C | I |
-| Maintain document ownership/status indexes | A | R | C | C | I |
-| Implement source and regression tests | A for scope | C | R | I | I |
-| Run CI/static/Python tests | A for acceptance | C | R | R when reproducing audit | I |
-| Run MetaEditor/MT5 validation | A | C | C | C | R |
-| Independent review of exact HEAD | A for disposition | C | C/responds | R | C |
-| Decide finding closure requiring Owner action | A/R | C | C | evidence/verdict | C |
-| Merge/tag/release | A/R | C | I | C | I |
+| Strategy scope and rules | A/R | C | I | C | I | I |
+| Approve OPEN strategy decisions | A/R | C | I | C | I | I |
+| Draft ADR/amendment and coding plan | A | R | C | C | I | I |
+| Maintain document ownership/status indexes | A | R | C | C | I | I |
+| Implement source and regression tests | A for scope | C | R | I | I | I |
+| Run CI/static/Python tests | A for acceptance | C | R | R when reproducing audit | I | I |
+| Run MetaEditor/MT5 validation | A | C | C | C | R | I |
+| Independent review of exact HEAD | A for disposition | C | C/responds | R | C | I |
+| Decide finding closure requiring Owner action | A/R | C | C | evidence/verdict | C | I |
+| Merge/tag/release | A | C | I | C | I | R |
 
 **Separation rule:** the person/team that authors a change may explain and fix findings, but independent audit acceptance must come from a different audit role/team. A self-review must be labeled as self-review and cannot be presented as independent.
 
