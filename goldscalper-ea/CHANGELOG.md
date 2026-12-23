@@ -5,6 +5,10 @@ Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 ## [Unreleased]
 ### Added
 - Kerangka repositori, dokumen desain, dan stub modul.
+- GS-PARAM-HASH-V2 migration for the 11 optimized parameter identity fields; six optimized double inputs and five integer inputs.
+- param_hash_version as the final column in both G0 CSV outputs, retaining schema 1.1.
+- Schema-versioned G0 filenames and strict header/row validation in the Python CSV validator.
+- Source-to-header mapping, precision, CSV escaping, header lifecycle, and negative regression tests.
 
 ### Changed
 - Extended the Python .set reader to support UTF-8 with/without BOM and UTF-16 LE with BOM; unsupported or invalid encodings now raise explicit errors.
@@ -17,4 +21,11 @@ Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 - Explicitly allowed official parameter-hash .set fixtures while keeping other .set files ignored.
 - Added an executable version consistency contract for VERSION, GS_EA_VERSION, Python defaults and the MQL5 property version mapping.
 - Set the canonical project and EA version to 1.1.0; mapped it to MQL5 Market metadata version 1.100.
-- Refreshed the five legacy MQL5/Python parameter-hash golden vectors for EA version 1.1.0. This does not implement the deferred G-22 hash migration.
+- Refreshed the five legacy MQL5/Python parameter-hash golden vectors for EA version 1.1.0 before G-22 completion; that earlier snapshot is superseded by the migration recorded below.
+
+### Fixed
+- Restored the baseline README, CHANGELOG history, ADR-002, A07, and historical audit/MT5 evidence snapshots rather than replacing those records in place.
+- Preserved original README architecture, module responsibilities, development workflow, and governance references while updating G-22 status.
+- Corrected README to identify GS-PARAM-HASH-V2 as active and V1 as legacy.
+- Prevented G0 schema 1.1 output from being appended to legacy schema 1.0 files through versioned filenames and exact header checking.
+- Escaped CSV string fields containing semicolons, quotes, carriage returns, or line feeds.

@@ -1,4 +1,4 @@
-> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. Amandemen A01–A06 saat ini DRAFT/PROPOSED dan belum berlaku sampai disetujui serta diincorporate ke ADR-002. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 §7 adalah sumber normatif prinsip dan aturan CSV; dokumen ini merangkum skema dan implementasi yang benar-benar tersedia. G-22 identity/precision telah disetujui dan diinkorporasikan ke ADR-002 §8.4 melalui A05/A07. A01–A04 dan A06 tetap DRAFT/PROPOSED untuk lingkup yang belum diinkorporasikan. Perubahan arti/skema harus mengikuti approval dan migration process; ringkasan ini tidak memberi persetujuan schema baru.
 
 # Kontrak CSV — mengikuti ADR-002 §7
 
@@ -53,16 +53,16 @@ Rincian normatif field, flush, ID, dan versi mengikuti ADR-002 §7.
 
 Bagian ini adalah inventaris implementasi pada B0, bukan persetujuan atas perubahan kontrak normatif ADR-002. Sumber pemeriksaan: CsvWriter.mqh (writer), Constants.mqh (versi skema), Types.mqh (tipe konfigurasi), serta pemanggil EA GoldScalper.mq5. Urutan field di bawah mengikuti string header yang benar-benar ditulis oleh kode.
 
-**Versi skema G0 saat ini: 1.0** (GS_CSV_SCHEMA_G0). Satu macro yang sama dipakai oleh kedua file. Kedua file ditulis oleh EA B0; kode saat ini belum mengimplementasikan grup G1–G4.
+**Versi skema G0 saat ini: 1.1** (GS_CSV_SCHEMA_G0). Satu macro yang sama dipakai oleh kedua file. Kedua file ditulis oleh EA B0; kode saat ini belum mengimplementasikan grup G1–G4.
 
 ### config_snapshot.csv
 
-**Jumlah kolom header: 31.** Tabel ini menginventarisasi urutan header, tipe representasi yang ditulis, sumber, dan format aktual.
+**Jumlah kolom header: 32.** param_hash_version berada di kolom terakhir sesuai keputusan Owner 2026-12-23; penambahan append-only mempertahankan G0 schema 1.1.
 
 | # | Field | Representasi | Sumber dan format aktual |
 |---:|---|---|---|
 | 01 | run_id | string | g_gs_run_id; dibuat EA dari simbol, TimeLocal() (detik), dan GetTickCount(). GS_SafeToken hanya mengganti spasi, slash, dan backslash dengan underscore. |
-| 02 | schema_version | string | Macro GS_CSV_SCHEMA_G0, saat ini 1.0. |
+| 02 | schema_version | string | Macro GS_CSV_SCHEMA_G0, saat ini 1.1. |
 | 03 | symbol | string | Argumen symbol; pemanggil EA mengirim _Symbol. |
 | 04 | timeframe | string | Argumen timeframe; pemanggil EA mengirim EnumToString(_Period). |
 | 05 | ea_version | string | cfg.ea_version; diisi dari GS_EA_VERSION (1.1.0). |
@@ -92,15 +92,16 @@ Bagian ini adalah inventaris implementasi pada B0, bukan persetujuan atas peruba
 | 29 | point | decimal | SymbolInfoDouble(symbol, SYMBOL_POINT) diformat dengan _Digits. |
 | 30 | tick_size | decimal | SymbolInfoDouble(symbol, SYMBOL_TRADE_TICK_SIZE) diformat dengan _Digits. |
 | 31 | tick_value | decimal | SymbolInfoDouble(symbol, SYMBOL_TRADE_TICK_VALUE) diformat dengan 2 digit desimal. |
+| 32 | param_hash_version | string | Macro GS_PARAM_HASH_VER, bersumber dari GS_PARAM_HASH_VERSION pada ParamHashContract.mqh. |
 
 ### run_manifest.csv
 
-**Jumlah kolom header: 16.** Urutan berikut juga mengikuti string header aktual.
+**Jumlah kolom header: 17.** param_hash_version berada di kolom terakhir; urutan tabel mengikuti header aktual.
 
 | # | Field | Representasi | Sumber dan format aktual |
 |---:|---|---|---|
 | 01 | run_id | string | g_gs_run_id yang sama dengan config snapshot pada instance EA tersebut. |
-| 02 | schema_version | string | Macro GS_CSV_SCHEMA_G0, saat ini 1.0. |
+| 02 | schema_version | string | Macro GS_CSV_SCHEMA_G0, saat ini 1.1. |
 | 03 | symbol | string | Argumen symbol; pemanggil EA mengirim _Symbol. |
 | 04 | period | string | Argumen period; pemanggil EA mengirim EnumToString(_Period). |
 | 05 | ea_version | string | cfg.ea_version; bersumber dari GS_EA_VERSION (1.1.0). |
@@ -115,21 +116,22 @@ Bagian ini adalah inventaris implementasi pada B0, bukan persetujuan atas peruba
 | 14 | history_quality_note | string | Pada pemanggil B0 saat ini literal NOT_ASSESSED_B0. |
 | 15 | history_gap_count | integer | Literal -1 pada writer: sentinel bahwa gap belum dihitung; bukan jumlah gap yang terukur. |
 | 16 | log_errors | integer | g_gs_log_errors saat manifest ditulis. Di writer saat ini counter bertambah ketika FileOpen gagal. |
+| 17 | param_hash_version | string | Macro GS_PARAM_HASH_VER, bersumber dari GS_PARAM_HASH_VERSION pada ParamHashContract.mqh. |
 
 ### Aturan serialisasi yang benar-benar diterapkan
 
-- Nama file adalah config_snapshot.csv dan run_manifest.csv. Lokasi dibuat di FILE_COMMON pada GoldScalper/tester/ ketika Strategy Tester aktif, atau GoldScalper/live/ selain itu.
-- Writer membuka file dengan FILE_READ | FILE_WRITE | FILE_CSV | FILE_ANSI | FILE_COMMON dan delimiter ;. Header ditulis hanya bila ukuran file nol; baris berikutnya ditambahkan di akhir file.
-- Header dan baris dikirim sebagai teks dengan terminator CRLF. Nilai baris dirangkai manual dengan delimiter titik koma. Kode saat ini tidak melakukan quoting atau escaping CSV per field.
+- Nama file aktual adalah config_snapshot_v1_1.csv dan run_manifest_v1_1.csv. Suffix berasal dari GS_CSV_SCHEMA_G0 (1.1 menjadi v1_1). File generik/legacy schema 1.0 tidak digunakan ulang sehingga row 1.1 tidak dapat ditambahkan di bawah header 1.0.
+- Writer membuka file dengan FILE_READ | FILE_WRITE | FILE_CSV | FILE_ANSI | FILE_COMMON dan delimiter titik koma. Sebelum append, writer membaca header file versi yang sama dan menolak file bila header berbeda; header baru hanya ditulis saat ukuran file nol.
+- Header dan baris dikirim sebagai teks dengan terminator CRLF. Field string dinamis melewati GS_CsvEscapeField: field dengan delimiter, tanda kutip, CR, atau LF diapit tanda kutip; tanda kutip internal digandakan.
 - Tidak ada token NULL khusus. String kosong, bila suatu sumber string kosong, menjadi field kosong. Field numerik tidak memiliki representasi NULL eksplisit. Satu-satunya sentinel numerik yang ditetapkan eksplisit pada G0 saat ini adalah history_gap_count = -1.
 - history_from dan history_to hanya memiliki presisi tampilan tanggal dan menit. Kode tidak menambahkan offset atau label zona waktu. Keduanya adalah interval waktu yang diamati EA, bukan bukti kelengkapan rentang historis.
 - account_trade_mode dan account_margin_mode disimpan sebagai kode integer enum MT5. Pemetaan ke label teks tidak dilakukan oleh writer.
 - point dan tick_size menggunakan _Digits saat ini dalam DoubleToString, sedangkan tick_value menggunakan 2 digit. Jangan menafsirkan format ini sebagai presisi kanonik lintas simbol.
 - Penghitungan log_errors belum mencakup semua kemungkinan kegagalan tulis: implementasi menaikkan counter ketika FileOpen mengembalikan INVALID_HANDLE, tetapi tidak memeriksa nilai balik FileWriteString atau FileFlush. Fungsi writer mengembalikan true setelah handle berhasil dibuka dan file ditutup.
-- Karena field disambung sebagai teks mentah, nilai string yang berisi ;, CR, atau LF berpotensi mengubah jumlah/posisi kolom. GS_SafeToken hanya diterapkan pada run_id dan bukan mekanisme escaping CSV umum. Perilaku ini didokumentasikan, tidak diubah dalam pekerjaan D-N1.
+- GS_SafeToken hanya menormalkan run_id; perlindungan CSV untuk field string dilakukan oleh GS_CsvEscapeField.
 
 ### Batas cakupan dokumentasi ini
 
 Daftar di atas mendeskripsikan dua header G0 yang sudah ada pada source revision yang diperiksa. Ini tidak menyatakan bahwa seluruh field normatif ADR-002 §7.2 sudah tersedia, tidak menetapkan skema untuk G1–G4, tidak mengubah aturan major/minor, serta tidak menyetujui format field baru. Field yang belum ditulis atau semantiknya belum dipastikan oleh source tidak boleh diasumsikan tersedia. Perubahan writer, escaping, nullable contract, timestamp/timezone, sentinel, atau versi skema harus melalui keputusan dan perubahan terpisah.
 
-Pemeriksaan otomatis di tests/python/test_g0_csv_schema.py menjaga kesesuaian urutan header dokumentasi dengan source serta memastikan jumlah separator pada ekspresi baris sesuai jumlah field header. Pemeriksaan ini adalah pemeriksaan statis source Python; ia bukan bukti hasil file CSV runtime dari MetaTrader 5.
+Pemeriksaan otomatis di tests/python/test_g0_csv_schema.py menjaga kesesuaian urutan header/dokumentasi, pemetaan ekspresi nilai, delimiter, escaping, header guard, serta lifecycle. tools/csv_schema.py memvalidasi file G0 1.1 dan menolak header, versi, atau lebar row yang tidak kompatibel. Tes Python bukan bukti runtime MetaTrader 5.

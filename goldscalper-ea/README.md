@@ -4,6 +4,14 @@ EA scalping emas berbasis zona swing H1 dengan mode Bounce/Trend, skor M30, pola
 
 > **Status: SKELETON.** Source code belum mengimplementasikan spesifikasi perdagangan secara lengkap. Dokumen acuan: ADR-002 sumber; ringkasan penyelarasan repository ada di `docs/adr-002-alignment.md`. ADR-002 melengkapi dan mengklarifikasi ADR-001; alur dasar strategi tetap satu rangkaian Market -> Signal -> Risk -> Trade.
 
+## G-22 parameter identity and G0 telemetry
+
+Kontrak identitas parameter aktif adalah **GS-PARAM-HASH-V2**. Payload SHA-256 memuat tepat 11 optimized parameters dalam urutan kanonik; enam input bertipe double dan lima bertipe int. Skala tetap dan toleransi binary64 maksimum 1 ULP mengikuti ADR-002 §8.4 dan A07. Versi EA/fractal serta provenance tidak masuk ke param_hash.
+
+G0 CSV memakai schema **1.1**. Kolom param_hash_version berada di posisi terakhir pada config_snapshot (32 kolom) dan run_manifest (17 kolom). File aktual bernama config_snapshot_v1_1.csv dan run_manifest_v1_1.csv; file schema lama tidak digunakan ulang. Validator Python tersedia di tools/csv_schema.py.
+
+Lima file .set pada tests/fixtures/param_hash/ adalah golden test fixtures dengan asal-usul belum diverifikasi, bukan ekspor MT5 terverifikasi.
+
 ## Prinsip arsitektur
 
 - `ZoneEngine` satu-satunya pemilik status zona; `ModeSwitch` satu-satunya pemilik mode.
@@ -48,17 +56,18 @@ scripts/                   Integrasi repo dengan folder data MT5
 
 - `docs/adr-002-alur-logika.md`: dokumen sumber ADR-002 lengkap (acuan implementasi).
 - `docs/adr-002-alignment.md`: ringkasan penyelarasan repository terhadap ADR-002 sumber.
-- `docs/param-hash.md`: catatan implementasi legacy `GS-PARAM-HASH-V1`; bukan kontrak G-22. Identitas hash yang disetujui berada di ADR-002 §8.4; kode B0 saat ini masih menggunakan format legacy sampai migrasi dengan coding plan terpisah disetujui.
+- `docs/param-hash.md`: panduan implementasi aktif GS-PARAM-HASH-V2; V1 hanya referensi historis/legacy. Kontrak normatif berada di ADR-002 §8.4 dan A07.
 - `docs/architecture.md`: konteks ADR-001 dan klarifikasinya oleh ADR-002.
 - `docs/state-machine.md`: ringkasan state machine.
 - `docs/csv-schema.md`: kontrak data mentah dan skema CSV.
 - `docs/parameters.md`: tingkat parameter, parameter terkunci, dan seleksi.
 - `docs/roadmap.md`: batch B0-B8.
 - `docs/open-items.md`: indeks keputusan G-01 sampai G-30 beserta status OPEN/APPROVED dan dependensinya.
-- `docs/amendments/`: proposal A01-A06. Keputusan identitas G-22 dari A05 telah disetujui dan diinkorporasikan ke ADR-002 §8.4; materi proposal lain tetap non-normatif sampai disetujui dan diinkorporasikan.
+- `docs/amendments/`: rekaman proposal dan keputusan. A07 untuk skala parameter/binary64 telah disetujui dan diinkorporasikan ke ADR-002 §8.4; materi proposal lain tetap non-normatif sampai disetujui dan diinkorporasikan.
 - `docs/audit/independent-audit-handoff.md`: ruang lingkup audit independen.
 - `docs/governance/`: tata kelola dan kebersihan repository.
 - `docs/governance/project-roles-and-workflow.md`: pembagian tanggung jawab Project Owner, ChatGPT, tim audit independen, serta alur persetujuan dan validasi.
+- `docs/governance/document-control-and-source-of-truth.md`: hierarki sumber kebenaran, kepemilikan dokumen, dan aturan sinkronisasi.
 - `docs/audit/remediation-register-2026-12-20.md`: snapshot status tindak lanjut per 45 temuan audit independen pada 20 Desember 2026.
 - `docs/ADR-CODING-REMEDIATION-B0.md`: ADR remediation B0 yang disetujui, termasuk work packages, hold points, dan acceptance gates.
 - `docs/coding/ADR-CODING-B0.md`: spesifikasi coding B0 berstatus Proposed; bukan sumber aturan strategi atau bukti implementasi.
