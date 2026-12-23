@@ -1,20 +1,32 @@
+from decimal import Decimal
 from pathlib import Path
 import pytest
-from tools.param_hash import calculate_param_hash, read_set
+from tools.param_hash import (
+    HASH_TEST_VECTORS,
+    PARAMETERS,
+    _scaled_integer,
+    calculate_param_hash,
+    canonical_payload,
+    read_set,
+)
 
 ROOT = Path(__file__).parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "param_hash"
 EXPECTED = {
-    "case_01.set": "61f80ed77835ec98d5258503b8560f469c4304f1d5d3768ed2d8aa53111ffccf",
-    "case_02.set": "01073f4ef5999d2690116836f5eecaa16025ead178671c91ea354722d16b41c5",
-    "case_03.set": "d5f38a646ed2492d9169a1609928b6a05366a5eed589f5cb4d6b8f565934c1ea",
-    "case_04.set": "f4461de56c1b2f8325c9ca7d33ab3fa4b570f90ab5f47c9251222d3ec4e68a14",
-    "case_05.set": "f6f3e52f6d51ef28916e65aff363edebed2fe4483ead1d024988f886263852c8",
+    f"case_{index:02d}.set": expected
+    for index, (_values, expected) in enumerate(HASH_TEST_VECTORS, start=1)
 }
 
 @pytest.mark.parametrize(("filename", "expected"), EXPECTED.items())
 def test_five_golden_set_hashes(filename: str, expected: str) -> None:
-    assert calculate_param_hash(read_set(FIXTURES / filename)) == expected
+    values = read_set(FIXTURES / filename)
+    vector_index = int(filename.removeprefix("case_").removesuffix(".set")) - 1
+    shared_values, shared_expected = HASH_TEST_VECTORS[vector_index]
+    assert tuple(Decimal(values[key]) for key, _alias, _scale, _integer in PARAMETERS) == tuple(
+        Decimal(value) for value in shared_values
+    )
+    assert expected == shared_expected
+    assert calculate_param_hash(values) == expected
 
 def test_read_set_preserves_off_grid_step_value_without_rounding() -> None:
     values = read_set(FIXTURES / "case_05.set")
@@ -28,15 +40,67 @@ def test_hash_is_independent_of_set_line_order() -> None:
 
 def test_hash_changes_when_parameter_changes() -> None:
     values = read_set(FIXTURES / "case_01.set")
-    values["MinRR"] = "0.81"
+    values["MinRR"] = "1.0"
     assert calculate_param_hash(values) != EXPECTED["case_01.set"]
 
-def test_hash_changes_when_constants_or_versions_change() -> None:
+def test_hash_excludes_provenance_inputs(tmp_path: Path) -> None:
+    source = (FIXTURES / "case_01.set").read_text(encoding="utf-8")
+    first = tmp_path / "first.set"
+    second = tmp_path / "second.set"
+    first.write_text(
+        "InpHistorySource=MT5_TERMINAL_CACHE\nInpTesterModel=UNSPECIFIED\n" + source,
+        encoding="utf-8",
+    )
+    second.write_text(
+        "InpHistorySource=EXTERNAL_TICKS\nInpTesterModel=EVERY_TICK\n" + source,
+        encoding="utf-8",
+    )
+    assert calculate_param_hash(read_set(first)) == calculate_param_hash(read_set(second))
+
+
+def test_canonical_payload_is_v2_scaled_integer_only() -> None:
+    values = read_set(FIXTURES / "case_05.set")
+    assert canonical_payload(values) == (
+        "GS-PARAM-HASH-V2\n"
+        "FractalLeftH1=4\n"
+        "FractalRightH1=3\n"
+        "FractalLeftM5=2\n"
+        "FractalRightM5=2\n"
+        "MinSwingH1Atr=12\n"
+        "MinSwingM5Atr=25\n"
+        "BreakBufferAtr=10\n"
+        "ScoreThreshold=50\n"
+        "MinRR=12\n"
+        "SLBufferAtr=35\n"
+        "NewsSLFactor=7\n"
+    )
+
+
+def test_scaled_value_accepts_one_ulp_representation_error() -> None:
+    assert _scaled_integer("0.14", 100, "MinSwingM5Atr") == 14
+
+
+def test_scaled_value_rejects_more_than_one_ulp() -> None:
+    with pytest.raises(ValueError, match="exceeds 1 ULP"):
+        _scaled_integer("0.14000000000000003", 100, "MinSwingM5Atr")
+
+
+def test_scaled_value_rejects_negative_zero() -> None:
+    with pytest.raises(ValueError, match="negative zero"):
+        _scaled_integer("-0.0", 100, "MinSwingM5Atr")
+
+
+@pytest.mark.parametrize("raw", ["NaN", "Infinity", "-Infinity"])
+def test_scaled_value_rejects_non_finite(raw: str) -> None:
+    with pytest.raises(ValueError, match="finite"):
+        _scaled_integer(raw, 100, "MinSwingM5Atr")
+
+
+def test_integer_parameter_rejects_fractional_value() -> None:
     values = read_set(FIXTURES / "case_01.set")
-    base = calculate_param_hash(values)
-    assert calculate_param_hash(values, constants_hash="CONST_V2") != base
-    assert calculate_param_hash(values, ea_version="1.1.1") != base
-    assert calculate_param_hash(values, fractal_version="PF-0.2.0") != base
+    values["FractalLeftH1"] = "4.5"
+    with pytest.raises(ValueError, match="must be an integer"):
+        canonical_payload(values)
 
 def test_missing_parameter_is_rejected() -> None:
     values = read_set(FIXTURES / "case_01.set")

@@ -7,7 +7,8 @@
 #define GS_EA_VERSION       "1.1.0"
 #define GS_FRACTAL_VERSION  "PF-0.1.0"
 #define GS_CSV_SCHEMA_G0    "1.0"
-#define GS_PARAM_HASH_VER   "GS-PARAM-HASH-V1"
+#include <GoldScalper/Config/ParamHashContract.mqh>
+#define GS_PARAM_HASH_VER   GS_PARAM_HASH_VERSION
 
 #define GS_RISK_OP1_PCT     0.5
 #define GS_RISK_OP2_PCT     1.0

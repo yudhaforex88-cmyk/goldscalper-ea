@@ -2,11 +2,11 @@
 
 **Status:** Proposed execution ordering; no code changes authorized by this document alone.  
 **Normative source:** ADR-002.  
-**Decision prerequisites:** G-01 through G-30 remain OPEN until owner decisions are recorded and incorporated.
+**Decision prerequisites:** Individual G-01 through G-30 statuses follow the decision register. G-22 identity and numeric canonicalization are approved and incorporated; unrelated G decisions remain OPEN unless separately approved.
 
 ## B0 — Foundation remediation
 
-Prerequisites: G-22 hash identity/precision decision; ADR-CODING-B0 and the relevant A05 proposal approved; current code audit D-01..D-09 incorporated into implementation tasks.
+Prerequisites: G-22 hash identity/precision decision approved and incorporated through A05/A07; ADR-CODING-B0 and the G-22 implementation plan approved; current code audit D-01..D-09 incorporated into implementation tasks.
 
 Work packages:
 1. Canonical hash identity and precision policy.

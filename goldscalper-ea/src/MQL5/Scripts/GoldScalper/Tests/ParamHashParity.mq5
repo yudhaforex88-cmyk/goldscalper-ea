@@ -10,19 +10,19 @@ void OnStart()
   {
    double v[5][11]=
      {
-      {4,2,2,1,0.70,0.20,0.10,35,0.80,0.15,0.40},
-      {5,2,2,1,0.80,0.30,0.15,40,0.90,0.20,0.50},
-      {6,3,3,2,1.00,0.40,0.20,45,1.00,0.25,0.60},
-      {7,3,3,2,1.50,0.50,0.20,55,1.50,0.50,0.80},
-      {4,3,2,2,1.20,0.25,0.10,50,1.20,0.35,0.70}
+      GS_HASH_VECTOR_01_VALUES,
+      GS_HASH_VECTOR_02_VALUES,
+      GS_HASH_VECTOR_03_VALUES,
+      GS_HASH_VECTOR_04_VALUES,
+      GS_HASH_VECTOR_05_VALUES
      };
    string expected[5]=
      {
-      "61f80ed77835ec98d5258503b8560f469c4304f1d5d3768ed2d8aa53111ffccf",
-      "01073f4ef5999d2690116836f5eecaa16025ead178671c91ea354722d16b41c5",
-      "d5f38a646ed2492d9169a1609928b6a05366a5eed589f5cb4d6b8f565934c1ea",
-      "f4461de56c1b2f8325c9ca7d33ab3fa4b570f90ab5f47c9251222d3ec4e68a14",
-      "f6f3e52f6d51ef28916e65aff363edebed2fe4483ead1d024988f886263852c8"
+      GS_HASH_VECTOR_01_EXPECTED,
+      GS_HASH_VECTOR_02_EXPECTED,
+      GS_HASH_VECTOR_03_EXPECTED,
+      GS_HASH_VECTOR_04_EXPECTED,
+      GS_HASH_VECTOR_05_EXPECTED
      };
    for(int i=0;i<5;i++)
      {
@@ -38,9 +38,9 @@ void OnStart()
       c.min_rr=v[i][8];
       c.sl_buffer_atr=v[i][9];
       c.news_sl_factor=v[i][10];
-      c.constants_hash="CONST_V1";
-      c.ea_version="1.1.0";
-      c.fractal_version="PF-0.1.0";
+      c.constants_hash="IGNORED_BY_PARAM_HASH_V2";
+      c.ea_version="9.9.9";
+      c.fractal_version="PF-9.9.9";
       string actual="";
       if(!GS_CalculateParamHash(c,actual) || actual!=expected[i])
         {
@@ -49,5 +49,21 @@ void OnStart()
         }
       Print("PASS vector ",i+1," hash=",actual);
      }
-   Print("PASS: all 5 MQL5 SHA-256 golden vectors matched Python.");
+   long canonical=0;
+   if(!GS_ScaledInteger(0.14,100,canonical) || canonical!=14)
+     {
+      Print("FAIL one-ULP boundary: expected canonical=14 actual=",canonical);
+      return;
+     }
+   if(GS_ScaledInteger(0.14000000000000003,100,canonical))
+     {
+      Print("FAIL greater-than-one-ULP value was accepted");
+      return;
+     }
+   if(GS_ScaledInteger(-0.0,100,canonical))
+     {
+      Print("FAIL negative zero was accepted");
+      return;
+     }
+   Print("PASS: all 5 V2 SHA-256 vectors and ULP boundaries matched Python.");
   }
