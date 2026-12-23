@@ -167,6 +167,11 @@ def _git(root: Path, *args: str) -> str:
     return result.stdout.strip()
 
 
+def _sha256(path: Path) -> str:
+    import hashlib
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def test_bootstrap_allowlist_cannot_self_authorize_in_same_pr(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -182,7 +187,7 @@ def test_bootstrap_allowlist_cannot_self_authorize_in_same_pr(
     _git(tmp_path, "add", ".")
     _git(tmp_path, "commit", "-m", "base without allowlist")
     base = _git(tmp_path, "rev-parse", "HEAD")
-    original_sha = _git(tmp_path, "hash-object", "docs/audit/report.md")
+    original_sha = _sha256(report)
     allowlist_path = audit / "immutable-history-allowlist.json"
     monkeypatch.setattr(lint_docs, "ROOT", tmp_path)
     monkeypatch.setattr(lint_docs, "ALLOWLIST_PATH", allowlist_path)
@@ -192,7 +197,7 @@ def test_bootstrap_allowlist_cannot_self_authorize_in_same_pr(
     )
 
     report.write_text("rewritten historical baseline\n", encoding="utf-8")
-    rewritten_sha = _git(tmp_path, "hash-object", "docs/audit/report.md")
+    rewritten_sha = _sha256(report)
     allowlist_path.write_text(json.dumps({
         "version": 1,
         "restorations": [{"path": "docs/audit/report.md", "blob_sha": rewritten_sha}],
@@ -218,15 +223,12 @@ def test_existing_allowlist_is_loaded_from_base_not_candidate_tree(
     audit.mkdir(parents=True)
     report = audit / "report.md"
     report.write_text("original\n", encoding="utf-8")
-    original_sha = __import__("hashlib").sha1(
-        b"blob 9\\0original\\n"
-    ).hexdigest()
-    # Use Git's own object hash so the fixture matches the real blob identity.
+    # The allowlist pins SHA-256 of file bytes, not Git's SHA-1 object ID.
     _git(tmp_path, "init")
     _git(tmp_path, "config", "user.name", "test")
     _git(tmp_path, "config", "user.email", "test@example.invalid")
     _git(tmp_path, "add", ".")
-    original_sha = _git(tmp_path, "hash-object", "docs/audit/report.md")
+    original_sha = _sha256(report)
     allowlist_path = audit / "immutable-history-allowlist.json"
     allowlist_path.write_text(json.dumps({
         "version": 1,
@@ -239,7 +241,7 @@ def test_existing_allowlist_is_loaded_from_base_not_candidate_tree(
     monkeypatch.setattr(lint_docs, "ROOT", tmp_path)
     monkeypatch.setattr(lint_docs, "ALLOWLIST_PATH", allowlist_path)
     report.write_text("attacker rewrite\n", encoding="utf-8")
-    rewritten_sha = _git(tmp_path, "hash-object", "docs/audit/report.md")
+    rewritten_sha = _sha256(report)
     allowlist_path.write_text(json.dumps({
         "version": 1,
         "restorations": [{"path": "docs/audit/report.md", "blob_sha": rewritten_sha}],
