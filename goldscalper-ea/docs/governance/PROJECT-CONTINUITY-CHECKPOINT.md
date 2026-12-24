@@ -152,4 +152,10 @@ Binding rules:
 
 Normative incorporation: ADR-002 §3.4, §9 (B1), §10 and docs/amendments/ADR-002-A08-cross-broker-portability.md.
 
-**Boundary remains unchanged:** ARCH-01/A08 does not approve G-02, G-06, or G-21. Those strategy decisions remain OPEN; B1 source implementation is still blocked until their prerequisites are resolved and incorporated. PR #8 remains a documentation PR and must stay Draft pending the remaining B1 decisions and review.
+**Updated decision status (2026-12-24):** G-02 and G-21 were subsequently approved and incorporated through ADR-002-A09. G-06 received partial approval (session union, relative spread <= 0.25 ATR_M5 when G-01 is valid, and projected margin level (%) metric), but remains OPEN for the absolute spread cap, minimum margin threshold, comparison boundaries, and invalid-data behavior. B1 source implementation remains blocked while G-06 is OPEN. PR #8 remains a documentation PR and must stay Draft pending remaining G-06 inputs and review.
+## 9. Owner strategy decisions — G-02, G-06 partial, G-21 (2026-12-24)
+
+- **G-02:** APPROVED AND INCORPORATED. UTC trading-day basis; 00:00:00 UTC inclusive; validated historical broker time profiles; swap rollover is separate.
+- **G-06:** PARTIALLY APPROVED, overall status OPEN. London 08:00–17:00 Europe/London and New York 08:00–17:00 America/New_York; union session; relative spread <= 0.25 ATR_M5 when G-01 ATR is valid; controlling margin metric selected as projected margin level (%). Remaining Owner inputs are absolute spread cap and comparison boundary, minimum projected margin level and comparison boundary, invalid ATR fallback, and invalid/unavailable OrderCheck handling.
+- **G-21:** APPROVED AND INCORPORATED. Friday entry block 19:00 UTC; pending OP2/OP3 cancel at the earlier of entry block or an earlier flatten trigger; flatten only EA-owned position on active symbol 60 minutes before validated broker-symbol close; unknown close schedule fail-safe; losing OP requires per-position net P/L < 0 including floating profit, swap, allocated commission/fees, with incomplete allocation = UNKNOWN.
+- **Implementation gate:** G-06 remains OPEN, so B1 source implementation remains unauthorized. PR #8 remains Draft. CI status must be checked against the exact current HEAD at the next session; CI is not MT5 runtime or Strategy Tester evidence.

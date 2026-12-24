@@ -94,7 +94,7 @@ Bar close dideteksi dari perubahan waktu buka bar berjalan pada tick pertama bar
 | Langkah | Peristiwa | Aksi berurutan | Dilarang |
 |---|---|---|---|
 | T0 | setiap tick | snapshot tick (bid, ask, spread, waktu GMT); hitung bitmask guard | - |
-| T1 | hari baru | tulis equity_log kemarin; reset penghitung harian; lepas DAILY_LOCK; set ekuitas awal hari | mengubah basket aktif |
+| T1 | hari baru (tanggal kalender UTC berubah pada 00:00:00 UTC) | tulis equity_log kemarin; reset penghitung harian; lepas DAILY_LOCK; set ekuitas awal hari | mengubah basket aktif |
 | T2 | close H1 | PivotReader H1 -> ZoneEngine.Update -> ModeSwitch.Evaluate -> batalkan pending zona INVALID -> catat zones | mengubah mode basket aktif |
 | T3 | close M30 | ScoreM30 untuk zona aktif (cache per zone_id + bar) | memilih mode |
 | T4 | close M5 | StructureM5.Update -> aturan batal pending per mode -> PatternM5 -> SignalBuilder | mengirim order |
@@ -123,6 +123,16 @@ TryOpen(sig, guards):
 ```
 
 Sinyal hanya berlaku selama bar M5 setelah closenya. Bila belum lolos gate sampai close M5 berikutnya, statusnya SIGNAL_EXPIRED.
+
+### 4.1 Identitas trading-day (G-02 — APPROVED AND INCORPORATED, 2026-12-24)
+
+1. Basis kalender EA trading-day adalah UTC.
+2. Pergantian trading-day terjadi pada **00:00:00 UTC**, inklusif untuk tanggal UTC yang baru. Trading-day key adalah tanggal kalender UTC.
+3. Waktu server broker hanya boleh dinormalisasi ke UTC menggunakan profil broker berversi yang eksplisit, tervalidasi, dan berlaku untuk tanggal historis event tersebut, termasuk aturan DST/offset historis. Nama broker/server maupun timezone komputer operator bukan bukti offset.
+4. Jika profil waktu tidak tersedia, tidak valid, kedaluwarsa, atau ambigu, hasil konversi dan trading-day key adalah `UNKNOWN`; jangan menggunakan default broker lain. Blok exposure baru yang membutuhkan identitas hari tersebut dan pertahankan protective management posisi EA yang sudah terbuka.
+5. Swap rollover broker adalah peristiwa terpisah dan tidak mereset penghitung harian, tidak melepas `DAILY_LOCK`, serta tidak mengubah trading-day key.
+6. Ambil `TimeCurrent()` satu kali sebagai timestamp market-event per snapshot tick. Pada Strategy Tester, timestamp historis yang sama dengan versi profil waktu yang sama wajib menghasilkan UTC dan trading-day key yang deterministik. Jangan menggunakan `TimeGMT()` untuk menebak offset historis server di tester.
+7. Equity baseline, deposit, withdrawal, credit, dan balance adjustment tetap tunduk pada G-09; keputusan G-02 tidak mengubah aturan cash-flow.
 
 ## 5. State machine detail
 
@@ -177,12 +187,31 @@ Prioritas menentukan alasan utama yang dicatat. Efek semua guard yang aktif teta
 
 | Guard | Sumber | Entry baru | Pending | Fill | Posisi terbuka |
 |---|---|---|---|---|---|
-| 1 DAILY_LOCK | EquityGuard | blok | batal | blok | DAILY_FLATTEN: tutup OP yang rugi, OP profit lanjut ke SL/TP/BE; kunci sampai hari baru |
-| 2 FRIDAY_CLOSE | SessionFilter | blok setelah 19:00 GMT | batal | blok | tutup semua 60 menit sebelum pasar tutup |
+| 1 DAILY_LOCK | EquityGuard | blok | batal | blok | DAILY_FLATTEN: tutup hanya OP dengan net P/L per posisi < 0 menurut komponen G-21; lainnya lanjut ke SL/TP/BE; kunci sampai hari trading UTC berikutnya |
+| 2 FRIDAY_CLOSE | SessionFilter | blok mulai Jumat 19:00 UTC | batal menurut event G-21 | blok | flatten posisi EA pada simbol aktif 60 menit sebelum close aktual broker/simbol |
 | 3 NEWS_BLOCK | NewsFilter | blok (30 menit sebelum, 15 sesudah) | batal bila mulai | blok | NEWS_TIGHTEN: SL x faktor, hanya mengetatkan |
-| 4 SESSION_OFF | SessionFilter | blok | batal di akhir sesi | blok | lanjut |
+| 4 SESSION_OFF | SessionFilter | blok | batal hanya saat union sesi berubah ACTIVE -> OFF | blok | lanjut; proteksi posisi tidak terganggu |
 | 5 SPREAD_WIDE | SpreadFilter | blok | tetap | tunda, coba tick berikutnya | lanjut |
 | 6 MARGIN_LOW | RiskGate | blok | tetap | lewati, catat fill_reason (sekali per pending) | lanjut |
+
+
+#### Keputusan Owner G-06 — parsial APPROVED (2026-12-24)
+
+- Sesi strategi adalah London 08:00–17:00 `Europe/London` dan New York 08:00–17:00 `America/New_York`; awal inklusif dan akhir eksklusif. Aturan DST kedua zona waktu dihitung independen dari dataset aturan waktu berversi.
+- Kelayakan sesi adalah union kedua sesi. Status gabungan tetap `ACTIVE` selama salah satu sesi aktif. Pembatalan pending akibat `SESSION_OFF` terjadi hanya ketika status gabungan berubah dari `ACTIVE` menjadi `OFF`. `SESSION_OFF` tidak menutup atau menghambat protective management posisi terbuka.
+- Relative spread diukur sebagai `(Ask - Bid) / ATR_M5`; batas yang disetujui adalah **`<= 0.25`** apabila ATR M5 yang sah menurut G-01 tersedia. Batas inklusif berarti nilai tepat 0.25 diterima oleh uji relatif ini.
+- Metrik utama pemeriksaan margin yang dipilih adalah **projected margin level dalam persen**, diperoleh dari hasil pemeriksaan request kandidat (`OrderCheck()`).
+- G-06 tetap **OPEN** untuk nilai absolute spread hard cap dalam points simbol aktif dan batas persamaannya; nilai minimum projected margin level (%) dan batas persamaannya; perilaku ketika ATR G-01 tidak tersedia/invalid; serta perilaku ketika `OrderCheck()` tidak tersedia atau hasilnya invalid. Nilai points tidak boleh disalin dari profil Exness/XAUUSD menjadi default universal.
+
+#### Keputusan Owner G-21 — APPROVED AND INCORPORATED (2026-12-24)
+
+1. `FRIDAY_ENTRY_BLOCK` berlaku setiap Jumat pada **19:00 UTC**; sejak saat itu OP1 baru dan seluruh pending fill diblokir.
+2. Pending virtual OP2/OP3 milik GoldScalper dibatalkan pada event yang lebih awal antara Friday entry-block 19:00 UTC dan trigger Friday flatten bila trigger flatten terjadi lebih awal. Pembatalan selalu diproses sebelum fill pada tick yang sama.
+3. `FRIDAY_FLATTEN` menutup hanya posisi yang dimiliki GoldScalper pada simbol trading aktual yang dikelola EA, diidentifikasi melalui Magic Number/ownership key dan simbol. Posisi manual atau EA lain tidak boleh ditutup.
+4. Trigger Friday flatten ditetapkan **60 menit sebelum waktu penutupan Jumat yang telah divalidasi untuk simbol aktual pada broker aktif**. Offset ini tetap dan bukan optimizer input. Jadwal reguler dibaca dari metadata sesi simbol MT5; holiday/early-close memerlukan override bertanggal, bersumber, berversi, dan tervalidasi.
+5. Jika jadwal penutupan tidak tersedia, stale, atau konflik, blok entry baru dan pending fill, pertahankan protective management posisi yang sudah ada, dan keluarkan diagnostik kritis. Jangan mengarang waktu penutupan atau emergency flatten; fallback darurat memerlukan keputusan Owner terpisah.
+6. Untuk `DAILY_LOCK`, OP hanya dikategorikan rugi jika net P/L per posisi **strictly < 0**, setelah memasukkan floating profit, swap, komisi dan fee yang dialokasikan menurut identitas position/deal. Net P/L `>= 0` tidak ditutup oleh aturan losing-OP ini. Jika alokasi biaya tidak lengkap/tidak dapat diverifikasi, klasifikasi adalah `UNKNOWN` dan biaya tidak boleh diam-diam diabaikan; posisi tetap mendapat protective management.
+7. Deposit, withdrawal, credit, balance adjustment, dan perlakuan equity baseline tetap menjadi ruang lingkup G-09.
 
 ### 5.6 Konflik yang mungkin dan penyelesaiannya
 
@@ -353,6 +382,13 @@ Hal berikut belum ada di docs repo; ditetapkan sementara agar spesifikasi tidak 
 
 Item terbuka lama di `docs/open-items.md` (re-entry, jam sesi, bobot skor, aturan Jumat) tetap berlaku dan dipindahkan ke daftar ini saat dikonfirmasi.
 
+
+### Status keputusan Owner per 2026-12-24
+
+- **G-02 — INCORPORATED:** basis trading-day UTC dengan batas inklusif 00:00:00 UTC; konversi server melalui profil waktu historis tervalidasi; swap rollover terpisah.
+- **G-06 — OPEN (partial decision incorporated):** sesi London/New York union, relative spread `<= 0.25 ATR_M5` ketika ATR G-01 valid, dan metrik projected margin level (%) telah dipilih. Absolute spread cap, minimum projected margin level, comparison boundaries, serta invalid-data/fallback behavior masih menunggu Owner.
+- **G-21 — INCORPORATED:** Friday entry block 19:00 UTC; pending cancel pada event lebih awal antara 19:00 UTC dan trigger flatten lebih awal; flatten 60 menit sebelum close aktual simbol broker untuk posisi EA saja; losing OP berdasarkan net P/L per posisi `< 0` dengan biaya teralokasi.
+
 ## 12. Riwayat amandemen
 
 | Tanggal | Bagian | Perubahan | Alasan |
@@ -366,6 +402,7 @@ Item terbuka lama di `docs/open-items.md` (re-entry, jam sesi, bobot skor, atura
 
 | 2026-12-23 | §7.2, §12–§13 | param_hash_version menjadi kolom terakhir pada kedua file G0; schema 1.1 dipertahankan dan file/header dipisah menurut versi | Persetujuan Owner atas remediasi PR #6; penambahan append-only mengikuti aturan major/minor yang berlaku |
 | 2026-12-24 | §3.4, §9 (B1), §10, §12–§13 | Menginkorporasikan ARCH-01/A08: GoldScalper EA lintas broker; Exness hanya sampel; broker/time/symbol/session facts wajib runtime atau profil tervalidasi; unknown profile fail-closed untuk exposure baru; acceptance B1 lintas broker | Persetujuan eksplisit Project Owner atas persyaratan portabilitas lintas broker; tidak menutup G-02/G-06/G-21 dan tidak mengotorisasi source implementation |
+| 2026-12-24 | §4.1, §5.5, §11–§13 | Menginkorporasikan G-02 dan G-21; mencatat persetujuan parsial G-06 untuk union sesi London/New York, relative spread <= 0.25 ATR_M5 bila G-01 valid, dan metrik projected margin level (%) | Persetujuan eksplisit Project Owner; G-06 tetap OPEN karena absolute spread cap, minimum margin level, comparison boundaries, dan invalid-data handling belum ditentukan |
 
 ## 13. Register amandemen dan status proposal
 
@@ -380,9 +417,10 @@ ADR-002 tetap menjadi satu-satunya sumber normatif arsitektur. Dokumen di `docs/
 | ADR-002-A05 | AR-06, BC-01..BC-04, CV-04 | identitas hash, precision, compatibility key | Incorporated; numeric details superseded by A07 |
 | ADR-002-A07 | G-22 / BC-01 | skala parameter, canonicalisasi binary64 1 ULP, payload GS-PARAM-HASH-V2 | Approved and incorporated 2026-12-21 |
 | ADR-002-A08 | ARCH-01 | portabilitas lintas-broker, Exness sebagai sampel, runtime/profile discovery, symbol mapping, broker-specific sessions, fail-closed unknown profile, cross-broker acceptance | Approved and incorporated 2026-12-24 |
+| ADR-002-A09 | G-02, G-06 (partial), G-21 | UTC trading-day boundary; London/New York union session and partial spread/margin measurement decisions; Friday entry-block, broker-symbol flatten and DAILY_LOCK losing-OP basis | Partially incorporated — G-02/G-21 incorporated; G-06 partial decisions approved, remaining numeric/fallback policy OPEN (2026-12-24) |
 | ADR-002-A06 | AR-04/05/06, CV-01..CV-05, CV-08/09 | event families, counterfactual, dataset/run provenance, major schema proposal | Proposed |
 
-Keputusan G-01 sampai G-30 dicatat pada `docs/decisions/strategy-decision-register.md`. Daftar itu non-normatif; status setiap item mengikuti persetujuan eksplisit pemilik. Keputusan arsitektur di luar G-01 sampai G-30 dicatat terpisah pada bagian Architecture Decisions di register yang sama. G-22 disetujui pada 2026-12-20 untuk hierarki identitas; skala numerik dan aturan 1-ULP disetujui serta diinkorporasikan melalui A07 pada 2026-12-21. ARCH-01 disetujui dan diinkorporasikan melalui A08 pada 2026-12-24. `docs/open-items.md` adalah indeks ringkas menuju register tersebut.
+Keputusan G-01 sampai G-30 dicatat pada `docs/decisions/strategy-decision-register.md`. Daftar itu non-normatif; status setiap item mengikuti persetujuan eksplisit pemilik. Keputusan arsitektur di luar G-01 sampai G-30 dicatat terpisah pada bagian Architecture Decisions di register yang sama. G-22 disetujui pada 2026-12-20 untuk hierarki identitas; skala numerik dan aturan 1-ULP disetujui serta diinkorporasikan melalui A07 pada 2026-12-21. ARCH-01 disetujui dan diinkorporasikan melalui A08 pada 2026-12-24; G-02 dan G-21 disetujui serta diinkorporasikan melalui A09 pada 2026-12-24; bagian tertentu G-06 disetujui dan dicatat melalui A09, tetapi G-06 tetap OPEN hingga seluruh ambang dan fallback ditetapkan. `docs/open-items.md` adalah indeks ringkas menuju register tersebut.
 
 Spesifikasi evaluasi CSV berada di `docs/evaluation/`; kontrak coding B0 dan roadmap berada di `docs/coding/`; proses governance dan audit tercatat di `docs/governance/` dan `docs/audit/`. Dokumen turunan tersebut tidak boleh mengalahkan ADR-002. Jika ditemukan konflik, hentikan implementasi terkait dan amandemen ADR-002 terlebih dahulu.
 

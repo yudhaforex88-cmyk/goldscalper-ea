@@ -9,9 +9,9 @@
 **Normative authority:** `docs/adr-002-alur-logika.md` and the Owner decision register  
 **Purpose:** define the B1 engineering design and make G-02, G-06 and G-21 decision requirements explicit before implementation.
 
-> This document is a design proposal. It does not approve or incorporate G-02, G-06 or G-21, change strategy behavior, authorize B1 source implementation, set broker-specific constants, or change CSV schema. An OPEN decision remains OPEN until the Project Owner approves exact wording and the approved wording is incorporated into ADR-002.
+> This document records G-02 and G-21 as Owner-approved and incorporated through ADR-002-A09 (2026-12-24), plus partial Owner approval of G-06. The remaining G-06 numeric thresholds and invalid-data handling are still OPEN. These approvals do not authorize B1 source implementation, set broker-specific constants beyond the stated strategy policy, or change CSV schema.
 
-> **Approved architecture overlay — ARCH-01/A08 (2026-12-24):** GoldScalper EA ditujukan untuk broker MT5 yang didukung melalui profil/adaptor tervalidasi. Exness hanya sampel pengembangan/pengujian; Exness UTC+0, rollover, holiday schedule, nama server, dan karakteristik XAUUSD tidak boleh menjadi default universal. Keputusan ini sudah diinkorporasikan ke ADR-002 §3.4, §9, dan §10. G-02, G-06, dan G-21 tetap OPEN; bagian B1 lain dalam dokumen ini tetap proposal sampai disetujui terpisah.
+> **Approved architecture overlay — ARCH-01/A08 (2026-12-24):** GoldScalper EA ditujukan untuk broker MT5 yang didukung melalui profil/adaptor tervalidasi. Exness hanya sampel pengembangan/pengujian; Exness UTC+0, rollover, holiday schedule, nama server, dan karakteristik XAUUSD tidak boleh menjadi default universal. Keputusan ini sudah diinkorporasikan ke ADR-002 §3.4, §9, dan §10. G-02 dan G-21 kemudian disetujui dan diinkorporasikan melalui A09; G-06 disetujui sebagian, dengan ambang numerik/fallback masih OPEN.
 
 ## 1. Executive decision boundary
 
@@ -133,23 +133,20 @@ The conversion must:
 
 For Strategy Tester, use the historical `TimeCurrent()` stream plus the same versioned broker time policy used for live processing. The conversion must be deterministic for a given event timestamp and policy version.
 
-### 4.3 Trading-day identity — G-02
+### 4.3 Trading-day identity — G-02 (APPROVED AND INCORPORATED, 2026-12-24)
 
 The code must not equate broker server midnight, UTC midnight, swap rollover, and EA trading-day rollover. They are separate concepts.
 
-Candidate policy A (recommended for Owner consideration):
+**Owner-approved policy:**
 - Trading-day calendar basis: UTC.
-- Boundary: 00:00 UTC.
-- Trading-day key: UTC date after applying the approved boundary convention.
+- Boundary: **00:00:00 UTC**, inclusive for the new UTC calendar date.
+- Trading-day key: UTC calendar date.
+- Broker server timestamps are normalized only through an explicit, versioned, validated broker time policy covering the historical event date, including DST/offset transitions. Broker/server names and the operator computer timezone are not evidence of an offset.
+- If the required time policy is missing, stale, conflicting or ambiguous, UTC conversion and day identity return `UNKNOWN`; do not substitute Exness or another broker's profile. Block new exposure depending on the unresolved day identity and preserve safe protective management of existing EA-owned positions.
+- Broker swap rollover is separate and must not reset daily counters, release `DAILY_LOCK`, or change the EA trading-day key.
+- Capture `TimeCurrent()` once per tick as the authoritative market-event timestamp. In Strategy Tester, the same historical server-time stream and same versioned profile must produce deterministic UTC/day-key results. Do not use `TimeGMT()` to derive historical server offset in tester.
 
-Candidate policy B:
-- Trading-day calendar basis: broker-local server time.
-- Boundary: explicit broker-local time.
-- Historical server DST policy must be available and versioned.
-
-The Owner must choose the calendar basis and exact boundary. Until then, `GS_GetTradingDayKey()` must return unresolved/disabled for production behavior; no implicit 00:00 boundary may be inserted.
-
-Rollover event contract after approval:
+Rollover event contract:
 1. Compute the current trading-day key from the immutable clock snapshot.
 2. Compare it with the last committed key.
 3. Emit exactly one `DAY_ROLLOVER` event for each newly observed key.
@@ -159,25 +156,18 @@ Rollover event contract after approval:
 
 ## 5. Session schedule and spread/margin inputs — G-06
 
-### 5.1 London and New York sessions
+### 5.1 London and New York sessions — Owner-approved partial G-06 decision
 
-Candidate schedule for Owner consideration (not an approved default):
-
-| Session | Timezone identifier | Candidate local interval |
+| Session | Timezone identifier | Approved local interval |
 |---|---|---|
 | London | `Europe/London` | 08:00 inclusive to 17:00 exclusive |
 | New York | `America/New_York` | 08:00 inclusive to 17:00 exclusive |
 
-The Owner must approve:
-- Whether these are the intended sessions and exact intervals.
-- Whether entry is allowed during either session (union) or only during a specifically selected window.
-- Whether session start is inclusive and end exclusive.
-- How overlap is represented for telemetry and whether it is one combined ACTIVE state.
-- Whether pending virtual OPs are cancelled at the end of either session, as the current ADR-002 summary states, or only at the end of the combined eligible window.
+The eligible strategy window is the union of both sessions. Session start is inclusive and end is exclusive. London and New York DST rules are resolved independently using date-aware, versioned timezone transition rules. The combined session state remains `ACTIVE` while either session is active. Session-end pending cancellation occurs only when the union changes from `ACTIVE` to `OFF`.
 
-DST must be evaluated independently for London and New York using date-aware, versioned timezone transition rules. A fixed GMT offset is not acceptable across the full year.
+`SESSION_OFF` blocks new exposure and applies the approved pending-cancellation policy. It does not close or block protective management of existing positions.
 
-B1 publishes `ACTIVE`, `OFF`, or `UNKNOWN` session state. B5 `SessionFilter` applies entry/pending policy. Session OFF must not itself close or block protective management of existing positions.
+G-06 remains OPEN for the remaining spread absolute cap, projected margin minimum, comparison boundaries, and invalid-data behavior.
 
 ### 5.2 Timezone-rule implementation
 
@@ -189,41 +179,29 @@ Acceptable design options for later implementation review:
 
 Do not rely on the Windows machine's current timezone configuration to reproduce historical London/New York DST transitions. Tests must use fixed expected UTC transition instants and must not depend on the operator computer's locale.
 
-### 5.3 Spread measurement
+### 5.3 Spread measurement — partial Owner approval
 
 The discovery layer supplies Bid, Ask, `SYMBOL_POINT`, symbol digits and the approved ATR snapshot when available.
 
-Candidate measurements:
+Approved measurements:
 - `spread_price = Ask - Bid`
 - `spread_points = (Ask - Bid) / SYMBOL_POINT`
 - `spread_atr_ratio = spread_price / ATR_M5`
+- Relative spread cap: `spread_atr_ratio <= 0.25`, with equality accepted, provided the G-01 ATR M5 definition is approved and the current ATR value is valid.
 
-The Owner must decide:
-- Whether both a relative ATR cap and an absolute points cap are required.
-- The numeric threshold for each cap.
-- Whether the rejection boundary is `>` or `>=`.
-- Whether a missing/invalid ATR blocks spread evaluation or falls back to an approved absolute-only mode.
+Still OPEN in G-06:
+- Absolute spread hard cap in points of the active broker symbol and its equality/rejection boundary. Do not infer a universal point value from Exness/XAUUSD or symbol digits.
+- Behavior when ATR is missing/invalid: block spread-dependent evaluation or use an explicitly approved absolute-only fallback.
 
-The current `SpreadFilter.mqh` comment mentioning 25% of M5 ATR is not an approval. G-01 ATR policy is also required before the relative measure can be activated. B1 only publishes the inputs; B5 implements `SPREAD_WIDE`.
+The existing `SpreadFilter.mqh` comment alone was not an approval; the relative cap is now approved by the Project Owner on 2026-12-24, but it cannot be activated until the G-01 ATR definition and valid runtime ATR are available. B1 only publishes inputs; B5 implements `SPREAD_WIDE`.
 
-### 5.4 Margin measurement
+### 5.4 Margin measurement — partial Owner approval
 
 B1 supplies account and symbol facts. The actual projected margin decision belongs to B5/B6 and must evaluate the candidate trade, not only the current free-margin snapshot.
 
-Candidate implementation approach:
-- Build the exact candidate request using the intended symbol, direction and volume.
-- Run `OrderCheck()` for the candidate request.
-- Inspect the returned projected margin/free-margin/margin-level fields available in `MqlTradeCheckResult`.
-- Compare against an Owner-approved minimum and record the exact unit and boundary.
-- Re-evaluate on each OP/pending-fill attempt, because account exposure may have changed.
+The Owner selected **projected margin level (%)** as the controlling metric, based on the projected result from `OrderCheck()` for the exact candidate request. The implementation should capture the returned `retcode`, `margin`, `margin_free`, and `margin_level` values and re-evaluate on each exposure-increasing OP/pending-fill attempt.
 
-Owner decision required:
-- Select the controlling metric (projected margin level, projected free margin, or both).
-- Define its unit and minimum threshold.
-- Define the `>=` / `>` boundary.
-- Define behavior when OrderCheck is unavailable or returns an invalid result.
-
-G-20 separately governs retry/defer/skip behavior and partial fills. G-06 must not silently decide those mechanics.
+Still OPEN in G-06: numeric minimum projected margin level, whether equality passes (`>=` or `>`), and behavior when `OrderCheck()` is unavailable or returns an invalid result. `OrderCheck()==true` alone is not proof that execution will succeed; server-response handling and retries remain in B6/G-20.
 
 ## 6. Friday market schedule and daily flatten inputs — G-21
 
@@ -231,13 +209,11 @@ G-20 separately governs retry/defer/skip behavior and partial fills. G-06 must n
 
 Keep these as distinct policy events:
 
-- `FRIDAY_ENTRY_BLOCK`: prevents new OP1 entries and pending fills at the Owner-approved boundary.
-- `FRIDAY_PENDING_CANCEL`: cancels EA-managed virtual pending OPs at the Owner-approved event.
-- `FRIDAY_FLATTEN`: sends close instructions for the Owner-approved position scope at the approved offset before the relevant broker/symbol close.
+- `FRIDAY_ENTRY_BLOCK`: prevents new OP1 entries and pending fills every Friday at **19:00 UTC**.
+- `FRIDAY_PENDING_CANCEL`: cancels GoldScalper virtual pending OP2/OP3 at the earlier of the 19:00 UTC entry-block event or the Friday flatten trigger when that flatten trigger occurs earlier.
+- `FRIDAY_FLATTEN`: closes only GoldScalper-owned positions on the active managed symbol **60 minutes before the validated actual broker-symbol Friday close**.
 
-The current ADR-002 text records 19:00 GMT as the Friday entry-block candidate and 60 minutes before broker market close as the flatten candidate. G-21 remains OPEN; these values must not be represented as finally approved until the Owner confirms them.
-
-A04 proposes separating entry block and flatten. This design supports that separation without treating A04 as an approved strategy amendment.
+These G-21 rules were approved by the Project Owner and incorporated into ADR-002-A09 on 2026-12-24. Cancellation is processed before a fill on the same tick. Entry/new-fill blocking starts at 19:00 UTC; if the flatten trigger occurs earlier, pending OP2/OP3 are cancelled at that earlier trigger.
 
 ### 6.2 Broker/symbol close-time source
 
@@ -257,47 +233,21 @@ Never fabricate a market-close time from a generic GMT assumption when the broke
 
 ### 6.3 Position scope
 
-Owner must explicitly decide whether Friday flatten applies to:
-- GoldScalper-managed positions only (recommended: filter by the EA's magic number and intended symbol/ownership key); or
-- All positions in the account.
-
-The implementation must not accidentally close manual trades or positions owned by another EA. If the Owner intends account-wide closure, it must be an explicit, separately tested authorization.
+Owner-approved scope: GoldScalper-managed positions only for the active managed symbol, identified by the EA's Magic Number/ownership key and symbol. Manual trades and positions owned by another EA must not be closed by Friday flatten.
 
 ### 6.4 Pending-cancel timing
 
-Options:
-- A (recommended): cancel GoldScalper pending OP2/OP3 at the Friday entry-block event, so they cannot fill during the pre-close interval.
-- B: cancel at the flatten event only.
-
-The Owner must choose. The same policy must define the interaction with session-end cancellation and any already-triggered fill on the same tick. Existing ADR ordering still requires cancellation before fill.
+Owner-approved timing: cancel GoldScalper virtual pending OP2/OP3 at the earlier of the Friday entry-block event (19:00 UTC) or the Friday flatten trigger if that trigger occurs earlier. On a tick where cancellation and fill conditions coincide, cancellation is processed first. The existing session-union end policy remains independently applicable.
 
 ### 6.5 Flatten offset and unknown schedule behavior
 
-The Owner must decide whether the current 60-minute offset remains fixed or becomes a configurable policy value. It must not become an optimizer input.
+The Owner approved a fixed **60-minute** offset before the validated Friday close of the actual active broker symbol. This offset is not an optimizer input.
 
-Recommended fail-safe when a valid Friday close cannot be resolved:
-- Mark the market-close schedule UNKNOWN.
-- Block new entries and pending fills.
-- Keep existing SL/TP/protective management active.
-- Emit a high-severity diagnostic and require an explicit operator-approved schedule override.
-- Do not invent an emergency close timestamp.
-
-If the Owner wants a forced emergency flatten when schedule metadata is unavailable, its exact fallback source/time must be specified and tested separately.
+If a valid Friday close cannot be resolved, mark the schedule `UNKNOWN`, block new entries and pending fills, keep existing SL/TP/protective management active, emit a high-severity diagnostic and require a valid schedule override. Do not invent an emergency close timestamp. Any emergency forced-flatten fallback requires a separate Owner decision.
 
 ### 6.6 DAILY_LOCK losing-OP basis
 
-ADR-002 says DAILY_LOCK closes losing OPs and allows profitable OPs to continue, but G-21/A04 identifies the need to define what “losing” means.
-
-Candidate per-position net P/L:
-- Current floating position profit.
-- Swap accrued for that position.
-- Commission and fees allocated to that position using deal/position identity and a documented accounting convention.
-
-Candidate boundary:
-- Net P/L < 0: losing OP.
-- Net P/L >= 0: do not close under this losing-OP rule.
-
-Owner must approve the P/L components, allocation method, exact boundary, and behavior when cost allocation is incomplete. Deposit/withdrawal/credit/balance adjustment treatment for day-start equity remains G-09 and is not decided here.
+Owner-approved losing-OP rule: classify an OP as losing only when per-position net P/L is **strictly below zero** after including floating position profit, swap, and commission/fees allocated using position/deal identity and a documented accounting convention. Net P/L `>= 0` does not meet the losing-OP condition. If commission/fee allocation is incomplete or cannot be verified, classify the result as `UNKNOWN`; do not silently omit costs. G-09 remains responsible for deposits, withdrawals, credits, balance adjustments and day-start/lifetime equity baseline treatment.
 
 ## 7. Proposed module boundaries and APIs
 
@@ -465,7 +415,7 @@ Only after this documentation decision PR is accepted should the implementation 
 
 ---
 
-**Current disposition:** B1 engineering design drafted. G-02, G-06 and G-21 remain OPEN. No broker-specific identity value is committed as a constant. No MQL5 source, strategy default, parameter, CSV schema or normative ADR text has been changed.
+**Current disposition:** B1 engineering design drafted. G-02 and G-21 are approved/incorporated; G-06 is partially approved but remains OPEN for remaining thresholds and failure behavior. No broker-specific identity value is committed as a constant. No MQL5 source, parameter, CSV schema or unapproved strategy default has been changed.
 
 
 ## 13. Evidence-based refinement for the Exness development baseline
@@ -490,84 +440,53 @@ Sources:
 
 For the Exness development profile, the proposed server-time policy is therefore **fixed UTC+0**, not UTC+0/UTC+3 seasonal switching. The local smoke-test comparison may expect the runtime identity to show company “Exness” and server “Exness-MT5Trial17”, but those literal strings are not required in committed source, constants, or fixtures. The EA reads actual values at runtime. A server name alone must never be used to infer timezone.
 
-### 13.2 G-02 — refined Owner decision wording
+### 13.2 G-02 — Owner-approved decision (APPROVED AND INCORPORATED 2026-12-24)
 
-**Proposed exact resolution (not approved yet):**
+1. Trading-day calendar basis is UTC; the EA trading day changes at **00:00:00 UTC**, inclusive for the new UTC calendar date.
+2. The broker server timestamp is normalized to UTC only through an explicit, validated, versioned profile that covers the historical event date, including DST/offset transitions. The Exness UTC+0 policy is one sample profile only, not a universal default.
+3. Swap rollover is distinct from EA trading-day rollover and must not reset daily counters, release `DAILY_LOCK`, or change the trading-day key.
+4. Capture `TimeCurrent()` once per tick as the authoritative market-event timestamp. When the time profile is missing, stale, conflicting or ambiguous, day identity is `UNKNOWN`; no substitute profile may be guessed. Safe protective management of existing EA-owned positions continues.
+5. In Strategy Tester, the same historical server-time series and same versioned profile must produce deterministic UTC/day-key results. `TimeGMT()` must not be used to derive historical server offset in tester.
 
-1. For the Exness profile, the MT5 trade-server timestamp is interpreted as UTC+0, based on the documented Exness server timezone policy.
-2. The EA trading day changes at **00:00:00 UTC**. The date key is the UTC calendar date; the boundary is inclusive for the new day.
-3. The EA trading-day rollover is distinct from Exness swap rollover (21:00 UTC in summer / 22:00 UTC in winter). Swap rollover must not reset daily counters, release DAILY_LOCK, or change the EA trading-day key.
-4. `TimeCurrent()` is captured once per tick as the authoritative market-event timestamp. Under the Exness UTC+0 profile, that timestamp is already UTC. For brokers without an explicitly validated time profile, UTC conversion and trading-day identity are UNKNOWN; do not guess.
-5. In Strategy Tester, the same historical server-time series and the same versioned profile policy must produce the same UTC/day-key results. `TimeGMT()` must not be used to derive historical server offset in the tester.
+G-09 remains responsible for deposit, withdrawal, credit, balance-adjustment and day-start/lifetime equity treatment.
 
-MQL5 references:
-- `TimeCurrent()` returns the last known trade-server quote time and is simulated from historical data in Strategy Tester: https://www.mql5.com/en/docs/dateandtime/timecurrent
-- In Strategy Tester, `TimeGMT()` equals simulated server time, so it cannot independently recover the historical server offset: https://www.mql5.com/en/docs/dateandtime/timegmt and https://www.mql5.com/en/docs/runtime/testing
+### 13.3 G-06 — partially approved Owner decision (2026-12-24; G-06 remains OPEN)
 
-**Status:** proposed decision; G-02 remains OPEN until Owner approval and ADR-002 incorporation.
-
-### 13.3 G-06 — refined Owner decision wording
-
-**Session-window proposal (not approved yet):**
+**Approved session policy:**
 - London: 08:00 inclusive to 17:00 exclusive, `Europe/London`.
 - New York: 08:00 inclusive to 17:00 exclusive, `America/New_York`.
-- The eligible strategy window is the union of the two sessions.
-- London and New York DST rules are resolved independently by a versioned timezone-rule dataset.
-- The combined session state remains ACTIVE while either session is active. Session-end cancellation occurs only when the union changes from ACTIVE to OFF.
-- `SESSION_OFF` blocks new exposure and applies the approved pending-cancellation policy; it does not close or block protective management of existing positions.
+- Entry eligibility is the union of the two sessions. Each timezone uses its own versioned DST rules. The union remains `ACTIVE` while either session is active; session-end pending cancellation occurs only on the transition `ACTIVE` to `OFF`.
+- `SESSION_OFF` blocks new exposure and applies the approved pending-cancellation rule; it does not close or block protective management of existing positions.
 
-These intervals are strategy-session choices, not claims about the broker's XAUUSD execution hours. They require explicit Owner approval.
+**Approved relative spread policy:**
+- `spread_price = Ask - Bid`; `spread_points = spread_price / SYMBOL_POINT`; `spread_atr_ratio = spread_price / ATR_M5`.
+- The approved relative maximum is `spread_atr_ratio <= 0.25`, with equality accepted, only when the G-01 ATR M5 definition is approved and the runtime ATR is valid.
+- An absolute hard cap in active-symbol points is still required; its value and equality/rejection boundary are OPEN. Do not infer it from an Exness XAUUSD sample.
 
-**Spread proposal:**
-- Calculate `spread_price = Ask - Bid`.
-- Calculate `spread_points = spread_price / SYMBOL_POINT`.
-- Calculate `spread_atr_ratio = spread_price / ATR_M5` only when the approved G-01 ATR value is valid.
-- Candidate relative threshold: `spread_atr_ratio <= 0.25`, reflected by the existing SpreadFilter comment but not previously approved.
-- Add an absolute hard cap in symbol points. Its numeric value and exact `>` / `>=` boundary remain unset pending Owner input and recorded Exness XAUUSD quote/spread observations. Do not invent this value from digits or one sample quote.
-- Until both limits and boundary are approved, G-06 spread policy remains OPEN.
+**Approved margin metric:** projected margin level (%) from `OrderCheck()` for the exact candidate request. Its minimum numeric threshold, equality boundary, and behavior when `OrderCheck()` is unavailable/invalid remain OPEN.
 
-**Margin proposal:**
-- Use `OrderCheck()` with the exact candidate order request before each exposure-increasing action.
-- Capture `MqlTradeCheckResult.retcode`, `margin`, `margin_free`, and `margin_level`.
-- The Owner must select the controlling threshold (projected margin level, projected free margin, or both), numeric minimum, unit, and comparison boundary.
-- `OrderCheck()==true` alone is not proof that execution will succeed; actual server response handling remains in B6 and retry/partial-fill policy remains G-20.
-- Until the numeric/metric policy is approved, G-06 margin policy remains OPEN.
+G-06 cannot be marked fully APPROVED or INCORPORATED until all remaining threshold and failure-behavior decisions are supplied. G-20 continues to own retry/defer/skip and partial-fill policy.
 
-MQL5 references:
-- `OrderCheck()`: https://www.mql5.com/en/docs/trading/ordercheck
-- `MqlTradeCheckResult` fields: https://www.mql5.com/en/docs/constants/structures/mqltradecheckresult
+### 13.4 G-21 — Owner-approved decision (APPROVED AND INCORPORATED 2026-12-24)
 
-**Status:** the session concept and measurement contract are proposed; G-06 remains OPEN because session hours and numeric spread/margin policy have not all been approved.
-
-### 13.4 G-21 — refined Owner decision wording
-
-**Proposed exact resolution (not approved yet):**
-
-1. Keep the existing ADR-002 Friday entry-block candidate at **19:00 UTC Friday**.
-2. At the same event, cancel all GoldScalper-managed virtual pending OP2/OP3 and prevent new OP1 entries and pending fills.
-3. Flatten only positions owned by this EA for the configured trading symbol, identified by the approved Magic Number/ownership key. Do not close manual positions or positions owned by another EA.
-4. Trigger Friday flatten at **60 minutes before the resolved Friday close of the actual broker symbol** (the selected XAUUSD trading symbol), not 60 minutes before a generic forex-market close.
-5. Use `SymbolInfoSessionTrade()` for the regular weekly session schedule. It returns session start/end times for a weekday, not a complete dated holiday calendar. Dated Exness holiday/early-close overrides must be separately versioned and validated against the broker's current instrument-trading-hours schedule.
-6. For a missing, stale, or conflicting close-time schedule: block new entries and pending fills; retain all protective position-management actions; emit a critical diagnostic; require a valid schedule override. Do not invent an emergency close timestamp. An emergency forced-close fallback would require a separate explicit Owner decision.
-7. When DAILY_LOCK invokes the existing losing-OP close rule, classify an OP as losing only when its per-position net P/L is strictly below zero after including floating profit, swap, allocated commission, and fees. Cost allocation must be based on the position/deal identity and must not silently omit unavailable cost data. Net P/L equal to or greater than zero does not meet this losing-OP condition.
-8. G-09 remains responsible for deposits, withdrawals, credits, balance adjustments, and day-start/lifetime equity baseline treatment; G-21 does not resolve those cash-flow rules.
-
-Exness schedule references:
-- Instrument trading hours, including holiday and maintenance schedule context: https://get.exness.help/hc/en-us/articles/4405235684498-Instrument-trading-hours
-- Holiday trading hours, which are date-specific, shown in UTC+0 and subject to change: https://get.exness.help/hc/en-us/articles/17923046759836-Holiday-trading-hours
-- MQL5 weekly symbol-session API: https://www.mql5.com/en/docs/marketinformation/symbolinfosessiontrade
-
-**Status:** proposed decision; G-21 remains OPEN until Owner approval and ADR-002 incorporation.
+1. Friday entry block: **19:00 UTC**. From that time, block new OP1 entries and pending fills.
+2. Cancel GoldScalper-managed virtual pending OP2/OP3 at the earlier of the 19:00 UTC entry-block event or the Friday flatten trigger if that trigger occurs earlier. Cancellation precedes fill on the same tick.
+3. Flatten only positions owned by this EA on the active managed trading symbol, identified by the approved Magic Number/ownership key. Do not close manual positions or positions owned by another EA.
+4. Friday flatten occurs **60 minutes before the resolved Friday close of the actual active broker symbol**. Use the validated broker/symbol weekly schedule plus dated, versioned, validated holiday/early-close overrides. `SymbolInfoSessionTrade()` supplies regular weekly session information, not a complete dated holiday calendar.
+5. For missing, stale or conflicting close-time metadata: block new entries and pending fills, retain all protective position-management actions, emit a critical diagnostic, and require a valid schedule override. Do not invent an emergency close timestamp.
+6. DAILY_LOCK losing-OP classification uses per-position net P/L including floating profit, swap and allocated commission/fees. Only net P/L strictly `< 0` is losing; `>= 0` does not meet the losing-OP condition. Incomplete/unverifiable cost allocation yields `UNKNOWN`; costs must not be silently omitted.
+7. G-09 remains responsible for deposits, withdrawals, credits, balance adjustments and day-start/lifetime equity baseline treatment.
 
 ### 13.5 Remaining Owner inputs required for a complete G-06 decision
 
-Two numerical policy inputs cannot be established from the current code or broker documentation without turning an arbitrary value into a strategy decision:
+G-06 remains OPEN for the following inputs:
+1. **Absolute spread hard cap:** maximum spread in `SYMBOL_POINT` units of the active broker symbol, plus the exact equality/rejection boundary. No universal XAUUSD point value is assumed.
+2. **Minimum projected margin level:** numeric minimum in percent and the exact equality boundary (`>=` or `>`).
+3. **Invalid/missing ATR behavior:** whether spread evaluation is blocked or an absolute-only fallback is permitted.
+4. **Invalid/unavailable OrderCheck behavior:** the exact safe handling when projected margin data cannot be produced or validated.
 
-1. **XAUUSD absolute spread hard cap:** provide the maximum allowed spread in actual XAUUSD `SYMBOL_POINT` units (and confirm whether equality is accepted). The relative 0.25 ATR candidate is a separate limit and does not replace the absolute cap.
-2. **Minimum projected margin threshold:** choose the controlling metric and value, for example projected margin level in percent, projected free margin in account currency, or both. Also define the equality boundary.
-
-These values should be selected from the strategy's risk policy and a representative Exness quote/contract sample, not inferred from the broker name or server.
+These values and failure policies must be explicit Owner decisions, not inferred from code comments, broker identity, or one sample quote.
 
 ### 13.6 Supersession and approval boundary
 
-This section refines the recommendations in §10 but does not mark any decision APPROVED. G-02, G-06 and G-21 stay OPEN in the canonical register. No Owner approval date is implied by this technical refinement. After the Owner approves exact wording and supplies the two G-06 numeric inputs, update the decision register and incorporate the approved text into ADR-002 before B1 implementation.
+A09 records G-02 and G-21 as APPROVED AND INCORPORATED on 2026-12-24 and records the listed G-06 subdecisions as partially approved. G-06 itself remains OPEN until the absolute spread cap, minimum projected margin level, comparison boundaries and invalid-data behavior are approved and incorporated into ADR-002. No B1 source implementation is authorized while G-06 remains OPEN.
