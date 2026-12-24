@@ -464,3 +464,108 @@ Only after this documentation decision PR is accepted should the implementation 
 ---
 
 **Current disposition:** B1 engineering design drafted. G-02, G-06 and G-21 remain OPEN. No broker-specific identity value is committed as a constant. No MQL5 source, strategy default, parameter, CSV schema or normative ADR text has been changed.
+
+
+## 13. Evidence-based refinement for the Exness development baseline
+
+**Added:** 2026-12-24  
+**Supersedes:** any earlier wording in this proposal that could be read as Exness server time following a seasonal UTC offset.
+
+### 13.1 Exness server time is not the Exness swap-rollover clock
+
+The current Exness Help Center states that MetaTrader trading servers use **GMT+0 / UTC+0** and that the platform timezone is synchronized to Exness trading servers. The instrument-trading-hours page likewise states that Exness trading servers follow UTC+0.
+
+Exness separately states that its spot rollover period usually occurs at:
+- 21:00 UTC+0 in summer.
+- 22:00 UTC+0 in winter.
+
+These are rollover/liquidity/swap times, not a change to the server timezone and not the EA trading-day boundary. Gold (XAUUSD) is usually closed during the forex rollover period, although liquidity may be thinner around it.
+
+Sources:
+- Exness Help Center, “What is the default timezone set for MetaTrader?” (updated 22 August 2026): https://get.exness.help/hc/en-us/articles/360014390760-What-is-the-default-timezone-set-for-MetaTrader
+- Exness Help Center, “Instrument trading hours” (updated 14 December 2026): https://get.exness.help/hc/en-us/articles/4405235684498-Instrument-trading-hours
+- Exness Help Center, “Holiday trading hours” (updated 21 December 2026): https://get.exness.help/hc/en-us/articles/17923046759836-Holiday-trading-hours
+
+For the Exness development profile, the proposed server-time policy is therefore **fixed UTC+0**, not UTC+0/UTC+3 seasonal switching. The local smoke-test comparison may expect the runtime identity to show company “Exness” and server “Exness-MT5Trial17”, but those literal strings are not required in committed source, constants, or fixtures. The EA reads actual values at runtime. A server name alone must never be used to infer timezone.
+
+### 13.2 G-02 — refined Owner decision wording
+
+**Proposed exact resolution (not approved yet):**
+
+1. For the Exness profile, the MT5 trade-server timestamp is interpreted as UTC+0, based on the documented Exness server timezone policy.
+2. The EA trading day changes at **00:00:00 UTC**. The date key is the UTC calendar date; the boundary is inclusive for the new day.
+3. The EA trading-day rollover is distinct from Exness swap rollover (21:00 UTC in summer / 22:00 UTC in winter). Swap rollover must not reset daily counters, release DAILY_LOCK, or change the EA trading-day key.
+4. `TimeCurrent()` is captured once per tick as the authoritative market-event timestamp. Under the Exness UTC+0 profile, that timestamp is already UTC. For brokers without an explicitly validated time profile, UTC conversion and trading-day identity are UNKNOWN; do not guess.
+5. In Strategy Tester, the same historical server-time series and the same versioned profile policy must produce the same UTC/day-key results. `TimeGMT()` must not be used to derive historical server offset in the tester.
+
+MQL5 references:
+- `TimeCurrent()` returns the last known trade-server quote time and is simulated from historical data in Strategy Tester: https://www.mql5.com/en/docs/dateandtime/timecurrent
+- In Strategy Tester, `TimeGMT()` equals simulated server time, so it cannot independently recover the historical server offset: https://www.mql5.com/en/docs/dateandtime/timegmt and https://www.mql5.com/en/docs/runtime/testing
+
+**Status:** proposed decision; G-02 remains OPEN until Owner approval and ADR-002 incorporation.
+
+### 13.3 G-06 — refined Owner decision wording
+
+**Session-window proposal (not approved yet):**
+- London: 08:00 inclusive to 17:00 exclusive, `Europe/London`.
+- New York: 08:00 inclusive to 17:00 exclusive, `America/New_York`.
+- The eligible strategy window is the union of the two sessions.
+- London and New York DST rules are resolved independently by a versioned timezone-rule dataset.
+- The combined session state remains ACTIVE while either session is active. Session-end cancellation occurs only when the union changes from ACTIVE to OFF.
+- `SESSION_OFF` blocks new exposure and applies the approved pending-cancellation policy; it does not close or block protective management of existing positions.
+
+These intervals are strategy-session choices, not claims about the broker's XAUUSD execution hours. They require explicit Owner approval.
+
+**Spread proposal:**
+- Calculate `spread_price = Ask - Bid`.
+- Calculate `spread_points = spread_price / SYMBOL_POINT`.
+- Calculate `spread_atr_ratio = spread_price / ATR_M5` only when the approved G-01 ATR value is valid.
+- Candidate relative threshold: `spread_atr_ratio <= 0.25`, reflected by the existing SpreadFilter comment but not previously approved.
+- Add an absolute hard cap in symbol points. Its numeric value and exact `>` / `>=` boundary remain unset pending Owner input and recorded Exness XAUUSD quote/spread observations. Do not invent this value from digits or one sample quote.
+- Until both limits and boundary are approved, G-06 spread policy remains OPEN.
+
+**Margin proposal:**
+- Use `OrderCheck()` with the exact candidate order request before each exposure-increasing action.
+- Capture `MqlTradeCheckResult.retcode`, `margin`, `margin_free`, and `margin_level`.
+- The Owner must select the controlling threshold (projected margin level, projected free margin, or both), numeric minimum, unit, and comparison boundary.
+- `OrderCheck()==true` alone is not proof that execution will succeed; actual server response handling remains in B6 and retry/partial-fill policy remains G-20.
+- Until the numeric/metric policy is approved, G-06 margin policy remains OPEN.
+
+MQL5 references:
+- `OrderCheck()`: https://www.mql5.com/en/docs/trading/ordercheck
+- `MqlTradeCheckResult` fields: https://www.mql5.com/en/docs/constants/structures/mqltradecheckresult
+
+**Status:** the session concept and measurement contract are proposed; G-06 remains OPEN because session hours and numeric spread/margin policy have not all been approved.
+
+### 13.4 G-21 — refined Owner decision wording
+
+**Proposed exact resolution (not approved yet):**
+
+1. Keep the existing ADR-002 Friday entry-block candidate at **19:00 UTC Friday**.
+2. At the same event, cancel all GoldScalper-managed virtual pending OP2/OP3 and prevent new OP1 entries and pending fills.
+3. Flatten only positions owned by this EA for the configured trading symbol, identified by the approved Magic Number/ownership key. Do not close manual positions or positions owned by another EA.
+4. Trigger Friday flatten at **60 minutes before the resolved Friday close of the actual broker symbol** (the selected XAUUSD trading symbol), not 60 minutes before a generic forex-market close.
+5. Use `SymbolInfoSessionTrade()` for the regular weekly session schedule. It returns session start/end times for a weekday, not a complete dated holiday calendar. Dated Exness holiday/early-close overrides must be separately versioned and validated against the broker's current instrument-trading-hours schedule.
+6. For a missing, stale, or conflicting close-time schedule: block new entries and pending fills; retain all protective position-management actions; emit a critical diagnostic; require a valid schedule override. Do not invent an emergency close timestamp. An emergency forced-close fallback would require a separate explicit Owner decision.
+7. When DAILY_LOCK invokes the existing losing-OP close rule, classify an OP as losing only when its per-position net P/L is strictly below zero after including floating profit, swap, allocated commission, and fees. Cost allocation must be based on the position/deal identity and must not silently omit unavailable cost data. Net P/L equal to or greater than zero does not meet this losing-OP condition.
+8. G-09 remains responsible for deposits, withdrawals, credits, balance adjustments, and day-start/lifetime equity baseline treatment; G-21 does not resolve those cash-flow rules.
+
+Exness schedule references:
+- Instrument trading hours, including holiday and maintenance schedule context: https://get.exness.help/hc/en-us/articles/4405235684498-Instrument-trading-hours
+- Holiday trading hours, which are date-specific, shown in UTC+0 and subject to change: https://get.exness.help/hc/en-us/articles/17923046759836-Holiday-trading-hours
+- MQL5 weekly symbol-session API: https://www.mql5.com/en/docs/marketinformation/symbolinfosessiontrade
+
+**Status:** proposed decision; G-21 remains OPEN until Owner approval and ADR-002 incorporation.
+
+### 13.5 Remaining Owner inputs required for a complete G-06 decision
+
+Two numerical policy inputs cannot be established from the current code or broker documentation without turning an arbitrary value into a strategy decision:
+
+1. **XAUUSD absolute spread hard cap:** provide the maximum allowed spread in actual XAUUSD `SYMBOL_POINT` units (and confirm whether equality is accepted). The relative 0.25 ATR candidate is a separate limit and does not replace the absolute cap.
+2. **Minimum projected margin threshold:** choose the controlling metric and value, for example projected margin level in percent, projected free margin in account currency, or both. Also define the equality boundary.
+
+These values should be selected from the strategy's risk policy and a representative Exness quote/contract sample, not inferred from the broker name or server.
+
+### 13.6 Supersession and approval boundary
+
+This section refines the recommendations in §10 but does not mark any decision APPROVED. G-02, G-06 and G-21 stay OPEN in the canonical register. No Owner approval date is implied by this technical refinement. After the Owner approves exact wording and supplies the two G-06 numeric inputs, update the decision register and incorporate the approved text into ADR-002 before B1 implementation.
