@@ -161,7 +161,7 @@ Do not merge or bypass configured branch protection/required checks. Branch prot
 **Build remediation status: FIXED / exact-HEAD Audit Chat re-review pending.**
 
 - Remediation branch: `docs/b1-account-clock-design`.
-- Latest remediation commit / current branch tip verified by successful branch writes: `56699637bb644d139535d9c704be6374720cdef2f051087744774763bc08b3bf`.
+- Latest remediation commit / current branch tip verified by successful branch writes: `bd90600a0fc7de736f78c36a926892df3bc0e4bfe24352d9dac38ca619b6dc54`.
 - Parent governance update remains `ba369ef2c0ab92adb763f2e1d722c7e39e857a411d83648a058cad768ffb8a11`.
 - PR #8 remains Open / Draft / not merged. Do not change this status until exact-HEAD CI, Audit Chat review, Owner disposition and applicable repository gates are satisfied.
 
@@ -178,7 +178,7 @@ Normative distinction:
 - Native spread points are `(Ask-Bid)/SYMBOL_POINT` in native quote-price units.
 - A normalized USD/oz cap must be converted back to native quote-price units before deriving any points-equivalent cap. Direct division of USD/oz by native `SYMBOL_POINT` is prohibited.
 - Relative spread remains native `(Ask-Bid)/ATR_M5`, gated by OPEN G-01.
-- Added scenarios 26–31 for USD/kg, non-USD FX conversion, point-size variation, equality boundary, inverse cap conversion, and invalid conversion metadata.
+- Added scenarios 26–31 for USD/kg (1,000 grams/kg), non-USD FX conversion, point-size variation, equality boundary, inverse cap conversion, and invalid conversion metadata.
 
 ### AUD-PR8-02 — ADR summary synchronization
 
@@ -191,7 +191,7 @@ Normative distinction:
 ### Validation boundary
 
 - Documentation edits only; no `.mq5` or `.mqh` changes.
-- Exact-HEAD CI for `56699637...`: NOT YET VERIFIED at checkpoint update time; retrieve live push and pull-request workflow runs before acceptance.
+- Exact-HEAD CI for `bd90600...`: push run #395 and pull-request run #396 are queued at checkpoint update time; retrieve completion and job results before acceptance.
 - Automated MQL5/MT5 execution is not part of this documentation remediation and remains NOT TESTED.
-- Audit Chat must review exact Base SHA `3d7bf1c193992c21afb48b4eb1d128478646c29a2dfaacd7894ce3d0964f90ac` and Head SHA `56699637bb644d139535d9c704be6374720cdef2f051087744774763bc08b3bf`, inspect the actual diff and test scenarios, and issue a new dated report. Build Chat must not self-certify closure.
+- Audit Chat must review exact Base SHA `3d7bf1c193992c21afb48b4eb1d128478646c29a2dfaacd7894ce3d0964f90ac` and Head SHA `bd90600a0fc7de736f78c36a926892df3bc0e4bfe24352d9dac38ca619b6dc54`, inspect the actual diff and test scenarios, and issue a new dated report. Build Chat must not self-certify closure.
 
