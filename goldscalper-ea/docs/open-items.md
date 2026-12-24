@@ -14,7 +14,7 @@ Setiap keputusan harus memiliki pemilik, teks keputusan, tanggal persetujuan, bu
 - G-25–G-30: statistical criteria, absolute holdout/embargo/state reset, MT5 optimizer pass accounting, log_floor boundary, MinRR owner/stage, shared TradePlan/ExitManager formula contract.
 
 ## Governance
-Temuan auditor bukan keputusan strategi. A01–A04 dan A06 tetap non-normatif; A05 dan A07 untuk G-22 telah diinkorporasikan ke ADR-002 §8.4. Bila satu keputusan disetujui, catat dahulu di register dan amandemen ADR-002; baru setelah itu perubahan coding/schema dapat direncanakan.
+Temuan auditor bukan keputusan strategi. A01–A04 dan A06 tetap non-normatif untuk lingkup yang belum disetujui; A05/A07 untuk G-22 telah diinkorporasikan ke ADR-002 §8.4; A08 untuk ARCH-01 (portabilitas lintas-broker) telah diinkorporasikan ke ADR-002 §3.4, §9 (B1), dan §10. Bila satu keputusan lain disetujui, catat dahulu di register dan amandemen ADR-002; baru setelah itu perubahan coding/schema dapat direncanakan.
 ## Keputusan arsitektur terpisah
 
 ARCH-01/A08 tentang portabilitas lintas-broker telah disetujui dan diinkorporasikan ke ADR-002 §3.4. Ini adalah keputusan arsitektur, bukan keputusan strategi G-series. Semua status G-01 sampai G-30 tetap mengikuti register lengkap.

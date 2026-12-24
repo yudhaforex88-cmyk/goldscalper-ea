@@ -58,9 +58,11 @@ APPROVED is not equivalent to INCORPORATED. Missing approval date or ADR referen
 
 | ID | Approved architecture decision | Owner | Status | Approval date | ADR-002 incorporation |
 |---|---|---|---|---|---|
-| ARCH-01 | GoldScalper EA is intended for supported MT5 brokers; Exness is a sample development/testing profile only. Broker-specific identity, time/DST, symbol mapping/specifications, sessions and dated exceptions must be discovered or supplied through validated versioned profiles. Broker data must not become strategy branches or universal defaults. Unknown/stale/conflicting required metadata blocks dependent new exposure without silently substituting Exness settings; safe protective management of existing EA-owned positions continues. B1 must pass cross-broker acceptance, not Exness-only smoke testing. | Project Owner | APPROVED / INCORPORATED | 2026-12-24 | ADR-002 §3.4, §9 (B1), §10; A08 |
+| ARCH-01 | GoldScalper EA is intended for supported MT5 brokers; Exness is a sample development/testing profile only. Broker-specific identity, time/DST, symbol mapping/specifications, sessions and dated exceptions must be discovered or supplied through validated versioned profiles. Broker data must not become strategy branches or universal defaults. Unknown/stale/conflicting required metadata blocks dependent new exposure without silently substituting Exness settings; safe protective management of existing EA-owned positions continues. B1 must pass cross-broker acceptance, not Exness-only smoke testing. | Project Owner | INCORPORATED | 2026-12-24 | ADR-002 §3.4, §9 (B1), §10; A08 |
 
 **Boundary:** ARCH-01 is an architecture decision. It does not approve or close G-02, G-06, G-21, or any other G decision; their statuses remain exactly as recorded in the table above.
+
+The ARCH-01 row is a concise index. Its complete approved decision text and cross-broker acceptance gate are maintained in `docs/amendments/ADR-002-A08-cross-broker-portability.md`; ADR-002 §3.4 is normative. `INCORPORATED` means the exact approved decision has been placed in ADR-002 and recorded in its amendment history.
 
 ## Governance rules
 1. No code, fixture, parameter file, or subordinate document may choose an implicit default for an OPEN item.
