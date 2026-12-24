@@ -206,7 +206,7 @@ Prioritas menentukan alasan utama yang dicatat. Efek semua guard yang aktif teta
 - Absolute cap for the logical gold instrument: **0.30 USD per troy ounce** for every supported gold symbol after quote-currency and price-mass-unit normalization. Both the absolute and relative spread tests must pass.
 - Relative cap: `spread_price / ATR_M5 <= 0.25`, equality accepted, and only when the G-01 ATR M5 definition and runtime ATR value are valid.
 - `spread_price = Ask - Bid` is measured in the active symbol's quote-price units. The validated symbol profile must identify quote currency and mass unit per quoted price unit. Normalize both currency and mass unit to USD per troy ounce using a valid, versioned conversion profile; use 31.1034768 grams per troy ounce for USD/gram quotes. Unknown/stale/invalid unit or conversion metadata returns `UNKNOWN` and blocks new exposure. Do not infer mass unit from symbol name or contract size.
-- Derive `spread_points = spread_price / SYMBOL_POINT` and `spread_cap_points = normalized_cap_price / SYMBOL_POINT` from the active symbol at runtime. Examples for USD-quoted XAUUSD: `SYMBOL_POINT=0.01` -> 30 points; `SYMBOL_POINT=0.001` -> 300 points. Points are representation/telemetry, not universal hardcoded constants. Validate positive `SYMBOL_POINT` and `SYMBOL_TRADE_TICK_SIZE`.
+- Native points are `spread_points = (Ask - Bid) / SYMBOL_POINT`, using the active symbol's native quote-price units. The absolute acceptance comparison is performed in the normalized domain: `spread_USD_per_troy_ounce <= 0.30`. Never divide a normalized USD/oz value directly by the symbol's native `SYMBOL_POINT`. If a points equivalent of the normalized cap is needed for telemetry, first convert USD/oz back into the active symbol's native quote-price unit using the inverse of the validated quote-currency and mass-unit conversions, then divide that native price amount by `SYMBOL_POINT`. Validate positive `SYMBOL_POINT` and `SYMBOL_TRADE_TICK_SIZE`.
 - Absolute comparison is inclusive: accept `spread_price <= 0.30` USD/oz after required normalization. Relative comparison is inclusive: accept `spread_atr_ratio <= 0.25`. If either cap is exceeded, block new entries and pending fills.
 - If G-01 ATR or the runtime ATR M5 value is missing/invalid, return `UNKNOWN` and block new exposure requiring the spread gate; do not silently fall back to absolute-only spread evaluation.
 
@@ -385,29 +385,22 @@ Aturan batch:
 
 Build debug memakai ASSERT; build live mencatat event invariant_violation dan masuk mode aman (blok entry baru, exit tetap jalan).
 
-## 11. Keputusan baru yang perlu dikonfirmasi
+## 11. Ringkasan status keputusan dan item terbuka
 
-Hal berikut belum ada di docs repo; ditetapkan sementara agar spesifikasi tidak ambigu. Konfirmasi atau koreksi sebelum B3 dan seterusnya.
+Bagian ini adalah indeks non-normatif, bukan tempat menetapkan default sementara. Status dan teks keputusan G-01 sampai G-30 mengikuti `docs/decisions/strategy-decision-register.md`; keputusan yang telah disetujui hanya mengikat sesuai teks normatif pada ADR-002 dan riwayat inkorporasinya.
 
-1. Batas zona dari pivot: belum ada rumusnya. Usulan: pivot sebagai tepi luar, tebal zona = z x ATR H1, z konstanta terkunci dulu (nilai awal ditentukan bersama, bukan hasil uji).
-2. Jendela konfirmasi 12 bar M5 dibuka saat skor M30 lolos ambang.
-3. OP1 market order pada tick pertama setelah close M5 sinyal; sinyal kedaluwarsa di close M5 berikutnya.
-4. Definisi rugi harian 5% memakai ekuitas termasuk floating (bagian 6, poin 5).
-5. Lot di bawah volume minimum ditolak, tidak dibulatkan naik (penting untuk akun kecil atau cent).
-6. SESSION_OFF tidak menutup posisi terbuka; hanya Jumat yang menutup.
-7. Zona di luar 4 teratas dihapus kecuali ada basket atau pending.
-8. Sentuhan zona dihitung per bar H1.
-9. Ekuitas dasar dan pengali DD dibekukan saat basket dibuat, termasuk untuk lot OP2 dan OP3.
-10. `log_floor` skor 25 dan arti `tolerance_used`.
+### Keputusan yang telah diinkorporasikan per 2026-12-24
 
-Item terbuka lama di `docs/open-items.md` (re-entry, jam sesi, bobot skor, aturan Jumat) tetap berlaku dan dipindahkan ke daftar ini saat dikonfirmasi.
+- **G-02 / A09 — INCORPORATED:** trading-day berbasis UTC dengan batas inklusif 00:00:00 UTC; konversi waktu server memakai profil historis tervalidasi; swap rollover terpisah.
+- **G-06 / A10–A11 — INCORPORATED:** London/New York weekday union; absolute spread cap 0.30 USD/troy ounce untuk semua simbol gold yang didukung setelah normalisasi mata uang dan satuan massa; native points dihitung dari spread native dibagi `SYMBOL_POINT`; setiap points-equivalent cap harus dikonversi kembali ke native quote-price units terlebih dahulu; relative spread <= 0.25 ATR_M5 hanya jika G-01 valid; projected margin level >= 300%; equality diterima; data wajib yang tidak valid menghasilkan UNKNOWN dan memblokir exposure baru.
+- **G-21 / A09–A11 — INCORPORATED:** pre-break block pada waktu lebih awal antara Jumat 19:00 UTC dan 60 menit sebelum final session close tervalidasi; perlakuan Friday CLOSED/holiday/early close dan continuous-symbol; DAILY_FLATTEN menutup posisi net-loss atau UNKNOWN sesuai atribusi biaya yang disetujui.
+- **ARCH-01 / A08 — INCORPORATED:** portabilitas lintas broker dengan Exness sebagai sampel, bukan batas dukungan.
 
+### Keputusan yang tetap OPEN
 
-### Status keputusan Owner per 2026-12-24
+G-01, G-03–G-05, G-07–G-13, G-15–G-20, dan G-23–G-30 tetap mengikuti status dan ruang lingkup masing-masing dalam Strategy Decision Register. Jangan menyimpulkan default dari ringkasan ini. Secara khusus, G-01 tetap menjadi prasyarat aktivasi relative spread ATR_M5.
 
-- **G-02 — INCORPORATED:** basis trading-day UTC dengan batas inklusif 00:00:00 UTC; konversi server melalui profil waktu historis tervalidasi; swap rollover terpisah.
-- **G-06 — INCORPORATED:** London/New York union; absolute spread cap 0.30 USD/oz for USD-quoted XAUUSD (points derived from active `SYMBOL_POINT`); relative spread `<= 0.25 ATR_M5` when G-01 is valid; projected margin level `>= 300%`; equality accepted; invalid ATR/conversion/OrderCheck data fail closed.
-- **G-21 — INCORPORATED:** Friday entry block 19:00 UTC; pending cancel pada event lebih awal antara 19:00 UTC dan trigger flatten lebih awal; flatten 60 menit sebelum close aktual simbol broker untuk posisi EA saja; losing OP berdasarkan net P/L per posisi `< 0` dengan biaya teralokasi.
+Tidak ada teks pada bagian ini yang mengubah keputusan Owner, parameter, optimizer ranges/steps, locked parameter inventory v0.1, atau CSV schema.
 
 ## 12. Riwayat amandemen
 
