@@ -33,7 +33,7 @@
 | 23 | OrderCheck false atau retcode non-zero | Margin check UNKNOWN; new exposure diblokir |
 | 24 | OrderCheck true, retcode 0, projected margin_level di bawah/tepat/di atas 300% | <300 gagal; =300 dan >300 lolos; nilai non-finite UNKNOWN |
 | 25 | OrderCheck margin == 0 | Tidak ada bypass; keputusan hanya dari margin_level tervalidasi yang wajib >=300% |
-| 26 | Spread USD/kg | Konversi menggunakan 1,000,000 gram per metric tonne dan 31.1034768 gram per troy ounce; hasil dibandingkan hanya dalam USD/oz |
+| 26 | Spread USD/kg | Konversi menggunakan 1,000 gram per kilogram dan 31.1034768 gram per troy ounce; hasil dibandingkan hanya dalam USD/oz |
 | 27 | Spread non-USD quote currency | FX conversion memakai rate dan arah konversi tervalidasi yang sesuai; hasil menjadi USD/oz sebelum cap diterapkan |
 | 28 | Point size berubah antar simbol | Native points dihitung dari (Ask-Bid)/SYMBOL_POINT; normalized USD/oz comparison tidak berubah akibat point size |
 | 29 | Normalized spread tepat USD 0.30/oz dan sedikit di atas | Equality diterima; nilai di atas cap ditolak |
