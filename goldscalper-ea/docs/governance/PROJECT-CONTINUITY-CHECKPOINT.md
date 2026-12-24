@@ -155,3 +155,43 @@ Do not merge or bypass configured branch protection/required checks. Branch prot
 6. Mark missing execution evidence NOT TESTED / NOT VERIFIED.
 
 **Continuity rule:** Update this file after every material Owner decision, PR state change, exact HEAD change, CI result, audit disposition, or gate change. This file is the living handoff; dated audit/evidence records remain immutable.
+
+## 11. PR #8 spread-unit and ADR-summary remediation — 2026-12-24
+
+**Build remediation status: FIXED / exact-HEAD Audit Chat re-review pending.**
+
+- Remediation branch: `docs/b1-account-clock-design`.
+- Latest remediation commit / current branch tip verified by successful branch writes: `56699637bb644d139535d9c704be6374720cdef2f051087744774763bc08b3bf`.
+- Parent governance update remains `ba369ef2c0ab92adb763f2e1d722c7e39e857a411d83648a058cad768ffb8a11`.
+- PR #8 remains Open / Draft / not merged. Do not change this status until exact-HEAD CI, Audit Chat review, Owner disposition and applicable repository gates are satisfied.
+
+### AUD-PR8-01 — spread dimensional consistency
+
+Build remediation updated:
+- `docs/superpowers/specs/2026-12-24-b1-account-clock-specification.md`
+- `docs/adr-002-alur-logika.md` §5.5
+- `docs/amendments/ADR-002-A11-weekly-break-daily-unknown-gold-spread-units.md`
+- `tests/scenarios.md`
+
+Normative distinction:
+- Absolute spread is compared in normalized USD/troy-ounce domain against the unchanged inclusive 0.30 USD/oz cap.
+- Native spread points are `(Ask-Bid)/SYMBOL_POINT` in native quote-price units.
+- A normalized USD/oz cap must be converted back to native quote-price units before deriving any points-equivalent cap. Direct division of USD/oz by native `SYMBOL_POINT` is prohibited.
+- Relative spread remains native `(Ask-Bid)/ATR_M5`, gated by OPEN G-01.
+- Added scenarios 26–31 for USD/kg, non-USD FX conversion, point-size variation, equality boundary, inverse cap conversion, and invalid conversion metadata.
+
+### AUD-PR8-02 — ADR summary synchronization
+
+- Replaced the stale §11 provisional/default summary with an index to the Strategy Decision Register and explicit incorporated/OPEN status summary.
+- Updated G-06 summary for all supported gold symbols, quote-currency and mass-unit normalization, weekday session union, and correct native-points semantics.
+- Updated Strategy Decision Register G-06 record to A10/A11 and the same normalized-unit contract.
+- Corrected A11 §5 points wording and §7 incorporated-status contradiction.
+- Locked parameter inventory v0.1, optimizer ranges/steps, CSV schema, Owner thresholds and MQL5 source were not changed.
+
+### Validation boundary
+
+- Documentation edits only; no `.mq5` or `.mqh` changes.
+- Exact-HEAD CI for `56699637...`: NOT YET VERIFIED at checkpoint update time; retrieve live push and pull-request workflow runs before acceptance.
+- Automated MQL5/MT5 execution is not part of this documentation remediation and remains NOT TESTED.
+- Audit Chat must review exact Base SHA `3d7bf1c193992c21afb48b4eb1d128478646c29a2dfaacd7894ce3d0964f90ac` and Head SHA `56699637bb644d139535d9c704be6374720cdef2f051087744774763bc08b3bf`, inspect the actual diff and test scenarios, and issue a new dated report. Build Chat must not self-certify closure.
+
