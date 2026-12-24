@@ -26,7 +26,7 @@ Exit gates are exactly those in ADR-CODING-B0 §9. Do not mark B0 complete based
 
 B1 acceptance must exercise at least two distinct validated broker profiles where available, historical time/DST replay, logical-symbol alias/suffix mapping, differing symbol/account specifications, session/holiday exceptions, unknown/stale/conflicting profile paths, and deterministic replay. A broker profile is data/configuration; it must not create a strategy-specific code branch.
 
-Prerequisites: ARCH-01/A08 cross-broker portability; G-02 UTC trading-day boundary (approved/incorporated); G-21 Friday close/flatten and losing-OP policy (approved/incorporated); G-06 remaining absolute spread cap, projected margin minimum, comparison boundaries and invalid-data behavior (still OPEN). Exness-only smoke testing is insufficient.
+Prerequisites: ARCH-01/A08 cross-broker portability, G-02 UTC trading-day boundary, G-06 session/spread/margin policy, and G-21 Friday close/flatten policy are APPROVED AND INCORPORATED through A08/A09/A10. Start `build/b1-account-clock` only after the documentation decision PR is accepted/merged and the implementation plan is reconciled to this exact ADR/spec. Exness-only smoke testing is insufficient.
 
 ## B2 — Pivot
 
@@ -42,7 +42,7 @@ Prerequisites: G-01 ATR policy; G-04 initial plan/RR formulas; G-05 score compon
 
 ## B5 — Filters and risk
 
-Prerequisites: G-02 rollover (approved/incorporated); G-06 session/spread/margin remaining policy (OPEN); G-07 request hash and OP1 deviation; G-09 peak/day-start cash-flow policy; G-13 DD thresholds/hysteresis; G-21 Friday and daily flatten basis (approved/incorporated); G-24 only if a separate research-risk mode is approved.
+Prerequisites: G-02 rollover, G-06 session/spread/margin policy, and G-21 Friday/daily flatten basis (approved/incorporated); G-07 request hash and OP1 deviation; G-09 peak/day-start cash-flow policy; G-13 DD thresholds/hysteresis; G-24 only if a separate research-risk mode is approved.
 
 ## B6 — Basket execution
 

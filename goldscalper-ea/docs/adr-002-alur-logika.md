@@ -195,13 +195,31 @@ Prioritas menentukan alasan utama yang dicatat. Efek semua guard yang aktif teta
 | 6 MARGIN_LOW | RiskGate | blok | tetap | lewati, catat fill_reason (sekali per pending) | lanjut |
 
 
-#### Keputusan Owner G-06 — parsial APPROVED (2026-12-24)
+#### Keputusan Owner G-06 — APPROVED AND INCORPORATED (2026-12-24)
 
-- Sesi strategi adalah London 08:00–17:00 `Europe/London` dan New York 08:00–17:00 `America/New_York`; awal inklusif dan akhir eksklusif. Aturan DST kedua zona waktu dihitung independen dari dataset aturan waktu berversi.
-- Kelayakan sesi adalah union kedua sesi. Status gabungan tetap `ACTIVE` selama salah satu sesi aktif. Pembatalan pending akibat `SESSION_OFF` terjadi hanya ketika status gabungan berubah dari `ACTIVE` menjadi `OFF`. `SESSION_OFF` tidak menutup atau menghambat protective management posisi terbuka.
-- Relative spread diukur sebagai `(Ask - Bid) / ATR_M5`; batas yang disetujui adalah **`<= 0.25`** apabila ATR M5 yang sah menurut G-01 tersedia. Batas inklusif berarti nilai tepat 0.25 diterima oleh uji relatif ini.
-- Metrik utama pemeriksaan margin yang dipilih adalah **projected margin level dalam persen**, diperoleh dari hasil pemeriksaan request kandidat (`OrderCheck()`).
-- G-06 tetap **OPEN** untuk nilai absolute spread hard cap dalam points simbol aktif dan batas persamaannya; nilai minimum projected margin level (%) dan batas persamaannya; perilaku ketika ATR G-01 tidak tersedia/invalid; serta perilaku ketika `OrderCheck()` tidak tersedia atau hasilnya invalid. Nilai points tidak boleh disalin dari profil Exness/XAUUSD menjadi default universal.
+**Session policy**
+- London: 08:00 inclusive–17:00 exclusive, `Europe/London`.
+- New York: 08:00 inclusive–17:00 exclusive, `America/New_York`.
+- Eligibility is the union of both sessions. DST is resolved independently with versioned timezone rules. The combined state stays `ACTIVE` while either session is active; session-end pending cancellation occurs only when the union changes `ACTIVE` -> `OFF`. `SESSION_OFF` does not close or block protective management of existing positions.
+
+**Spread policy**
+- Absolute cap for the logical gold instrument: **0.30 USD per troy ounce** for USD-quoted XAUUSD. Both the absolute and relative spread tests must pass.
+- Relative cap: `spread_price / ATR_M5 <= 0.25`, equality accepted, and only when the G-01 ATR M5 definition and runtime ATR value are valid.
+- `spread_price = Ask - Bid` is measured in the active symbol's quote-price units. For a non-USD-quoted gold symbol, normalize the quote-price spread to the USD-per-troy-ounce policy unit using a valid, versioned currency conversion profile; if conversion is unavailable/invalid, the spread result is `UNKNOWN` and new exposure is blocked.
+- Derive `spread_points = spread_price / SYMBOL_POINT` and `spread_cap_points = normalized_cap_price / SYMBOL_POINT` from the active symbol at runtime. Examples for USD-quoted XAUUSD: `SYMBOL_POINT=0.01` -> 30 points; `SYMBOL_POINT=0.001` -> 300 points. Points are representation/telemetry, not universal hardcoded constants. Validate positive `SYMBOL_POINT` and `SYMBOL_TRADE_TICK_SIZE`.
+- Absolute comparison is inclusive: accept `spread_price <= 0.30` USD/oz after required normalization. Relative comparison is inclusive: accept `spread_atr_ratio <= 0.25`. If either cap is exceeded, block new entries and pending fills.
+- If G-01 ATR or the runtime ATR M5 value is missing/invalid, return `UNKNOWN` and block new exposure requiring the spread gate; do not silently fall back to absolute-only spread evaluation.
+
+**Projected margin policy**
+- The controlling metric is `MqlTradeCheckResult.margin_level`, the projected margin level after the candidate trade operation, in percent.
+- Minimum projected margin level: **300%**. Equality is accepted: allow an exposure-increasing operation only when the validated projected value is `>= 300.0`.
+- Run `OrderCheck()` against the exact candidate request before each exposure-increasing operation, including OP1 and each OP2/OP3 fill attempt; use the resulting cumulative account margin values.
+- If `OrderCheck()` returns false, the result retcode/fields are invalid or inconsistent, or `margin_level` is unavailable/non-finite, classify the margin check as `UNKNOWN` and block new exposure. Never infer a pass from `OrderCheck()==true` alone; actual trade execution remains subject to server response in B6.
+- Protective management of existing EA-owned positions must remain available; G-20 separately governs retry/defer/skip and partial-fill mechanics.
+
+**Optimizer and scope boundary**
+- The 0.30 USD/oz spread cap, 0.25 ATR_M5 relative cap, 300% projected margin floor, session intervals and comparison boundaries are locked risk/session policy, not optimizer inputs.
+- G-01 remains independently OPEN. The relative spread test cannot be activated in production until G-01 defines the ATR M5 calculation and required validity contract.
 
 #### Keputusan Owner G-21 — APPROVED AND INCORPORATED (2026-12-24)
 
@@ -386,7 +404,7 @@ Item terbuka lama di `docs/open-items.md` (re-entry, jam sesi, bobot skor, atura
 ### Status keputusan Owner per 2026-12-24
 
 - **G-02 — INCORPORATED:** basis trading-day UTC dengan batas inklusif 00:00:00 UTC; konversi server melalui profil waktu historis tervalidasi; swap rollover terpisah.
-- **G-06 — OPEN (partial decision incorporated):** sesi London/New York union, relative spread `<= 0.25 ATR_M5` ketika ATR G-01 valid, dan metrik projected margin level (%) telah dipilih. Absolute spread cap, minimum projected margin level, comparison boundaries, serta invalid-data/fallback behavior masih menunggu Owner.
+- **G-06 — INCORPORATED:** London/New York union; absolute spread cap 0.30 USD/oz for USD-quoted XAUUSD (points derived from active `SYMBOL_POINT`); relative spread `<= 0.25 ATR_M5` when G-01 is valid; projected margin level `>= 300%`; equality accepted; invalid ATR/conversion/OrderCheck data fail closed.
 - **G-21 — INCORPORATED:** Friday entry block 19:00 UTC; pending cancel pada event lebih awal antara 19:00 UTC dan trigger flatten lebih awal; flatten 60 menit sebelum close aktual simbol broker untuk posisi EA saja; losing OP berdasarkan net P/L per posisi `< 0` dengan biaya teralokasi.
 
 ## 12. Riwayat amandemen
@@ -402,7 +420,7 @@ Item terbuka lama di `docs/open-items.md` (re-entry, jam sesi, bobot skor, atura
 
 | 2026-12-23 | §7.2, §12–§13 | param_hash_version menjadi kolom terakhir pada kedua file G0; schema 1.1 dipertahankan dan file/header dipisah menurut versi | Persetujuan Owner atas remediasi PR #6; penambahan append-only mengikuti aturan major/minor yang berlaku |
 | 2026-12-24 | §3.4, §9 (B1), §10, §12–§13 | Menginkorporasikan ARCH-01/A08: GoldScalper EA lintas broker; Exness hanya sampel; broker/time/symbol/session facts wajib runtime atau profil tervalidasi; unknown profile fail-closed untuk exposure baru; acceptance B1 lintas broker | Persetujuan eksplisit Project Owner atas persyaratan portabilitas lintas broker; tidak menutup G-02/G-06/G-21 dan tidak mengotorisasi source implementation |
-| 2026-12-24 | §4.1, §5.5, §11–§13 | Menginkorporasikan G-02 dan G-21; mencatat persetujuan parsial G-06 untuk union sesi London/New York, relative spread <= 0.25 ATR_M5 bila G-01 valid, dan metrik projected margin level (%) | Persetujuan eksplisit Project Owner; G-06 tetap OPEN karena absolute spread cap, minimum margin level, comparison boundaries, dan invalid-data handling belum ditentukan |
+| 2026-12-24 | §5.5, §11–§13 | Menyelesaikan G-06 melalui A10: absolute spread cap 0.30 USD/oz untuk XAUUSD berkuotasi USD (points diturunkan dari SYMBOL_POINT aktif), relative cap <= 0.25 ATR_M5 bila G-01 valid, projected margin level >= 300%, equality diterima, serta fail-closed untuk data ATR/konversi/OrderCheck tidak valid | Persetujuan eksplisit Project Owner atas default baseline pengujian dan aturan batas; G-01 tetap OPEN secara terpisah |
 
 ## 13. Register amandemen dan status proposal
 
@@ -417,10 +435,11 @@ ADR-002 tetap menjadi satu-satunya sumber normatif arsitektur. Dokumen di `docs/
 | ADR-002-A05 | AR-06, BC-01..BC-04, CV-04 | identitas hash, precision, compatibility key | Incorporated; numeric details superseded by A07 |
 | ADR-002-A07 | G-22 / BC-01 | skala parameter, canonicalisasi binary64 1 ULP, payload GS-PARAM-HASH-V2 | Approved and incorporated 2026-12-21 |
 | ADR-002-A08 | ARCH-01 | portabilitas lintas-broker, Exness sebagai sampel, runtime/profile discovery, symbol mapping, broker-specific sessions, fail-closed unknown profile, cross-broker acceptance | Approved and incorporated 2026-12-24 |
-| ADR-002-A09 | G-02, G-06 (partial), G-21 | UTC trading-day boundary; London/New York union session and partial spread/margin measurement decisions; Friday entry-block, broker-symbol flatten and DAILY_LOCK losing-OP basis | Partially incorporated — G-02/G-21 incorporated; G-06 partial decisions approved, remaining numeric/fallback policy OPEN (2026-12-24) |
+| ADR-002-A09 | G-02, G-06 (initial partial), G-21 | UTC trading-day boundary; London/New York union session and initial spread/margin measurement decisions; Friday entry-block, broker-symbol flatten and DAILY_LOCK losing-OP basis | Superseded for G-06 completion by A10; G-02/G-21 remain incorporated (2026-12-24) |
+| ADR-002-A10 | G-06 | Absolute spread cap 0.30 USD/oz for USD-quoted XAUUSD; relative cap 0.25 ATR_M5 conditional on G-01; projected margin level minimum 300%; inclusive boundaries; fail-closed invalid-data behavior | Approved and incorporated 2026-12-24 |
 | ADR-002-A06 | AR-04/05/06, CV-01..CV-05, CV-08/09 | event families, counterfactual, dataset/run provenance, major schema proposal | Proposed |
 
-Keputusan G-01 sampai G-30 dicatat pada `docs/decisions/strategy-decision-register.md`. Daftar itu non-normatif; status setiap item mengikuti persetujuan eksplisit pemilik. Keputusan arsitektur di luar G-01 sampai G-30 dicatat terpisah pada bagian Architecture Decisions di register yang sama. G-22 disetujui pada 2026-12-20 untuk hierarki identitas; skala numerik dan aturan 1-ULP disetujui serta diinkorporasikan melalui A07 pada 2026-12-21. ARCH-01 disetujui dan diinkorporasikan melalui A08 pada 2026-12-24; G-02 dan G-21 disetujui serta diinkorporasikan melalui A09 pada 2026-12-24; bagian tertentu G-06 disetujui dan dicatat melalui A09, tetapi G-06 tetap OPEN hingga seluruh ambang dan fallback ditetapkan. `docs/open-items.md` adalah indeks ringkas menuju register tersebut.
+Keputusan G-01 sampai G-30 dicatat pada `docs/decisions/strategy-decision-register.md`. Daftar itu non-normatif; status setiap item mengikuti persetujuan eksplisit pemilik. Keputusan arsitektur di luar G-01 sampai G-30 dicatat terpisah pada bagian Architecture Decisions di register yang sama. G-22 disetujui pada 2026-12-20 untuk hierarki identitas; skala numerik dan aturan 1-ULP disetujui serta diinkorporasikan melalui A07 pada 2026-12-21. ARCH-01 disetujui dan diinkorporasikan melalui A08 pada 2026-12-24; G-02 dan G-21 disetujui serta diinkorporasikan melalui A09; G-06 diselesaikan dan diinkorporasikan melalui A10 pada 2026-12-24. G-01 tetap OPEN secara terpisah dan menjadi prasyarat aktivasi relative spread berbasis ATR. `docs/open-items.md` adalah indeks ringkas menuju register tersebut.
 
 Spesifikasi evaluasi CSV berada di `docs/evaluation/`; kontrak coding B0 dan roadmap berada di `docs/coding/`; proses governance dan audit tercatat di `docs/governance/` dan `docs/audit/`. Dokumen turunan tersebut tidak boleh mengalahkan ADR-002. Jika ditemukan konflik, hentikan implementasi terkait dan amandemen ADR-002 terlebih dahulu.
 

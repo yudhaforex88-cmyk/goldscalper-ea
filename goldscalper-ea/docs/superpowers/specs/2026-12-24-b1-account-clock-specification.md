@@ -9,9 +9,9 @@
 **Normative authority:** `docs/adr-002-alur-logika.md` and the Owner decision register  
 **Purpose:** define the B1 engineering design and make G-02, G-06 and G-21 decision requirements explicit before implementation.
 
-> This document records G-02 and G-21 as Owner-approved and incorporated through ADR-002-A09 (2026-12-24), plus partial Owner approval of G-06. The remaining G-06 numeric thresholds and invalid-data handling are still OPEN. These approvals do not authorize B1 source implementation, set broker-specific constants beyond the stated strategy policy, or change CSV schema.
+> This document records G-02, G-06, and G-21 as Owner-approved and incorporated through ADR-002-A09/A10 (2026-12-24). G-01 remains independently OPEN and gates activation of the relative ATR spread test. These approvals do not change CSV schema or authorize source implementation before the documentation decision PR is accepted/merged and the B1 implementation plan is reconciled.
 
-> **Approved architecture overlay — ARCH-01/A08 (2026-12-24):** GoldScalper EA ditujukan untuk broker MT5 yang didukung melalui profil/adaptor tervalidasi. Exness hanya sampel pengembangan/pengujian; Exness UTC+0, rollover, holiday schedule, nama server, dan karakteristik XAUUSD tidak boleh menjadi default universal. Keputusan ini sudah diinkorporasikan ke ADR-002 §3.4, §9, dan §10. G-02 dan G-21 kemudian disetujui dan diinkorporasikan melalui A09; G-06 disetujui sebagian, dengan ambang numerik/fallback masih OPEN.
+> **Approved architecture overlay — ARCH-01/A08 (2026-12-24):** GoldScalper EA ditujukan untuk broker MT5 yang didukung melalui profil/adaptor tervalidasi. Exness hanya sampel pengembangan/pengujian; Exness UTC+0, rollover, holiday schedule, nama server, dan karakteristik XAUUSD tidak boleh menjadi default universal. Keputusan ini sudah diinkorporasikan ke ADR-002 §3.4, §9, dan §10. G-02/G-21 disetujui dan diinkorporasikan melalui A09; G-06 diselesaikan melalui A10. G-01 tetap OPEN secara terpisah.
 
 ## 1. Executive decision boundary
 
@@ -156,7 +156,7 @@ Rollover event contract:
 
 ## 5. Session schedule and spread/margin inputs — G-06
 
-### 5.1 London and New York sessions — Owner-approved partial G-06 decision
+### 5.1 London and New York sessions — APPROVED AND INCORPORATED
 
 | Session | Timezone identifier | Approved local interval |
 |---|---|---|
@@ -165,9 +165,7 @@ Rollover event contract:
 
 The eligible strategy window is the union of both sessions. Session start is inclusive and end is exclusive. London and New York DST rules are resolved independently using date-aware, versioned timezone transition rules. The combined session state remains `ACTIVE` while either session is active. Session-end pending cancellation occurs only when the union changes from `ACTIVE` to `OFF`.
 
-`SESSION_OFF` blocks new exposure and applies the approved pending-cancellation policy. It does not close or block protective management of existing positions.
-
-G-06 remains OPEN for the remaining spread absolute cap, projected margin minimum, comparison boundaries, and invalid-data behavior.
+`SESSION_OFF` blocks new exposure and applies the pending-cancellation policy. It does not close or block protective management of existing positions.
 
 ### 5.2 Timezone-rule implementation
 
@@ -179,29 +177,30 @@ Acceptable design options for later implementation review:
 
 Do not rely on the Windows machine's current timezone configuration to reproduce historical London/New York DST transitions. Tests must use fixed expected UTC transition instants and must not depend on the operator computer's locale.
 
-### 5.3 Spread measurement — partial Owner approval
+### 5.3 Spread measurement — APPROVED AND INCORPORATED
 
-The discovery layer supplies Bid, Ask, `SYMBOL_POINT`, symbol digits and the approved ATR snapshot when available.
+The discovery layer supplies Bid, Ask, `SYMBOL_POINT`, `SYMBOL_TRADE_TICK_SIZE`, symbol quote currency, and the approved ATR snapshot when available.
 
 Approved measurements:
-- `spread_price = Ask - Bid`
-- `spread_points = (Ask - Bid) / SYMBOL_POINT`
-- `spread_atr_ratio = spread_price / ATR_M5`
-- Relative spread cap: `spread_atr_ratio <= 0.25`, with equality accepted, provided the G-01 ATR M5 definition is approved and the current ATR value is valid.
+- `spread_price = Ask - Bid` in the active symbol's quote-price units.
+- For USD-quoted XAUUSD, absolute spread hard cap is **0.30 USD per troy ounce**.
+- `spread_points = spread_price / SYMBOL_POINT`; `spread_cap_points = 0.30 / SYMBOL_POINT` after normalization to the policy currency. Examples: `SYMBOL_POINT=0.01` -> 30 points; `SYMBOL_POINT=0.001` -> 300 points. Point counts are derived from active symbol metadata, not hardcoded.
+- `spread_atr_ratio = spread_price / ATR_M5`; maximum **0.25**, inclusive (`<=`), only when the G-01 ATR M5 definition and runtime ATR are valid.
+- Both the absolute and relative caps must pass. Equality at either cap is accepted; exceeding either cap produces `SPREAD_WIDE`.
+- For a gold symbol quoted in a currency other than USD, normalize to USD/oz using a valid, versioned currency-conversion profile. Missing or invalid conversion returns `UNKNOWN` and blocks new exposure.
+- Validate positive `SYMBOL_POINT` and `SYMBOL_TRADE_TICK_SIZE`; invalid/missing symbol metadata returns `UNKNOWN` and blocks new exposure.
 
-Still OPEN in G-06:
-- Absolute spread hard cap in points of the active broker symbol and its equality/rejection boundary. Do not infer a universal point value from Exness/XAUUSD or symbol digits.
-- Behavior when ATR is missing/invalid: block spread-dependent evaluation or use an explicitly approved absolute-only fallback.
+If G-01 ATR definition/runtime value is missing or invalid, the spread gate returns `UNKNOWN` and blocks new exposure; no absolute-only fallback is allowed. This policy does not change G-01's ownership of ATR timeframe/period/calculation.
 
-The existing `SpreadFilter.mqh` comment alone was not an approval; the relative cap is now approved by the Project Owner on 2026-12-24, but it cannot be activated until the G-01 ATR definition and valid runtime ATR are available. B1 only publishes inputs; B5 implements `SPREAD_WIDE`.
+### 5.4 Margin measurement — APPROVED AND INCORPORATED
 
-### 5.4 Margin measurement — partial Owner approval
+B1 supplies account and symbol facts. The projected margin decision evaluates each exact candidate exposure request, including OP1 and each OP2/OP3 fill attempt.
 
-B1 supplies account and symbol facts. The actual projected margin decision belongs to B5/B6 and must evaluate the candidate trade, not only the current free-margin snapshot.
+The controlling metric is `MqlTradeCheckResult.margin_level`, the projected margin level after the candidate trade operation. The minimum is **300%**, with equality accepted: allow exposure only when the validated `margin_level >= 300.0`.
 
-The Owner selected **projected margin level (%)** as the controlling metric, based on the projected result from `OrderCheck()` for the exact candidate request. The implementation should capture the returned `retcode`, `margin`, `margin_free`, and `margin_level` values and re-evaluate on each exposure-increasing OP/pending-fill attempt.
+Run `OrderCheck()` against the exact candidate request. Validate its boolean result, response/retcode, and projected fields. If `OrderCheck()` returns false, the retcode/fields are invalid or inconsistent, or `margin_level` is missing/non-finite, the margin decision is `UNKNOWN` and new exposure is blocked. `OrderCheck()==true` alone does not guarantee execution; actual server response handling and G-20 retry/partial-fill mechanics remain separate.
 
-Still OPEN in G-06: numeric minimum projected margin level, whether equality passes (`>=` or `>`), and behavior when `OrderCheck()` is unavailable or returns an invalid result. `OrderCheck()==true` alone is not proof that execution will succeed; server-response handling and retries remain in B6/G-20.
+Safe protective management of existing EA-owned positions must continue when new exposure is blocked.
 
 ## 6. Friday market schedule and daily flatten inputs — G-21
 
@@ -342,7 +341,7 @@ If time/profile resolution is UNKNOWN:
 | B1-RM-01 | Spread points calculation | Exact from Bid/Ask/Point |
 | B1-RM-02 | Spread/ATR ratio | Exact only with valid approved ATR input |
 | B1-RM-03 | Invalid ATR or point | UNKNOWN; no false PASS |
-| B1-RM-04 | OrderCheck projected margin fields | Correct raw values surfaced; threshold applied only after Owner approval |
+| B1-RM-04 | OrderCheck projected margin fields | Correct raw values surfaced; exposure accepted only when validated projected margin_level >= 300.0%; invalid result => UNKNOWN/block |
 | B1-FR-01 | Regular Friday session schedule | Correct symbol close timestamp |
 | B1-FR-02 | Multiple Friday sessions | Correct final relevant close |
 | B1-FR-03 | Holiday/early-close override | Override supersedes regular weekly schedule |
@@ -379,8 +378,8 @@ All decisions below remain OPEN until the Owner explicitly approves exact text.
 | G-02-B | What source defines broker server timezone/DST historically? | Versioned broker profile; unknown if not explicitly mapped |
 | G-06-A | Which session windows are active? | London 08:00–17:00 Europe/London and New York 08:00–17:00 America/New_York |
 | G-06-B | Session boundary and overlap semantics? | Start inclusive, end exclusive; overlap is one combined ACTIVE state |
-| G-06-C | Spread metric and thresholds? | Relative ATR cap plus absolute points cap; numeric values remain blank until Owner provides them |
-| G-06-D | Margin metric and threshold? | Projected margin level/free margin from OrderCheck; metric, unit and numeric minimum need Owner decision |
+| G-06-C | Spread metric and thresholds? | Both absolute <= 0.30 USD/oz (USD-quoted XAUUSD; points derived from SYMBOL_POINT) and relative <= 0.25 ATR_M5 when G-01 ATR is valid; equality accepted; invalid ATR/conversion/symbol metadata => UNKNOWN/block |
+| G-06-D | Margin metric and threshold? | Projected MqlTradeCheckResult.margin_level >= 300.0%; equality accepted; invalid/unavailable OrderCheck result => UNKNOWN/block |
 | G-21-A | Friday entry-block boundary? | Preserve 19:00 UTC as candidate pending explicit approval |
 | G-21-B | Pending cancellation event? | Cancel at Friday entry block |
 | G-21-C | Friday flatten timing? | Preserve 60 minutes before broker/symbol close as candidate pending approval |
@@ -415,7 +414,7 @@ Only after this documentation decision PR is accepted should the implementation 
 
 ---
 
-**Current disposition:** B1 engineering design drafted. G-02 and G-21 are approved/incorporated; G-06 is partially approved but remains OPEN for remaining thresholds and failure behavior. No broker-specific identity value is committed as a constant. No MQL5 source, parameter, CSV schema or unapproved strategy default has been changed.
+**Current disposition:** B1 engineering design drafted. G-02, G-06 and G-21 are APPROVED AND INCORPORATED. G-01 remains OPEN and gates activation of ATR-relative spread policy. No broker-specific identity value is committed as a constant. No MQL5 source, parameter, CSV schema or unapproved strategy default has been changed.
 
 
 ## 13. Evidence-based refinement for the Exness development baseline
@@ -450,7 +449,7 @@ For the Exness development profile, the proposed server-time policy is therefore
 
 G-09 remains responsible for deposit, withdrawal, credit, balance-adjustment and day-start/lifetime equity treatment.
 
-### 13.3 G-06 — partially approved Owner decision (2026-12-24; G-06 remains OPEN)
+### 13.3 G-06 — Owner-approved decision (APPROVED AND INCORPORATED via A10, 2026-12-24)
 
 **Approved session policy:**
 - London: 08:00 inclusive to 17:00 exclusive, `Europe/London`.
@@ -461,11 +460,11 @@ G-09 remains responsible for deposit, withdrawal, credit, balance-adjustment and
 **Approved relative spread policy:**
 - `spread_price = Ask - Bid`; `spread_points = spread_price / SYMBOL_POINT`; `spread_atr_ratio = spread_price / ATR_M5`.
 - The approved relative maximum is `spread_atr_ratio <= 0.25`, with equality accepted, only when the G-01 ATR M5 definition is approved and the runtime ATR is valid.
-- An absolute hard cap in active-symbol points is still required; its value and equality/rejection boundary are OPEN. Do not infer it from an Exness XAUUSD sample.
+- Absolute cap: 0.30 USD/oz for USD-quoted XAUUSD; equality accepted. Derive points from active `SYMBOL_POINT` (point 0.01 => 30 points; point 0.001 => 300 points), never hardcode point counts. For non-USD quote currency, require a valid versioned conversion to USD/oz or return UNKNOWN/block.
 
-**Approved margin metric:** projected margin level (%) from `OrderCheck()` for the exact candidate request. Its minimum numeric threshold, equality boundary, and behavior when `OrderCheck()` is unavailable/invalid remain OPEN.
+**Approved margin metric and threshold:** projected `MqlTradeCheckResult.margin_level` >= 300.0%, equality accepted, after a successful and internally valid `OrderCheck()` for the exact candidate request. Missing/invalid/unavailable result returns UNKNOWN and blocks new exposure.
 
-G-06 cannot be marked fully APPROVED or INCORPORATED until all remaining threshold and failure-behavior decisions are supplied. G-20 continues to own retry/defer/skip and partial-fill policy.
+G-06 is APPROVED AND INCORPORATED through A10. G-01 remains independently OPEN and gates activation of the relative ATR spread test. G-20 continues to own retry/defer/skip and partial-fill policy.
 
 ### 13.4 G-21 — Owner-approved decision (APPROVED AND INCORPORATED 2026-12-24)
 
@@ -479,14 +478,8 @@ G-06 cannot be marked fully APPROVED or INCORPORATED until all remaining thresho
 
 ### 13.5 Remaining Owner inputs required for a complete G-06 decision
 
-G-06 remains OPEN for the following inputs:
-1. **Absolute spread hard cap:** maximum spread in `SYMBOL_POINT` units of the active broker symbol, plus the exact equality/rejection boundary. No universal XAUUSD point value is assumed.
-2. **Minimum projected margin level:** numeric minimum in percent and the exact equality boundary (`>=` or `>`).
-3. **Invalid/missing ATR behavior:** whether spread evaluation is blocked or an absolute-only fallback is permitted.
-4. **Invalid/unavailable OrderCheck behavior:** the exact safe handling when projected margin data cannot be produced or validated.
-
-These values and failure policies must be explicit Owner decisions, not inferred from code comments, broker identity, or one sample quote.
+G-06 is complete and incorporated through A10. The independent G-01 ATR definition remains OPEN; until G-01 is approved and a valid ATR M5 value is available, the relative spread test returns UNKNOWN and blocks new exposure. No absolute-only fallback is permitted.
 
 ### 13.6 Supersession and approval boundary
 
-A09 records G-02 and G-21 as APPROVED AND INCORPORATED on 2026-12-24 and records the listed G-06 subdecisions as partially approved. G-06 itself remains OPEN until the absolute spread cap, minimum projected margin level, comparison boundaries and invalid-data behavior are approved and incorporated into ADR-002. No B1 source implementation is authorized while G-06 remains OPEN.
+A09 records G-02 and G-21 as APPROVED AND INCORPORATED; A10 completes G-06 on 2026-12-24. G-01 remains independently OPEN and blocks activation of the relative ATR spread test, but does not reopen G-06. B1 source implementation may proceed only after the documentation decision PR is accepted/merged and the implementation plan is reconciled.
