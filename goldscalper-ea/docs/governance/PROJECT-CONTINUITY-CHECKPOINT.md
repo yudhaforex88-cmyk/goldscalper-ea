@@ -152,21 +152,22 @@ Binding rules:
 
 Normative incorporation: ADR-002 §3.4, §9 (B1), §10 and docs/amendments/ADR-002-A08-cross-broker-portability.md.
 
-**Updated decision status (2026-12-24):** G-02 and G-21 were approved/incorporated through A09; G-06 is now fully APPROVED AND INCORPORATED through A10. G-06 baseline: 0.30 USD/oz absolute spread cap for USD-quoted XAUUSD (points derived from `SYMBOL_POINT`), relative `<= 0.25 ATR_M5` only when G-01 is valid, projected margin level `>= 300%`; equality accepted; invalid ATR/conversion/OrderCheck metadata fail-closed for new exposure. G-01 remains independently OPEN. B1 source implementation is gated by acceptance/merge of the documentation decision PR and reconciliation of the implementation plan.
-## 9. Owner strategy decisions — G-02, G-06 partial, G-21 (2026-12-24)
+**Updated decision status (2026-12-24):** G-02 is incorporated through A09. G-06 is incorporated through A10/A11: weekday-only London/New York union; absolute gold spread cap 0.30 USD/troy oz after quote-currency and mass-unit normalization; relative `<= 0.25 ATR_M5` only when G-01 is valid; projected margin level `>= 300%`, with `OrderCheck()==true` and retcode 0. G-21 is incorporated through A09/A11: earlier pre-break entry/fill block, validated holiday/early-close handling, 24/7 symbol Owner-policy gate, hold block through interruption, and DAILY_FLATTEN closes net-loss or UNKNOWN. G-01 remains independently OPEN. B1 source implementation is gated by PR #8 independent re-audit/acceptance/merge and reconciliation of the implementation plan.
+## 9. Owner strategy decisions — G-02, G-06, G-21 (A09–A11; 2026-12-24)
 
 - **G-02:** APPROVED AND INCORPORATED. UTC trading-day basis; 00:00:00 UTC inclusive; validated historical broker time profiles; swap rollover is separate.
-- **G-06:** APPROVED AND INCORPORATED. London/New York union session. Absolute spread cap 0.30 USD/oz for USD-quoted XAUUSD (points derived dynamically); relative spread <= 0.25 ATR_M5 when G-01 is valid; projected margin level >= 300%; equality accepted; invalid ATR/conversion/OrderCheck data => UNKNOWN and block new exposure.
-- **G-21:** APPROVED AND INCORPORATED. Friday entry block 19:00 UTC; pending OP2/OP3 cancel at the earlier of entry block or an earlier flatten trigger; flatten only EA-owned position on active symbol 60 minutes before validated broker-symbol close; unknown close schedule fail-safe; losing OP requires per-position net P/L < 0 including floating profit, swap, allocated commission/fees, with incomplete allocation = UNKNOWN.
-- **Implementation gate:** G-02/G-06/G-21 decision gates are satisfied. B1 source implementation begins only after PR #8 is accepted/merged and the implementation plan is reconciled. PR #8 remains Draft pending review. CI is not MT5 runtime or Strategy Tester evidence.
+- **G-06:** APPROVED AND INCORPORATED through A10/A11. London/New York weekday union session. Normalize every supported gold symbol's spread by quote currency and mass unit to USD/troy oz before applying the 0.30 cap; derive points dynamically. Relative spread <= 0.25 ATR_M5 only when G-01 is valid; projected margin_level >= 300%, with OrderCheck true and retcode 0; invalid conversion/ATR/metadata => UNKNOWN and block new exposure.
+- **G-21:** APPROVED AND INCORPORATED through A09/A11. Block all new OP1 entries and pending fills at the earlier of Friday 19:00 UTC or 60 minutes before the validated final session close before a weekly/holiday interruption; cancel OP2/OP3 before same-tick fill; flatten only EA-owned active-symbol positions 60 minutes before that close. Friday CLOSED and dated early close use the last validated session; continuous/24-7 symbols require a separate Owner weekly-break policy. Hold block until next validated weekly open. DAILY_FLATTEN closes net P/L < 0 or UNKNOWN; unassignable/incomplete costs => UNKNOWN.
+- **Implementation gate:** G-02/G-06/G-21 Owner decision gates are incorporated through A09/A10/A11. B1 source implementation begins only after PR #8 is independently re-audited, accepted/merged and the implementation plan is reconciled. PR #8 remains Draft pending review. CI is not MT5 runtime or Strategy Tester evidence.
 
 
 ## 10. Engineering Foundation Status
 
-- PR #8 documentation remediation: **IN PROGRESS / DRAFT**. Independent audit at prior HEAD `20cbfd1a...` returned FAIL. Five Owner decisions (F-01/F-02/F-03/F-06/F-08) were approved on 2026-12-24 and recorded through A11.
-- CI runs #351 (push) and #352 (pull request) were SUCCESS at the pre-remediation HEAD only; they do not validate later commits.
-- Final CI, independent re-audit, non-author reviewer approval, and branch protection/required-check verification remain mandatory.
-- No MQL5 source is changed by this documentation remediation. Parameter inventory v0.1 remains immutable; status clarification is recorded in a separate addendum.
+- PR #8 documentation remediation: **IN PROGRESS / DRAFT**. Independent audit at pre-remediation HEAD `20cbfd1a...` returned FAIL. Owner approved F-01/F-02/F-03/F-06/F-08 on 2026-12-24; decisions are recorded and incorporated through A11.
+- Pre-checkpoint live snapshot: PR #8 head `2d1f468a3cbe806b42ebea9b3a7848b501b47986c8d09b80a631430b0c0c0739`; push run #378 and PR run #379 were running/pending at checkpoint edit time. Fetch live status before relying on these values.
+- Earlier remediation CI runs #373/#374 were SUCCESS for the then-current pre-appendix head; later documentation commits require their own exact-HEAD CI.
+- The PR diff is documentation-only: 15 documentation files; no `.mq5` or `.mqh` files changed. The locked parameter inventory v0.1 baseline is unchanged; separate status addendum added.
+- Independent re-audit, non-author review approval, and branch protection/required-check verification remain mandatory.
 
 ## 11. Trading Strategy Implementation Status
 
