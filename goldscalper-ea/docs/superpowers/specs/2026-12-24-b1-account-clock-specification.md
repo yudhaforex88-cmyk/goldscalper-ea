@@ -438,37 +438,48 @@ For the Exness development profile, the proposed server-time policy is therefore
 
 G-09 remains responsible for deposit, withdrawal, credit, balance-adjustment and day-start/lifetime equity treatment.
 
-### 13.3 G-06 — Owner-approved decision (APPROVED AND INCORPORATED via A10, 2026-12-24)
+### 13.3 G-06 — Owner-approved decision (APPROVED AND INCORPORATED via A10/A11, 2026-12-24)
 
 **Approved session policy:**
 - London: 08:00 inclusive to 17:00 exclusive, `Europe/London`.
 - New York: 08:00 inclusive to 17:00 exclusive, `America/New_York`.
-- Entry eligibility is the union of the two sessions. Each timezone uses its own versioned DST rules. The union remains `ACTIVE` while either session is active; session-end pending cancellation occurs only on the transition `ACTIVE` to `OFF`.
-- `SESSION_OFF` blocks new exposure and applies the approved pending-cancellation rule; it does not close or block protective management of existing positions.
+- Each session is eligible Monday–Friday in its own named timezone's local calendar. Saturday and Sunday are ineligible even when the broker symbol reports a Sunday opening session.
+- Entry eligibility is the union of both sessions, with independent versioned DST rules. The union is ACTIVE while either window is active; session-end pending cancellation occurs only on ACTIVE -> OFF.
+- SESSION_OFF blocks new exposure and applies approved pending-cancellation behavior; it does not close or block protective management of existing positions.
 
-**Approved relative spread policy:**
-- `spread_price = Ask - Bid`; `spread_points = spread_price / SYMBOL_POINT`; `spread_atr_ratio = spread_price / ATR_M5`.
-- The approved relative maximum is `spread_atr_ratio <= 0.25`, with equality accepted, only when the G-01 ATR M5 definition is approved and the runtime ATR is valid.
-- Absolute cap: 0.30 USD/oz for USD-quoted XAUUSD; equality accepted. Derive points from active `SYMBOL_POINT` (point 0.01 => 30 points; point 0.001 => 300 points), never hardcode point counts. For non-USD quote currency, require a valid versioned conversion to USD/oz or return UNKNOWN/block.
+**Approved spread policy:**
+- Absolute cap: 0.30 USD per troy ounce for every supported gold symbol after quote-currency and price-mass-unit normalization; equality accepted.
+- A validated symbol profile must state quote currency and mass unit represented by one quoted price unit. Never infer unit from symbol/display name or contract size.
+- Normalize using `spread_USD_per_troy_ounce = spread_quote_per_mass_unit × mass_units_per_troy_ounce × USD_per_quote_currency`. For USD/gram use 31.1034768 grams per troy ounce; USD 0.30/gram is approximately USD 9.331/oz and breaches the cap.
+- Derive point counts only after normalization from active valid `SYMBOL_POINT`; validate `SYMBOL_TRADE_TICK_SIZE`. Unknown/stale/invalid currency, mass unit, conversion, point or tick metadata => UNKNOWN and block new exposure.
+- Relative spread maximum remains `(Ask-Bid)/ATR_M5 <= 0.25`, inclusive, only when G-01 ATR M5 definition and runtime value are approved/valid. Both absolute and relative caps must pass; no absolute-only fallback.
 
-**Approved margin metric and threshold:** projected `MqlTradeCheckResult.margin_level` >= 300.0%, equality accepted, after a successful and internally valid `OrderCheck()` for the exact candidate request. Missing/invalid/unavailable result returns UNKNOWN and blocks new exposure.
+**Approved margin metric and threshold:**
+- Projected `MqlTradeCheckResult.margin_level >= 300.0` percent, equality accepted, after `OrderCheck()` on the exact candidate request.
+- Pre-check passes only if `OrderCheck()==true` and `MqlTradeCheckResult.retcode == 0`; a false return or non-zero retcode blocks new exposure as UNKNOWN.
+- Require finite margin_level >=300.0. `margin == 0` does not bypass the margin_level threshold; finite margin_level below 300 fails and missing/non-finite value is UNKNOWN.
+- OrderCheck success is not a guarantee of execution. B6 remains responsible for actual server execution response and recovery.
 
-G-06 is APPROVED AND INCORPORATED through A10. G-01 remains independently OPEN and gates activation of the relative ATR spread test. G-20 continues to own retry/defer/skip and partial-fill policy.
+G-06 is APPROVED AND INCORPORATED through A10/A11. G-01 remains independently OPEN and gates activation of the relative ATR spread test. G-20 continues to own retry/defer/skip and partial-fill policy.
 
-### 13.4 G-21 — Owner-approved decision (APPROVED AND INCORPORATED 2026-12-24)
+### 13.4 G-21 — Owner-approved decision (APPROVED AND INCORPORATED; A09 amended by A11, 2026-12-24)
 
-1. Friday entry block: **19:00 UTC**. From that time, block new OP1 entries and pending fills.
-2. Cancel GoldScalper-managed virtual pending OP2/OP3 at the earlier of the 19:00 UTC entry-block event or the Friday flatten trigger if that trigger occurs earlier. Cancellation precedes fill on the same tick.
-3. Flatten only positions owned by this EA on the active managed trading symbol, identified by the approved Magic Number/ownership key. Do not close manual positions or positions owned by another EA.
-4. Friday flatten occurs **60 minutes before the resolved Friday close of the actual active broker symbol**. Use the validated broker/symbol weekly schedule plus dated, versioned, validated holiday/early-close overrides. `SymbolInfoSessionTrade()` supplies regular weekly session information, not a complete dated holiday calendar.
-5. For missing, stale or conflicting close-time metadata: block new entries and pending fills, retain all protective position-management actions, emit a critical diagnostic, and require a valid schedule override. Do not invent an emergency close timestamp.
-6. DAILY_LOCK losing-OP classification uses per-position net P/L including floating profit, swap and allocated commission/fees. Only net P/L strictly `< 0` is losing; `>= 0` does not meet the losing-OP condition. Incomplete/unverifiable cost allocation yields `UNKNOWN`; costs must not be silently omitted.
-7. G-09 remains responsible for deposits, withdrawals, credits, balance adjustments and day-start/lifetime equity baseline treatment.
+1. Keep Friday entry block **19:00 UTC** as the latest fixed Friday boundary.
+2. Resolve the final eligible trading-session close immediately before a validated weekly interruption, including the normal weekend or a dated holiday/early-close extension.
+3. The pre-break entry-block trigger is the earlier of Friday 19:00 UTC or 60 minutes before that validated final-session close. From that earlier trigger, block all OP1 new entries and all pending OP2/OP3 fills; cancel virtual pending OP2/OP3 before same-tick fill evaluation.
+4. Flatten only GoldScalper-owned positions on the active managed symbol, identified by Magic Number/ownership key and symbol, **60 minutes before the validated final-session close**. Do not close manual positions or positions belonging to another EA.
+5. If Friday is CLOSED and Thursday is the final eligible session before an extended break, use Thursday's validated close; do not wait until Friday 19:00 UTC.
+6. Keep the pre-break block active throughout the interruption. Release only at the next validated weekly trading-session open; the ordinary London/New York session gate must still pass.
+7. A continuous/24-7 symbol with no weekly interruption has no inferred weekly flatten time. Mark weekly-break policy UNKNOWN / OWNER POLICY REQUIRED; block exposure/fills that depend on this policy and preserve safe protective management until a separate Owner decision.
+8. Missing, stale, partial, conflicting or ambiguous schedule/exception data => UNKNOWN: block new entries and pending fills, preserve protective management, emit a critical diagnostic, and never invent a close time or emergency flatten.
+9. During DAILY_FLATTEN, close a position when reconstructed per-position net P/L is strictly below zero OR UNKNOWN. Net P/L equal to or above zero is not closed by this losing-OP rule.
+10. Reconstruct from current floating position profit, current position swap and attributable commissions/fees already charged and linked by stable `POSITION_IDENTIFIER` / `DEAL_POSITION_ID`. Include recorded entry and partial-exit costs, preserve broker-reported signs, and exclude hypothetical future close costs. Incomplete history or unassignable costs produce UNKNOWN and the position is closed.
+11. G-09 remains responsible for deposits, withdrawals, credits, balance adjustments and day-start/lifetime equity baseline treatment.
 
-### 13.5 Remaining Owner inputs required for a complete G-06 decision
+### 13.5 Remaining independent strategy input
 
-G-06 is complete and incorporated through A10. The independent G-01 ATR definition remains OPEN; until G-01 is approved and a valid ATR M5 value is available, the relative spread test returns UNKNOWN and blocks new exposure. No absolute-only fallback is permitted.
+G-01 ATR M5 definition and runtime validity remain OPEN. Until G-01 is approved and a valid ATR M5 value is available, the relative spread test returns UNKNOWN and blocks new exposure. No absolute-only fallback is permitted.
 
 ### 13.6 Supersession and approval boundary
 
-A09 records G-02 and G-21 as APPROVED AND INCORPORATED; A10 completes G-06 on 2026-12-24. G-01 remains independently OPEN and blocks activation of the relative ATR spread test, but does not reopen G-06. B1 source implementation may proceed only after the documentation decision PR is accepted/merged and the implementation plan is reconciled.
+A09 records G-02 and the initial G-21 policy; A10 completes G-06 numeric/session/spread/margin baselines; A11 amends G-21 for weekly-break/holiday/DAILY_LOCK handling and G-06 for weekday eligibility and all-gold USD/troy-ounce normalization. G-01 remains independently OPEN and does not reopen G-06. B1 source implementation may proceed only after the documentation decision PR is independently re-audited, accepted/merged, and the implementation plan is reconciled to the final ADR/spec.
