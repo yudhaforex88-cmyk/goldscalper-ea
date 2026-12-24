@@ -11,6 +11,8 @@
 
 > This document is a design proposal. It does not approve or incorporate G-02, G-06 or G-21, change strategy behavior, authorize B1 source implementation, set broker-specific constants, or change CSV schema. An OPEN decision remains OPEN until the Project Owner approves exact wording and the approved wording is incorporated into ADR-002.
 
+> **Approved architecture overlay — ARCH-01/A08 (2026-12-24):** GoldScalper EA ditujukan untuk broker MT5 yang didukung melalui profil/adaptor tervalidasi. Exness hanya sampel pengembangan/pengujian; Exness UTC+0, rollover, holiday schedule, nama server, dan karakteristik XAUUSD tidak boleh menjadi default universal. Keputusan ini sudah diinkorporasikan ke ADR-002 §3.4, §9, dan §10. G-02, G-06, dan G-21 tetap OPEN; bagian B1 lain dalam dokumen ini tetap proposal sampai disetujui terpisah.
+
 ## 1. Executive decision boundary
 
 B1 is the account identity, account/symbol capability discovery, and deterministic time foundation. Its job is to publish validated runtime facts and time/session snapshots to later modules. It must not own entry authorization, risk decisions, order execution, or position management.

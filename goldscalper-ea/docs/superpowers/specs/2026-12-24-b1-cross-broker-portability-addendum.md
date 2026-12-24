@@ -1,7 +1,7 @@
 # B1 Cross-Broker Portability Addendum
 
 **Document ID:** GS-B1-ADD-2026-12-24-CB  
-**Status:** DRAFT / PROPOSED — ARCHITECTURE CLARIFICATION  
+**Status:** OWNER-APPROVED / INCORPORATED — 2026-12-24 (ARCH-01 / ADR-002-A08)  
 **Applies to:** `2026-12-24-b1-account-clock-specification.md`  
 **Purpose:** establish broker portability as a system-level requirement and clarify the limited role of Exness in development.
 
@@ -61,7 +61,7 @@ This addendum governs interpretation of the existing B1 specification wherever b
 - Any reference to XAUUSD must be understood as an example logical instrument or Exness sample symbol unless the Owner separately approves a strategy-wide instrument contract.
 - Exness-specific observations do not approve G-02, G-06, G-21 or any numeric risk threshold.
 
-This clarification does not approve any OPEN decision, amend ADR-002, authorize source implementation, or change the strategy, parameters, or CSV schema. The decision register and ADR-002 remain the normative sources.
+The architecture decision in this addendum is approved by the Project Owner and incorporated normatively through docs/amendments/ADR-002-A08-cross-broker-portability.md and ADR-002 §3.4, §9 (B1), and §10. It does not approve or close G-02, G-06, or G-21; does not set strategy thresholds; does not change parameters or CSV schema; and does not authorize B1 source implementation. ADR-002 remains the sole normative source.
 
 ## 6. Implementation gate
 
@@ -73,4 +73,4 @@ Before `build/b1-account-clock` begins, the B1 implementation plan must include:
 5. Unknown/stale/conflicting-profile behavior.
 6. Cross-broker test fixtures that do not hardcode Exness as the only valid case.
 
-**Current disposition:** broker portability is an explicit architecture requirement. Exness remains a sample development profile only. G-02, G-06 and G-21 remain OPEN; no Owner strategy decision is implied by this addendum.
+**Current disposition:** ARCH-01/A08 is APPROVED AND INCORPORATED as an architecture requirement. Exness remains a sample development profile only. G-02, G-06 and G-21 remain OPEN and independently block B1 implementation until resolved.

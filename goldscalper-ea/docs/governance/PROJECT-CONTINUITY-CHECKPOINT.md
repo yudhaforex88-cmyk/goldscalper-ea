@@ -1,6 +1,6 @@
 # GoldScalper EA — Project Continuity Checkpoint
 
-**Checkpoint date:** 2026-12-23  
+**Checkpoint date:** 2026-12-24  
 **Purpose:** Single continuity reference for every new ChatGPT conversation about GoldScalper EA.  
 **Repository:** https://github.com/yudhaforex88-cmyk/goldscalper-ea
 
@@ -137,3 +137,19 @@ The strategy section must identify what is specified, approved, implemented, tes
 
 **Current disposition:** Trading Strategy Implementation = **INCOMPLETE / SKELETON** per Project Owner confirmation. Detailed per-module inventory and implementation plan remain to be verified against the current repository and approved strategy decisions.
 
+
+## 8. Owner architecture decision — cross-broker portability (2026-12-24)
+
+**ARCH-01 / ADR-002-A08 — APPROVED AND INCORPORATED.**
+
+The Project Owner approved that GoldScalper EA is intended for supported MetaTrader 5 brokers. Exness is only a sample development, smoke-test, and evidence environment; it is not a required broker identity or universal behavior model.
+
+Binding rules:
+- Broker identity, historical server-time/DST policy, logical-symbol mapping, active symbol/account specifications, sessions, and dated schedule exceptions must be read at runtime or supplied through validated, versioned broker profiles.
+- Broker profiles are data/adapters, not branches in the strategy rules. A profile cannot override Owner-approved strategy policy.
+- Unknown, stale, partial, or conflicting required metadata must not be replaced with Exness values. Block dependent new exposure; preserve safe protective management of existing EA-owned positions.
+- B1 must pass cross-broker acceptance tests; Exness-only smoke testing is not sufficient.
+
+Normative incorporation: ADR-002 §3.4, §9 (B1), §10 and docs/amendments/ADR-002-A08-cross-broker-portability.md.
+
+**Boundary remains unchanged:** ARCH-01/A08 does not approve G-02, G-06, or G-21. Those strategy decisions remain OPEN; B1 source implementation is still blocked until their prerequisites are resolved and incorporated. PR #8 remains a documentation PR and must stay Draft pending the remaining B1 decisions and review.

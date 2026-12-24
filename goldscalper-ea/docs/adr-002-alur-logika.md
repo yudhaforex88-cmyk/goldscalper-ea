@@ -4,7 +4,7 @@ ADR-002 | Status: Proposed (dokumen secara keseluruhan; keputusan tertentu telah
 
 > Dokumen acuan. Temuan masalah ditangani lewat amandemen: ubah dokumen ini lebih dulu, catat di bagian 12 (Riwayat amandemen), baru ubah kode.
 
-> **Batas status:** status Proposed berlaku untuk dokumen ADR-002 secara keseluruhan, bukan pembatalan keputusan yang sudah diinkorporasikan. Hanya keputusan yang dinyatakan Approved and incorporated pada §12–13 dan teks normatifnya hadir pada bagian terkait yang mengikat. Secara khusus, keputusan G-14 pada §5.3 serta G-22/A07 pada §8.4 memiliki catatan approval/inkorporasi tersendiri; seluruh ruang lingkup A01–A06/A02/A03/A04 yang masih Proposed tetap belum menjadi aturan. Jangan membaca status satu bagian sebagai persetujuan menyeluruh atas ADR-002.
+> **Batas status:** status Proposed berlaku untuk dokumen ADR-002 secara keseluruhan, bukan pembatalan keputusan yang sudah diinkorporasikan. Hanya keputusan yang dinyatakan Approved and incorporated pada §12–13 dan teks normatifnya hadir pada bagian terkait yang mengikat. Secara khusus, keputusan G-14 pada §5.3, G-22/A07 pada §8.4, dan ARCH-01/A08 pada §3.4 memiliki catatan approval/inkorporasi tersendiri; seluruh ruang lingkup A01–A06/A02/A03/A04 yang masih Proposed tetap belum menjadi aturan. Jangan membaca status satu bagian sebagai persetujuan menyeluruh atas ADR-002.
 
 ## 1. Tujuan dan prinsip
 
@@ -66,6 +66,26 @@ Konfigurasi: modul menerima struct `Config` (dari Inputs + Constants) lewat `Ini
 ### 3.3 Taksonomi alasan tolak (teks tetap, masuk ke CSV)
 
 NO_ZONE, ZONE_INVALID, MODE_NONE, SCORE_BELOW, NO_PATTERN, WINDOW_EXPIRED, CONFLICT_FARTHER_ZONE, BASKET_ACTIVE, OPPOSITE_BASKET, REENTRY_COOLDOWN, REENTRY_LIMIT_ZONE, REENTRY_LIMIT_DAY, RR_BELOW_MIN, SIGNAL_EXPIRED, LOT_BELOW_MIN, GUARD_DAILY_LOCK, GUARD_FRIDAY_CLOSE, GUARD_NEWS_BLOCK, GUARD_SESSION_OFF, GUARD_SPREAD_WIDE, GUARD_MARGIN_LOW.
+
+### 3.4 Portabilitas lintas-broker (ARCH-01 / A08 — APPROVED)
+
+GoldScalper EA ditujukan untuk MetaTrader 5 lintas broker. Exness hanya broker/environment sampel untuk pengembangan, smoke test, dan pengumpulan evidence; Exness bukan pembatas target broker maupun model universal EA. Dukungan broker tertentu bergantung pada profil dan kapabilitas runtime yang telah divalidasi.
+
+Ketentuan normatif:
+
+1. Identitas broker/perusahaan/server dibaca dari runtime MT5 sebagai fakta observasi. Teks identitas tidak membuktikan timezone, DST, spesifikasi kontrak, atau aturan trading.
+2. Fakta broker-spesifik disimpan sebagai profil/data konfigurasi berversi, bukan cabang logika strategi. Profil mencakup kunci/versi, aturan pencocokan identitas, sumber, tanggal review, masa berlaku, kebijakan waktu historis, pemetaan simbol, spesifikasi yang diperlukan, dan jadwal/pengecualian yang relevan.
+3. Konversi waktu server hanya boleh dilakukan memakai kebijakan waktu broker yang eksplisit, tervalidasi, dan berlaku untuk tanggal historis event tersebut, termasuk perubahan DST bila berlaku. Offset tidak boleh ditebak dari nama server atau timezone komputer operator.
+4. Kebijakan strategi—basis kalender/hari trading, batas rollover, sesi, Friday entry-block, spread, margin, dan risk—tetap netral terhadap broker dan hanya ditetapkan oleh keputusan Owner terkait. Profil broker tidak boleh mengubah atau mengesampingkan kebijakan strategi yang telah disetujui.
+5. Instrumen logis strategi harus dipetakan secara eksplisit ke nama simbol aktual broker. Properti simbol seperti point, digits, tick size/value, contract size, volume min/max/step, mode kalkulasi/trading, serta sesi dibaca atau divalidasi terhadap simbol aktif. Jangan mengasumsikan simbol emas selalu bernama XAUUSD atau memiliki spesifikasi ekonomi yang sama.
+6. Jadwal sesi reguler bersifat spesifik broker dan simbol. Hari libur, early close, maintenance, dan pengecualian lain memerlukan data bertanggal dengan sumber, versi, serta masa berlaku.
+7. Perhitungan spread, jarak stop, tick value, margin proyeksi, komisi, swap, dan volume harus memakai spesifikasi akun/simbol aktif. Satuan yang bergantung pada broker atau mata uang akun harus dinormalisasi atau didefinisikan per profil sesuai kebijakan yang disetujui.
+8. Bila profil tidak dikenal, stale, parsial, konflik, atau metadata yang diperlukan tidak valid, kapabilitas terkait berstatus UNKNOWN/INVALID. EA tidak boleh mengganti data tersebut dengan nilai Exness atau asumsi lain. Blokir exposure baru yang memerlukan fakta tersebut; perlindungan posisi EA yang sudah terbuka tetap berjalan sepanjang operasi platform yang aman dan valid tersedia. Catat field yang hilang/konflik dalam diagnostik.
+9. Penambahan broker yang didukung harus dapat dilakukan melalui profil/adaptor dan pengujian tanpa mengubah aturan strategi inti.
+
+**Gerbang penerimaan B1 lintas-broker:** uji minimal dua profil broker berbeda (termasuk kebijakan fixed-offset dan DST-changing bila tersedia), replay transisi waktu historis, pemetaan alias/suffix simbol, variasi point/digits/tick/contract/volume step, perbedaan mata uang/leverage/margin mode, jadwal sesi dan dated exception, jalur unknown/stale/conflicting profile, serta determinisme output untuk input event yang telah dinormalisasi. Keberhasilan smoke test Exness saja tidak cukup.
+
+ARCH-01/A08 adalah keputusan arsitektur yang disetujui Owner pada 2026-12-24 dan diinkorporasikan melalui riwayat amandemen §12. Keputusan ini tidak menutup G-02, G-06, atau G-21 dan tidak mengotorisasi implementasi sumber B1. Lihat docs/amendments/ADR-002-A08-cross-broker-portability.md.
 
 ## 4. Alur waktu (urutan evaluasi tetap)
 
@@ -281,7 +301,7 @@ Run hanya boleh dipool jika `compatibility_key` cocok untuk metrik yang dinilai;
 | Batch | Isi | CSV | Selesai bila |
 |---|---|---|---|
 | B0 Fondasi | Types lengkap, struct Config, Utils, kerangka Clock, CsvWriter + config_snapshot + run_manifest, `#include` per modul, skrip lint dependensi, CI (compile, lint, pytest), rapikan repo (hapus zip dan folder ganda, satu sumber VERSION) | G0 | compile bersih; lint lolos; param_hash MQL5 sama dengan Python untuk 5 contoh .set |
-| B1 Akun dan waktu | AccountProfile, Clock (GMT, DST, rollover, aturan Jumat) | - | skenario 6 dan 8; uji unit tanggal DST |
+| B1 Akun dan waktu | AccountProfile, broker-profile/time adapter, logical-symbol mapping, Clock, broker/symbol session schedule, dated exceptions, cross-broker validation | - | skenario 6 dan 8; uji tanggal DST dan acceptance matrix ARCH-01/A08 lintas broker |
 | B2 Pivot | PivotFractal, PivotReader, kontrak buffer indikator, embedding | - | hasil identik antara grafik dan tester (tanpa repaint); label HH/HL/LH/LL benar pada data contoh |
 | B3 Zona dan mode | ZoneEngine, ModeSwitch | G1 zones | skenario 1; transisi hanya maju; zone_id sama antar run |
 | B4 Sinyal (SIGNAL_ONLY) | ScoreM30, StructureM5, PatternM5, SignalBuilder; input mode eksekusi SIGNAL_ONLY | G2 signals | skenario 9; tiap sinyal ditolak punya alasan; distribusi alasan wajar pada backtest 12 bulan |
@@ -311,6 +331,8 @@ Aturan batch:
 9. Guard tidak pernah menolak close atau modify protektif.
 10. Penulisan log tidak mengubah state; kegagalan hanya menaikkan log_errors.
 11. Pivot, skor, dan pola hanya membaca bar close (indeks 1).
+12. Identitas broker/server, timezone/offset/DST, nama simbol, spesifikasi kontrak, dan jadwal dari satu broker tertentu tidak boleh menjadi asumsi universal atau default lintas broker.
+13. Fakta broker/simbol yang diperlukan untuk exposure baru harus berasal dari runtime atau profil yang tervalidasi; metadata UNKNOWN/INVALID tidak boleh diganti dengan tebakan, sedangkan proteksi posisi EA yang sudah terbuka tetap berjalan bila operasi platform aman dan valid tersedia.
 
 Build debug memakai ASSERT; build live mencatat event invariant_violation dan masuk mode aman (blok entry baru, exit tetap jalan).
 
@@ -343,6 +365,7 @@ Item terbuka lama di `docs/open-items.md` (re-entry, jam sesi, bobot skor, atura
 | 2026-12-21 | §8.4, §12–§13 | Menetapkan skala per parameter, hash GS-PARAM-HASH-V2, payload 11 parameter saja, dan toleransi representasi binary64 maksimum 1 ULP | Persetujuan eksplisit Owner atas skala kandidat inventaris dan pendekatan ULP; tidak mengubah inventory v0.1, rentang, step optimizer, atau aturan strategi |
 
 | 2026-12-23 | §7.2, §12–§13 | param_hash_version menjadi kolom terakhir pada kedua file G0; schema 1.1 dipertahankan dan file/header dipisah menurut versi | Persetujuan Owner atas remediasi PR #6; penambahan append-only mengikuti aturan major/minor yang berlaku |
+| 2026-12-24 | §3.4, §9 (B1), §10, §12–§13 | Menginkorporasikan ARCH-01/A08: GoldScalper EA lintas broker; Exness hanya sampel; broker/time/symbol/session facts wajib runtime atau profil tervalidasi; unknown profile fail-closed untuk exposure baru; acceptance B1 lintas broker | Persetujuan eksplisit Project Owner atas persyaratan portabilitas lintas broker; tidak menutup G-02/G-06/G-21 dan tidak mengotorisasi source implementation |
 
 ## 13. Register amandemen dan status proposal
 
@@ -356,9 +379,10 @@ ADR-002 tetap menjadi satu-satunya sumber normatif arsitektur. Dokumen di `docs/
 | ADR-002-A04 | L-05, L-07 | kepemilikan DD, pemisahan Friday entry block dan flatten | Proposed |
 | ADR-002-A05 | AR-06, BC-01..BC-04, CV-04 | identitas hash, precision, compatibility key | Incorporated; numeric details superseded by A07 |
 | ADR-002-A07 | G-22 / BC-01 | skala parameter, canonicalisasi binary64 1 ULP, payload GS-PARAM-HASH-V2 | Approved and incorporated 2026-12-21 |
+| ADR-002-A08 | ARCH-01 | portabilitas lintas-broker, Exness sebagai sampel, runtime/profile discovery, symbol mapping, broker-specific sessions, fail-closed unknown profile, cross-broker acceptance | Approved and incorporated 2026-12-24 |
 | ADR-002-A06 | AR-04/05/06, CV-01..CV-05, CV-08/09 | event families, counterfactual, dataset/run provenance, major schema proposal | Proposed |
 
-Keputusan G-01 sampai G-30 dicatat pada `docs/decisions/strategy-decision-register.md`. Daftar itu non-normatif; status setiap item mengikuti persetujuan eksplisit pemilik. G-22 disetujui pada 2026-12-20 untuk hierarki identitas; skala numerik dan aturan 1-ULP disetujui serta diinkorporasikan melalui A07 pada 2026-12-21. `docs/open-items.md` adalah indeks ringkas menuju register tersebut.
+Keputusan G-01 sampai G-30 dicatat pada `docs/decisions/strategy-decision-register.md`. Daftar itu non-normatif; status setiap item mengikuti persetujuan eksplisit pemilik. Keputusan arsitektur di luar G-01 sampai G-30 dicatat terpisah pada bagian Architecture Decisions di register yang sama. G-22 disetujui pada 2026-12-20 untuk hierarki identitas; skala numerik dan aturan 1-ULP disetujui serta diinkorporasikan melalui A07 pada 2026-12-21. ARCH-01 disetujui dan diinkorporasikan melalui A08 pada 2026-12-24. `docs/open-items.md` adalah indeks ringkas menuju register tersebut.
 
 Spesifikasi evaluasi CSV berada di `docs/evaluation/`; kontrak coding B0 dan roadmap berada di `docs/coding/`; proses governance dan audit tercatat di `docs/governance/` dan `docs/audit/`. Dokumen turunan tersebut tidak boleh mengalahkan ADR-002. Jika ditemukan konflik, hentikan implementasi terkait dan amandemen ADR-002 terlebih dahulu.
 

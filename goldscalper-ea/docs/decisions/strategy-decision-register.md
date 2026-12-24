@@ -1,7 +1,7 @@
 # Strategy Decision Register — GoldScalper EA
 
 **Status:** Non-normative. All rows marked OPEN remain undecided.  
-**Authority:** Strategy owner for strategy behavior; engineering owner for implementation conventions. An auditor's proposal is not an owner decision.
+**Authority:** Strategy owner for strategy behavior; engineering owner for implementation conventions. An auditor's proposal is not an owner decision. Architecture decisions outside G-01 through G-30 are recorded separately and do not close or override any G item.
 
 ## Status vocabulary
 - **OPEN:** no decision; implementation default is prohibited.
@@ -53,6 +53,14 @@ APPROVED is not equivalent to INCORPORATED. Missing approval date or ADR referen
 **Boundary:** this approval decides only the count boundary and expiry evaluation order for G-14. It does not approve the other A02 proposals, zone geometry/transitions, pattern definitions, retry behavior, session-gap handling, or any other OPEN decision.
 
 **Acceptance trace:** for an M30 pass at 10:30:00, the M5 candle `[10:25, 10:30)` is excluded; `[10:30, 10:35)` is bar 1; `[11:25, 11:30)` is bar 12. A qualifying pattern on bar 12 is processed; absent a qualifying pattern across bars 1–12, `WINDOW_EXPIRED` is emitted only after bar 12 is evaluated.
+
+## Architecture decisions (separate from G-01 through G-30)
+
+| ID | Approved architecture decision | Owner | Status | Approval date | ADR-002 incorporation |
+|---|---|---|---|---|---|
+| ARCH-01 | GoldScalper EA is intended for supported MT5 brokers; Exness is a sample development/testing profile only. Broker-specific identity, time/DST, symbol mapping/specifications, sessions and dated exceptions must be discovered or supplied through validated versioned profiles. Broker data must not become strategy branches or universal defaults. Unknown/stale/conflicting required metadata blocks dependent new exposure without silently substituting Exness settings; safe protective management of existing EA-owned positions continues. B1 must pass cross-broker acceptance, not Exness-only smoke testing. | Project Owner | APPROVED / INCORPORATED | 2026-12-24 | ADR-002 §3.4, §9 (B1), §10; A08 |
+
+**Boundary:** ARCH-01 is an architecture decision. It does not approve or close G-02, G-06, G-21, or any other G decision; their statuses remain exactly as recorded in the table above.
 
 ## Governance rules
 1. No code, fixture, parameter file, or subordinate document may choose an implicit default for an OPEN item.

@@ -24,7 +24,9 @@ Exit gates are exactly those in ADR-CODING-B0 §9. Do not mark B0 complete based
 
 ## B1 — Account and time
 
-Prerequisites: G-02 rollover/timezone/DST; G-06 session and spread/margin units; G-21 broker Friday close source, offset status and pending-cancel/daily-flatten basis.
+B1 acceptance must exercise at least two distinct validated broker profiles where available, historical time/DST replay, logical-symbol alias/suffix mapping, differing symbol/account specifications, session/holiday exceptions, unknown/stale/conflicting profile paths, and deterministic replay. A broker profile is data/configuration; it must not create a strategy-specific code branch.
+
+Prerequisites: ARCH-01/A08 cross-broker portability approved and incorporated; G-02 rollover/timezone/DST; G-06 session and spread/margin units; G-21 broker Friday close source, offset status and pending-cancel/daily-flatten basis. Exness-only smoke testing is insufficient.
 
 ## B2 — Pivot
 
