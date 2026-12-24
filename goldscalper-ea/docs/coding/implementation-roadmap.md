@@ -24,9 +24,9 @@ Exit gates are exactly those in ADR-CODING-B0 §9. Do not mark B0 complete based
 
 ## B1 — Account and time
 
-B1 acceptance must exercise at least two distinct validated broker profiles where available, historical time/DST replay, logical-symbol alias/suffix mapping, differing symbol/account specifications, session/holiday exceptions, unknown/stale/conflicting profile paths, and deterministic replay. A broker profile is data/configuration; it must not create a strategy-specific code branch.
+B1 acceptance must exercise at least two distinct validated broker profiles as a mandatory minimum (not optional), historical time/DST replay, logical-symbol alias/suffix mapping, differing symbol/account specifications, session/holiday exceptions, unknown/stale/conflicting profile paths, and deterministic replay. Include fixed-offset and DST-changing policy profiles when both types are within the supported broker scope. A broker profile is data/configuration; it must not create a strategy-specific code branch.
 
-Prerequisites: ARCH-01/A08 cross-broker portability, G-02 UTC trading-day boundary, G-06 session/spread/margin policy, and G-21 Friday close/flatten policy are APPROVED AND INCORPORATED through A08/A09/A10. Start `build/b1-account-clock` only after the documentation decision PR is accepted/merged and the implementation plan is reconciled to this exact ADR/spec. Exness-only smoke testing is insufficient.
+Prerequisites: ARCH-01/A08 cross-broker portability, G-02 UTC trading-day boundary, G-06 session/spread/margin policy, and G-21 weekly-break/DAILY_LOCK policy are APPROVED AND INCORPORATED through A08/A09/A10/A11. A11 covers pre-break timing, dated holiday/early-close interruptions, continuous-symbol policy, weekday-only sessions, DAILY_FLATTEN UNKNOWN handling and gold spread mass-unit normalization. Start `build/b1-account-clock` only after PR #8 is independently re-audited, accepted/merged, and the implementation plan is reconciled to this exact ADR/spec. Exness-only smoke testing is insufficient.
 
 ## B2 — Pivot
 
