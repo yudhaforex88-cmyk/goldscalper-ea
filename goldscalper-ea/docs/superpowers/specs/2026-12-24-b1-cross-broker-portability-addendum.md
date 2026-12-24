@@ -18,7 +18,7 @@ The Exness company/server labels (including `Exness-MT5Trial17`), UTC+0 server-t
 1. **Runtime discovery first.** Read the connected account, company, server, account mode, currency, leverage, margin mode, and active symbol properties from MT5. Preserve the raw observed values for diagnostics; do not use broker-name or server-name text as proof of timezone, DST, contract, or trading rules.
 2. **Broker profiles are data/configuration, not strategy branches.** Resolve a broker profile through explicit, versioned metadata/configuration. It must be possible to add or update a supported broker profile without changing strategy logic. A profile may match company, server, account type, and applicable symbol mapping, but identity matching must remain separate from time-policy validation.
 3. **Time normalization is per profile and historical date.** Convert the broker's server timestamp to UTC only with an explicit, validated server-time policy covering the event date, including DST/offset transitions where applicable. Exness UTC+0 is one sample profile, not a global default. Never infer an offset from a server label or use the workstation's current timezone as a substitute.
-4. **Strategy time policy is broker-neutral.** The Owner-selected trading-day calendar/boundary, London/New York session windows, Friday entry-block rule, and other strategy time rules must be stated in the strategy's chosen time basis (for example UTC or named civil timezones), not in Exness server time. Each broker adapter converts its server timestamps into that basis. G-02 remains OPEN until the Owner approves the calendar basis and exact boundary.
+4. **Strategy time policy is broker-neutral.** The Owner-approved UTC trading-day boundary (G-02), London/New York session windows and Friday/weekly-break rules (G-06/G-21) are stated in their approved time bases, not in Exness server time. Each broker adapter converts its server timestamps into that basis using explicit, validated historical profiles. A09/A10/A11 contain the Owner approval and later refinements.
 5. **Symbol properties are discovered, not assumed.** Resolve the configured logical instrument (for example, the strategy's gold instrument) to the actual broker symbol name. Support broker suffixes/prefixes and broker-specific symbol names through explicit mapping/configuration. Read point, digits, tick size/value, contract size, volume min/max/step, calculation/trade mode, and session schedule at runtime. Do not assume every broker's gold symbol is literally `XAUUSD` or has the same point/contract/volume specification.
 6. **Sessions and market-close data are broker/symbol-specific.** Query regular trading sessions for the actual selected symbol. Treat holiday, early-close, maintenance, and exceptional schedules as dated profile data with source, version, and validity. Exness holiday data is only an example of such an override source; other brokers require their own validated sources.
 7. **Risk units must remain portable.** Spread, stop distance, tick value, projected margin, commission, swap, and volume calculations must use the active symbol/account specifications. Where a strategy threshold is denominated in broker-dependent points or account currency, the policy must state how it is normalized or supplied per profile. Do not copy an Exness XAUUSD point value, contract size, leverage, or margin assumption to another broker.
@@ -41,7 +41,7 @@ A profile may provide broker-specific facts, but it must not override Owner-appr
 
 B1 is not considered portable based solely on a successful Exness smoke test. The test plan must include:
 
-- At least two distinct broker profiles with different server-time policies, including a DST-changing policy and a fixed-offset policy where available.
+- At least two distinct validated broker profiles with different server-time policies. Include both a DST-changing and a fixed-offset policy when both profile types are within the supported broker scope; the minimum of two distinct profiles is mandatory and never optional.
 - A profile with a server-time transition and historical replay around the transition.
 - Symbol alias/suffix mapping and different digits, point, tick-size, contract-size, and volume-step specifications.
 - Different account currencies, leverage values, and margin modes where supported.
@@ -53,16 +53,17 @@ The independent audit team should verify that no Exness identity, UTC+0, XAUUSD 
 
 ## 5. Effect on the existing B1 proposal
 
-This addendum governs interpretation of the existing B1 specification wherever broker-specific sample details could be mistaken for universal requirements:
+This addendum remains the architecture authority for cross-broker portability. Earlier status statements about G-02/G-06/G-21 are historical and superseded by Owner-approved decisions incorporated through ADR-002-A09/A10/A11.
 
-- Section 13 is an **Exness sample-profile evidence note only**.
-- Section 13.2's UTC+0 statement applies only to the Exness sample profile. The proposed UTC 00:00 strategy-day basis remains a broker-neutral Owner decision candidate, not an approved rule.
-- Section 13.4's schedule/holiday examples apply only to the Exness sample profile. The generic implementation must query and validate each active broker/symbol schedule.
-- Any reference to XAUUSD must be understood as an example logical instrument or Exness sample symbol unless the Owner separately approves a strategy-wide instrument contract.
-- Exness-specific observations do not approve G-02, G-06, G-21 or any numeric risk threshold.
-
-The architecture decision in this addendum is approved by the Project Owner and incorporated normatively through docs/amendments/ADR-002-A08-cross-broker-portability.md and ADR-002 §3.4, §9 (B1), and §10. It does not approve or close G-02, G-06, or G-21; does not set strategy thresholds; does not change parameters or CSV schema; and does not authorize B1 source implementation. ADR-002 remains the sole normative source.
-
+- Section 13 remains an Exness sample-profile evidence note only.
+- G-02 is APPROVED AND INCORPORATED via A09: UTC trading-day basis, 00:00:00 UTC inclusive, historical broker-time conversion only through validated versioned profiles.
+- G-06 is APPROVED AND INCORPORATED via A10/A11: London/New York weekday union, spread caps and projected margin floor, with gold spread normalized by quote currency and price-mass unit to USD/oz.
+- G-21 is APPROVED AND INCORPORATED via A09/A11: pre-break block/flatten trigger, holiday/early-close handling, active-symbol EA-owned position scope, and DAILY_LOCK UNKNOWN disposition.
+- A11 supersedes earlier A09 wording wherever Friday entry-block timing, Friday CLOSED/early-close handling, session weekdays, UNKNOWN daily-loss action or cost allocation differs.
+- A11 supplements A10's spread policy wherever quote-mass-unit normalization is concerned.
+- G-01 remains independently OPEN and gates activation of the ATR-relative spread test.
+- Exness-specific observations do not establish universal broker timezone, holiday, symbol, contract, account or execution assumptions.
+- These decisions do not alter parameters, optimizer ranges/steps or CSV schema and do not authorize B1 source implementation before PR acceptance.
 ## 6. Implementation gate
 
 Before `build/b1-account-clock` begins, the B1 implementation plan must include:
@@ -73,4 +74,4 @@ Before `build/b1-account-clock` begins, the B1 implementation plan must include:
 5. Unknown/stale/conflicting-profile behavior.
 6. Cross-broker test fixtures that do not hardcode Exness as the only valid case.
 
-**Current disposition:** ARCH-01/A08 is APPROVED AND INCORPORATED as an architecture requirement. Exness remains a sample development profile only. G-02, G-06 and G-21 remain OPEN and independently block B1 implementation until resolved.
+**Current disposition:** ARCH-01/A08 and G-02/A09, G-06/A10–A11, and G-21/A09–A11 are APPROVED AND INCORPORATED. Exness remains a sample development profile only. G-01 remains OPEN independently. PR #8 remains subject to independent re-audit and acceptance before B1 source implementation.
