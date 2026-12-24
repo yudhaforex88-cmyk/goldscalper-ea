@@ -161,7 +161,7 @@ Do not merge or bypass configured branch protection/required checks. Branch prot
 **Build remediation status: FIXED / exact-HEAD Audit Chat re-review pending.**
 
 - Remediation branch: `docs/b1-account-clock-design`.
-- Latest remediation commit / current branch tip verified by successful branch writes: `bd90600a0fc7de736f78c36a926892df3bc0e4bfe24352d9dac38ca619b6dc54`.
+- Last substantive remediation commit (spread test wording correction): `bd90600a0fc7de736f78c36a926892df3bc0e4bfe24352d9dac38ca619b6dc54`. The checkpoint and any subsequent metadata-only updates may advance the branch; always take the Audit Chat target Head SHA from live PR #8 metadata.
 - Parent governance update remains `ba369ef2c0ab92adb763f2e1d722c7e39e857a411d83648a058cad768ffb8a11`.
 - PR #8 remains Open / Draft / not merged. Do not change this status until exact-HEAD CI, Audit Chat review, Owner disposition and applicable repository gates are satisfied.
 
@@ -191,7 +191,7 @@ Normative distinction:
 ### Validation boundary
 
 - Documentation edits only; no `.mq5` or `.mqh` changes.
-- Exact-HEAD CI for `bd90600...`: push run #395 and pull-request run #396 are queued at checkpoint update time; retrieve completion and job results before acceptance.
+- Exact-HEAD CI for the final PR head must be retrieved from live GitHub immediately before Audit Chat handoff. Earlier runs #393–#396 refer to earlier heads and must not be reused as final-head evidence.
 - Automated MQL5/MT5 execution is not part of this documentation remediation and remains NOT TESTED.
-- Audit Chat must review exact Base SHA `3d7bf1c193992c21afb48b4eb1d128478646c29a2dfaacd7894ce3d0964f90ac` and Head SHA `bd90600a0fc7de736f78c36a926892df3bc0e4bfe24352d9dac38ca619b6dc54`, inspect the actual diff and test scenarios, and issue a new dated report. Build Chat must not self-certify closure.
+- Audit Chat must read exact Base SHA `3d7bf1c193992c21afb48b4eb1d128478646c29a2dfaacd7894ce3d0964f90ac` and the live PR #8 Head SHA at handoff time, inspect the actual diff and test scenarios, and issue a new dated report. Build Chat must not self-certify closure.
 
