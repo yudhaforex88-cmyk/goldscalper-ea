@@ -2,7 +2,7 @@
 
 **Decision date:** 2026-12-24  
 **Owner:** Project Owner / Strategy Owner  
-**Status:** APPROVED — incorporation and independent re-audit pending  
+**Status:** APPROVED AND INCORPORATED — independent re-audit pending  
 **Findings addressed:** F-01, F-02, F-03, F-06, F-08  
 **Normative authority:** ADR-002 remains the sole normative source.
 
