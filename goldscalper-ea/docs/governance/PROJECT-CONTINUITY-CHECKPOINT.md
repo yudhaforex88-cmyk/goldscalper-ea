@@ -10,12 +10,12 @@
 
 | Item | Canonical value |
 |---|---|
-| Active governance PR | PR #7 |
-| PR #7 branch | `docs/g22-document-control` |
-| PR #7 exact HEAD at checkpoint | `976f828b59ba1a60267ce75b96e69fa77690bac1fbcd977d02dc8fb79802909d` |
-| PR #7 base branch | `fix/g22-independent-review-remediation` |
-| PR #6 HEAD incorporated as ancestor | `7b38969dd938c597e919f9f4e67df614efb5190f1c28acb748c30fbfa19ac05d` |
-| PR #7 status | Open / Draft / NOT approved for merge |
+| Active documentation remediation PR | PR #8 (Draft; independent audit at prior HEAD returned FAIL; remediation in progress) |
+| PR #8 branch | `docs/b1-account-clock-design` |
+| PR #8 audited HEAD before remediation | `20cbfd1a4a26e84ee1b238c1951b01aa9eb07d791d564d512b7fcf76b33a23e4` (audit scope only; fetch live HEAD before use) |
+| PR #8 base | `docs/g22-document-control` (PR #7 head) |
+| PR #8 status | Open / Draft / NOT approved for merge; independent re-audit pending |
+| Parent governance PR | PR #7: Open / Draft / NOT merged; re-audit PR #7 against its updated HEAD after PR #8 merge |
 
 The PR #6 HEAD is an ancestor of the PR #7 checkpoint HEAD (`behind_by = 0`). Re-check the live branch before assuming this remains current.
 
@@ -81,7 +81,7 @@ CI does not run MetaEditor and does not prove MT5 runtime behavior.
 4. **F-09 disposition:** F-09 excess-precision clarification remains PROPOSED. Obtain explicit Project Owner decision. If accepted, incorporate it into the canonical ADR/inventory documents through a separately reviewed change; implementation details do not automatically constitute normative approval.
 5. **Final acceptance:** Reconcile all independent findings against exact HEAD, verify CI and repository protection, then merge only in the approved sequence.
 
-Until all gates are closed: keep PR #5, #6, and #7 Draft / unmerged.
+Until all gates are closed: keep PR #5, #6, #7 and #8 Draft / unmerged. PR #8 must close findings F-01 through F-13 (or record an explicit Owner disposition where applicable), pass CI on its final exact HEAD, and receive independent re-audit approval before merge. After PR #8 merges into PR #7's head branch, re-audit PR #7 against its new exact HEAD; prior PR #7 audit results do not transfer automatically.
 
 ## 6. Next-session startup protocol
 
@@ -159,3 +159,15 @@ Normative incorporation: ADR-002 §3.4, §9 (B1), §10 and docs/amendments/ADR-0
 - **G-06:** APPROVED AND INCORPORATED. London/New York union session. Absolute spread cap 0.30 USD/oz for USD-quoted XAUUSD (points derived dynamically); relative spread <= 0.25 ATR_M5 when G-01 is valid; projected margin level >= 300%; equality accepted; invalid ATR/conversion/OrderCheck data => UNKNOWN and block new exposure.
 - **G-21:** APPROVED AND INCORPORATED. Friday entry block 19:00 UTC; pending OP2/OP3 cancel at the earlier of entry block or an earlier flatten trigger; flatten only EA-owned position on active symbol 60 minutes before validated broker-symbol close; unknown close schedule fail-safe; losing OP requires per-position net P/L < 0 including floating profit, swap, allocated commission/fees, with incomplete allocation = UNKNOWN.
 - **Implementation gate:** G-02/G-06/G-21 decision gates are satisfied. B1 source implementation begins only after PR #8 is accepted/merged and the implementation plan is reconciled. PR #8 remains Draft pending review. CI is not MT5 runtime or Strategy Tester evidence.
+
+
+## 10. Engineering Foundation Status
+
+- PR #8 documentation remediation: **IN PROGRESS / DRAFT**. Independent audit at prior HEAD `20cbfd1a...` returned FAIL. Five Owner decisions (F-01/F-02/F-03/F-06/F-08) were approved on 2026-12-24 and recorded through A11.
+- CI runs #351 (push) and #352 (pull request) were SUCCESS at the pre-remediation HEAD only; they do not validate later commits.
+- Final CI, independent re-audit, non-author reviewer approval, and branch protection/required-check verification remain mandatory.
+- No MQL5 source is changed by this documentation remediation. Parameter inventory v0.1 remains immutable; status clarification is recorded in a separate addendum.
+
+## 11. Trading Strategy Implementation Status
+
+**INCOMPLETE / SKELETON.** B1 source implementation has not started and remains gated on PR #8 re-audit/acceptance/merge plus reconciliation of the implementation plan. G-01 ATR definition remains OPEN and gates activation of ATR-relative spread. CI/documentation acceptance does not prove MetaEditor compile, MT5 runtime, Strategy Tester, cross-broker operation or trading readiness.
