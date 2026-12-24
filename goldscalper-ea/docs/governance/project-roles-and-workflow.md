@@ -1,88 +1,74 @@
 # Project Roles, Responsibilities & Workflow
 
 **Project:** GoldScalper EA  
-**Status:** OWNER-APPROVED — 2026-12-22; operational responsibility assignment. No strategy behavior is approved or changed here.
-**Controlling policy:** [Document Control and Source of Truth](document-control-and-source-of-truth.md)
+**Status:** OWNER-APPROVED — 2026-12-24; two-chat Build–Audit operating model. Governance only; no strategy behavior is approved or changed here.  
+**Controlling policies:** [Document Control and Source of Truth](document-control-and-source-of-truth.md) and [Build–Audit Chat Operating Model](build-audit-chat-operating-model.md).
 
 ## 1. Purpose
 
-This document assigns who prepares, implements, validates, audits, approves, and releases project changes. The Project Owner retains final decision authority. The Independent Audit Team verifies conformance but does not own project direction. The Architecture and Documentation Coordinator keeps specifications and summaries aligned but cannot approve their own strategy proposals.
+This document defines who decides, builds, reviews, validates, accepts, and releases project changes. The Project Owner retains final authority. Build Chat implements approved scope. Audit Chat performs a read-only internal technical review of exact repository snapshots. The two-chat separation is a process boundary, not an external third-party audit.
 
 ## 2. Roles
 
 ### 2.1 Project Owner / Strategy Owner
 
-**Accountable for project direction, strategy decisions, acceptance, and release.**
+**Accountable for project direction, strategy decisions, risk acceptance, project acceptance, and release.**
 
 Responsibilities:
 - Set project objectives, priorities, scope, batch boundaries, and release criteria.
 - Approve or reject strategy rules, formulas, parameter defaults/ranges/steps, hash/schema semantics, and changes to locked decisions.
 - Resolve decisions marked `OPEN` in the strategy decision register.
 - Approve normative ADR amendments before dependent implementation begins.
-- Approve coding/remediation plans where the project governance requires Owner approval.
-- Review audit findings and decide owner-controlled dispositions.
-- Perform or explicitly delegate MetaEditor/MT5 validation; approve the resulting evidence for project acceptance.
+- Decide finding dispositions that affect strategy, risk, or accepted project risk.
+- Perform or explicitly delegate MetaEditor/MT5 validation and approve its evidence.
 - Decide whether gates are closed and authorize merge, tag, or release.
 
 Authority limits:
-- No acceptance claim is inferred from GitHub `mergeable`, CI success, or an auditor recommendation alone.
+- No acceptance claim is inferred from GitHub `mergeable`, CI success, or an Audit Chat recommendation alone.
 - A decision is recorded only for the exact wording and date the Owner approved.
+- The Owner may request an external audit, but it is not a mandatory dependency under the two-chat workflow unless required by repository policy or explicitly reintroduced.
 
-### 2.2 Architecture & Documentation Coordinator
+### 2.2 Build Chat — Architecture & Implementation Coordinator
 
-**Responsible for architecture coordination, specification drafting, document ownership map, and synchronization.**
+**Responsible for architecture, documentation, implementation planning, source/test changes, and remediation.**
 
 Responsibilities:
-- Draft ADRs, amendments, coding specifications, design notes, and acceptance plans.
-- Maintain the document-control map, strategy-decision-register, and derived indexes such as `docs/open-items.md`.
-- Check source-of-truth consistency before implementation and after audit remediation.
-- Review code and audit reports against the approved ADRs and exact source commit.
-- Classify feedback as confirmed defect, specification mismatch, Owner decision, missing evidence, or out-of-scope proposal.
-- Prepare a change-impact list identifying all documents and tests that must move together.
-- Keep README/summary documents linked to authoritative sources rather than maintaining duplicate normative tables.
+- Draft ADRs, amendments, specifications, coding plans, design notes, acceptance plans, and continuity updates.
+- Maintain the document-control map, strategy-decision register, and derived indexes.
+- Implement only approved ADR/specification scope and explicit Owner instructions.
+- Update source, tests, implementation docs, schemas, and changelog items directly affected by an approved change.
+- Keep exact Base SHA, Head SHA, changed-file list, test commands/results, and evidence references.
+- Prepare complete Audit Chat handoffs and answer technical questions about implementation.
+- Reconcile and remediate findings that are verified or accepted for action.
+- Keep README and summary documents linked to authoritative sources rather than maintaining duplicate normative rules.
 
 Authority limits:
 - Cannot approve strategy rules, numeric values, parameter changes, schema meaning, or locked architecture decisions.
 - Cannot change `OPEN` to `APPROVED` without explicit Owner evidence.
 - Cannot mark a decision `INCORPORATED` before its text and history entry exist in ADR-002.
-- Cannot present a drafted audit disposition as an independent review.
+- Cannot self-certify its own changes as Audit Chat review.
+- Cannot claim MetaEditor/MT5 validation without actual environment evidence.
 
-### 2.3 Implementation Author / Engineering Contributor
+### 2.3 Audit Chat — Technical Reviewer
 
-**Responsible for source changes and implementation-facing documentation for an approved scope.**
-
-Responsibilities:
-- Implement only from an approved ADR, accepted finding, or explicit Owner direction and an applicable coding plan.
-- Update source, tests, implementation docs, schemas, and changelog items directly affected by the change.
-- Keep implementation behavior aligned with the normative documents; stop and raise a conflict instead of inventing an `OPEN` policy.
-- Provide exact base/head SHA, changed-file list, test commands/results, and evidence references.
-- Respond to audit findings with a reproducible technical explanation and a bounded fix.
-
-Authority limits:
-- Cannot expand strategy scope or silently alter defaults, ranges, steps, formulas, schema meanings, or locked decisions.
-- Must not self-certify an independent audit of the same change.
-- Must not claim MT5 validation without actual MT5 evidence.
-
-### 2.4 Independent Audit Team
-
-**Responsible for independent conformance review of a named repository snapshot.**
+**Responsible for read-only internal technical review of a named repository snapshot.**
 
 Responsibilities:
-- Record exact repository, branch, base SHA, head SHA, PR, and audit scope.
-- Review implementation against approved ADRs, coding contracts, acceptance criteria, and current source.
-- Run available static checks/tests and identify which tests could not be run.
-- For each finding, report stable ID, severity, exact path/location, evidence, impact, expected behavior, recommendation, and whether Owner approval is needed.
-- Distinguish verified facts, inferences, and proposals.
-- Submit review against the exact HEAD that was audited; re-review when the relevant source changes.
+- Confirm exact repository, PR, base SHA, head SHA, branch, and audit scope from GitHub.
+- Independently inspect the diff, relevant ADR/specification, source files, tests, CI, and available MT5 evidence.
+- Check architecture, MQL5 lifecycle, broker/account/symbol behavior, execution, protective management, error handling, regression coverage, and evidence boundaries as relevant to scope.
+- Produce stable Finding IDs with severity, classification, exact evidence, impact, expected behavior, recommendation, Owner-decision requirement, and acceptance test.
+- Re-review remediation only against the new exact Head SHA.
+- State all unavailable or unexecuted checks as `NOT TESTED` / `NOT VERIFIED`.
 
-Authority limits:
-- Does not own project direction or final strategy approval.
-- Must not modify normative ADRs, source behavior, or Owner decision status in the auditor role.
-- Must not convert recommendations into implementation instructions without Owner approval where required.
-- Must not describe Python/CI checks as MetaEditor compile or MT5 runtime evidence.
-- Must not call an intentionally deferred B0 `SKELETON` module a defect unless a written B0 acceptance criterion requires it.
+Restrictions:
+- Read-only: no repository file changes, blob/tree/commit creation, branch/PR mutation, review submission, review approval, thread resolution, merge, tag, or release.
+- Does not modify ADRs, strategy decisions, parameter baselines, tests, or source.
+- Does not make strategy or risk decisions for the Owner.
+- Must not call itself an external, independent, or third-party auditor.
+- Cannot grant project acceptance or satisfy a formal GitHub reviewer identity requirement.
 
-### 2.5 MT5 Validation Operator
+### 2.4 MT5 Validation Operator
 
 **Responsible for direct validation in the actual Windows MetaEditor/MT5 environment.**
 
@@ -94,59 +80,60 @@ Responsibilities:
 
 Current assignment: the Project Owner performs this role unless a specific operator is delegated.
 
-### 2.6 Release Maintainer
+### 2.5 Release Maintainer
 
 **Responsible for merge and release mechanics after acceptance gates close.**
 
 Current assignment: Project Owner.
 
 Responsibilities:
-- Confirm required reviews and exact-HEAD checks are complete.
-- Confirm all mandatory owner decisions are approved/incorporated.
+- Confirm Audit Chat technical assessment and Owner dispositions are recorded.
+- Confirm required CI, branch protection, and GitHub review requirements are satisfied.
+- Confirm all mandatory Owner decisions are approved/incorporated.
 - Confirm no unverified gate is represented as PASS.
 - Merge only the intended PR and record release metadata.
 
-A branch being technically mergeable does not mean the PR is approved for merge.
+A branch being technically mergeable does not mean the PR is accepted for merge.
 
 ## 3. Responsibility matrix
 
 R = performs the work; A = final accountability/approval; C = consulted; I = informed.
 
-Current allocation: Project Owner saat ini merangkap MT5 Operator dan Release Maintainer. Ketiga fungsi tetap dipisahkan dalam matriks agar delegasi dan bukti pelaksanaannya eksplisit.
+Current allocation: Project Owner currently also acts as MT5 Operator and Release Maintainer. The functions remain separate in the matrix so future delegation and evidence are explicit.
 
-| Aktivitas | Project Owner | Coordinator | Implementer | Independent Auditor | MT5 Operator | Release Maintainer |
+| Activity | Project Owner | Build Chat | Audit Chat | MT5 Operator | Release Maintainer |
 |---|---:|---:|---:|---:|---:|
-| Strategy scope and rules | A/R | C | I | C | I | I |
-| Approve OPEN strategy decisions | A/R | C | I | C | I | I |
-| Draft ADR/amendment and coding plan | A | R | C | C | I | I |
-| Maintain document ownership/status indexes | A | R | C | C | I | I |
-| Implement source and regression tests | A for scope | C | R | I | I | I |
-| Run CI/static/Python tests | A for acceptance | C | R | R when reproducing audit | I | I |
-| Run MetaEditor/MT5 validation | A | C | C | C | R | I |
-| Independent review of exact HEAD | A for disposition | C | C/responds | R | C | I |
-| Decide finding closure requiring Owner action | A/R | C | C | evidence/verdict | C | I |
-| Merge/tag/release | A | C | I | C | I | R |
+| Strategy scope and rules | A/R | C | C | I | I |
+| Approve OPEN strategy decisions | A/R | C | C | I | I |
+| Draft ADR/amendment and coding plan | A | R | C | I | I |
+| Maintain document ownership/status indexes | A | R | C | I | I |
+| Implement source and regression tests | A for scope | R | I | I | I |
+| Run CI/static/Python tests | A for acceptance | R | R when reproducing within available tools | I | I |
+| Run MetaEditor/MT5 validation | A | C | C | R | I |
+| Internal technical review of exact HEAD | A for disposition | C/responds | R | C | I |
+| Decide finding closure requiring Owner action | A/R | C | evidence/recommendation | C | I |
+| Merge/tag/release | A | C | C | I | R |
 
-**Separation rule:** the person/team that authors a change may explain and fix findings, but independent audit acceptance must come from a different audit role/team. A self-review must be labeled as self-review and cannot be presented as independent.
+**Separation rule:** Build Chat authors/remediates; Audit Chat reviews read-only in a separate conversation. Audit Chat's report is an internal technical review, not an external independent audit. Build Chat may disagree with a finding, but must provide source/test evidence and leave final Owner-controlled decisions to the Owner.
 
-## 4. Development and audit workflow
+## 4. Development and review workflow
 
 1. Owner confirms scope, intended outcome, and any decisions required.
-2. Coordinator identifies the authoritative documents and creates a change-impact checklist.
+2. Build Chat identifies authoritative documents and creates a change-impact checklist.
 3. If a strategy/parameter/schema decision is OPEN, Owner resolves it and the register is updated before dependent implementation.
-4. Coordinator prepares or updates the ADR/amendment and coding/acceptance plan.
+4. Build Chat prepares or updates ADR/amendment and coding/acceptance plan.
 5. Owner approves normative decisions and required plans.
-6. Implementer changes source, tests, and affected implementation documents in a bounded branch/PR.
+6. Build Chat changes source, tests, and affected implementation documents in a bounded branch/PR.
 7. CI and local checks run on the exact proposed HEAD. Failed or unavailable checks remain visible.
 8. Owner/MT5 Operator performs Windows MetaEditor/MT5 checks where required and adds a commit-bound evidence file.
-9. Independent Audit Team reviews that exact HEAD, not an older branch snapshot or a PR title.
-10. Coordinator reconciles findings to the source-of-truth documents and prepares a remediation package; Owner decides any policy/strategy question.
-11. Implementer fixes accepted findings; new evidence and re-review refer to the new exact HEAD.
-12. Owner confirms gates, then Release Maintainer merges or tags the approved result.
+9. Audit Chat reviews the exact HEAD read-only, using the approved ADR/specification and actual diff.
+10. Build Chat reconciles findings; the Owner decides policy/strategy/risk questions.
+11. Build Chat fixes accepted findings, runs relevant regression checks, and publishes a new exact HEAD. Audit Chat re-reviews that new SHA.
+12. Owner confirms gates and authorizes Release Maintainer to merge or tag the approved result.
 
 ## 5. MetaEditor and MT5 evidence requirements
 
-CI, Python tests, source lint, MetaEditor compilation, MT5 runtime parity, Strategy Tester, and independent audit are separate evidence types.
+CI, Python tests, source lint, MetaEditor compilation, MT5 runtime parity, Strategy Tester, and Audit Chat review are separate evidence types.
 
 For each MT5 evidence record, include:
 - Repository and exact commit SHA, or SHA-256 for every tested source file when checkout SHA is unavailable.
@@ -156,28 +143,31 @@ For each MT5 evidence record, include:
 - Experts/Journal output and parity result when run.
 - Explicit limitations and tests not executed.
 
-The auditor must mark MetaEditor/MT5 checks `NOT VERIFIED` when valid environment evidence is unavailable.
+Audit Chat must mark MetaEditor/MT5 checks `NOT VERIFIED` when valid environment evidence is unavailable.
 
 ## 6. Change-control rules
 
 - ADR-002 and explicitly incorporated Owner decisions remain the normative strategy/architecture authority.
-- Audit recommendations do not authorize code or policy changes by themselves.
+- Audit Chat recommendations do not authorize code or policy changes by themselves.
 - A `LOCKED` decision cannot be changed unilaterally.
-- An `OPEN` decision cannot be filled with an inferred default from code, fixtures, legacy notes, or another auditor's recommendation.
+- An `OPEN` decision cannot be filled with an inferred default from code, fixtures, legacy notes, or an Audit Chat recommendation.
 - Updates to source, relevant docs, tests, and changelog belong in the same PR unless the change-impact policy explicitly separates them.
 - Audit reports and evidence are append-only. Use a new report/addendum path for later reviews or corrections.
 - Repository cleanup and archive deletion/moves require inventory and explicit Owner approval.
+- Existing external audit reports remain immutable historical records; new two-chat reviews use the label and naming convention in the Build–Audit Chat Operating Model.
 
 ## 7. B0 scope boundary
 
-B0 is a foundation stage. An intentionally marked `SKELETON` module is not automatically a defect because its later-stage behavior is absent. Audit it against the B0 acceptance criteria, and report later-batch work as deferred or blocked by its listed prerequisites.
+B0 is a foundation stage. An intentionally marked `SKELETON` module is not automatically a defect because its later-stage behavior is absent. Review it against the B0 acceptance criteria, and report later-batch work as deferred or blocked by its listed prerequisites.
 
-No compile, hash-parity, or documentation pass implies strategy completeness, backtest validity, demo readiness, or live-trading readiness.
+No compile, hash-parity, CI, or documentation pass implies strategy completeness, backtest validity, demo readiness, or live-trading readiness.
 
 ## 8. Governing principle
 
-**The Owner decides. The Coordinator keeps the approved design and documents synchronized. The Implementer changes the code. The Independent Audit Team verifies conformance. The MT5 Operator supplies environment-specific evidence. The Release Maintainer merges only after gates are accepted.**
+**The Owner decides. Build Chat designs and implements approved work. Audit Chat reviews the exact repository snapshot read-only. The MT5 Operator supplies environment-specific evidence. The Release Maintainer merges only after Owner acceptance and all applicable repository gates are satisfied.**
 
 ## 9. Owner approval record
 
-On 2026-12-22, the Project Owner approved this responsibility assignment and workflow, including the separation between implementation and independent audit, the Owner's strategy/acceptance authority, and the requirement for exact-HEAD evidence. This approval is limited to project governance and does not approve or change strategy rules, parameter values, or EA runtime behavior.
+On 2026-12-22, the Project Owner approved the original responsibility assignment and exact-HEAD evidence requirements.
+
+On **2026-12-24**, the Project Owner replaced the mandatory external-AI-audit workflow with the two-chat operating model: a dedicated Build & Development conversation and a separate read-only Technical Audit & Review conversation. This changes governance and review workflow only; it does not approve or change strategy rules, parameter values, hash/CSV contracts, or EA runtime behavior.

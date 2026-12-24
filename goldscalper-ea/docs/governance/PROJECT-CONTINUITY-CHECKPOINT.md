@@ -1,174 +1,157 @@
 # GoldScalper EA — Project Continuity Checkpoint
 
 **Checkpoint date:** 2026-12-24  
-**Purpose:** Single continuity reference for every new ChatGPT conversation about GoldScalper EA.  
-**Repository:** https://github.com/yudhaforex88-cmyk/goldscalper-ea
+**Purpose:** Single continuity reference for new Build Chat and Audit Chat conversations.  
+**Repository:** https://github.com/yudhaforex88-cmyk/goldscalper-ea  
+**Canonical operating model:** [Build–Audit Chat Operating Model](build-audit-chat-operating-model.md).
 
-> Start every new project conversation by reading this checkpoint, then verify the live GitHub state (PR HEAD, CI, branch protection, reviews) before making recommendations or changes. This checkpoint is a decision baseline, not a substitute for live verification.
+> At the start of every project conversation, read this checkpoint, then verify live GitHub state (PR HEAD, CI, branch protection, reviews) before making recommendations or changes. This checkpoint is a decision baseline, not a substitute for live verification.
 
-## 1. Canonical repository baseline
+## 1. Current repository and PR baseline
 
-| Item | Canonical value |
+| Item | Verified baseline at checkpoint preparation |
 |---|---|
-| Active documentation remediation PR | PR #8 (Draft; independent audit at prior HEAD returned FAIL; remediation in progress) |
+| Active documentation PR | PR #8 — Open / Draft / not merged |
 | PR #8 branch | `docs/b1-account-clock-design` |
-| PR #8 audited HEAD before remediation | `20cbfd1a4a26e84ee1b238c1951b01aa9eb07d791d564d512b7fcf76b33a23e4` (audit scope only; fetch live HEAD before use) |
-| PR #8 base | `docs/g22-document-control` (PR #7 head) |
-| PR #8 status | Open / Draft / NOT approved for merge; independent re-audit pending |
-| Parent governance PR | PR #7: Open / Draft / NOT merged; re-audit PR #7 against its updated HEAD after PR #8 merge |
+| PR #8 base | `docs/g22-document-control` |
+| PR #8 base SHA | `3d7bf1c193992c21afb48b4eb1d128478646c29a2dfaacd7894ce3d0964f90ac` |
+| PR #8 head before this governance update | `138489b68fed0080dc4bca14df2357d3a0f9853b22a10141cd03410b57f9ec20` |
+| PR #8 CI on that pre-update head | Push run #380 SUCCESS; PR run #381 SUCCESS |
+| Parent governance PR | PR #7 — Open / Draft / not merged |
+| PR #7 branch/head | `docs/g22-document-control` at `3d7bf1c193992c21afb48b4eb1d128478646c29a2dfaacd7894ce3d0964f90ac` |
+| PR #7 base | `fix/g22-independent-review-remediation` at `16647cd1224dae958a181080a1bf40e30bcc214395e5f5063d6942ad4f1280b6` |
 
-The PR #6 HEAD is an ancestor of the PR #7 checkpoint HEAD (`behind_by = 0`). Re-check the live branch before assuming this remains current.
+**Important:** This checkpoint is included in the current PR #8 documentation update. The final Head SHA and CI runs for that update must be read from live GitHub after the commit. Runs #380/#381 prove only the pre-update HEAD above.
 
-## 2. Current decisions — do not contradict
+## 2. Active two-chat operating model — Owner-approved 2026-12-24
 
-1. PR #5, PR #6, and PR #7 remain Draft / not merged until all required gates are closed.
-2. No trading strategy, strategy default, parameter value, optimizer range/step, GS-PARAM-HASH-V2 contract, or OPEN strategy decision may be changed without explicit Project Owner approval.
-3. Audit reports and evidence under `docs/audit/**` are append-only. Never overwrite historical reports/evidence. Record corrections as new dated files.
-4. The `docs/parameter-inventory.md` v0.1 baseline is a reference/audit snapshot, not approval of strategy values, precision, tolerances, or step-grid decisions.
-5. Keep architecture/ADR/coding remediation work separate from independent audit. The independent audit team reports findings; implementation changes follow approved disposition.
+The Project Owner approved two separate ChatGPT conversations:
 
-## 3. F-02 — audit-history integrity
+### Chat 1 — Build & Development
+- Architecture & Implementation Coordinator.
+- Owns approved specification, ADR/document synchronization, implementation planning, source/test changes, PR preparation, CI coordination, and remediation.
+- Must not self-certify its own changes as audited.
 
-**Status: PARTIALLY REMEDIATED — NOT CLOSED.**
+### Chat 2 — Technical Audit & Review
+- Technical Reviewer.
+- Read-only against repository and GitHub project state.
+- Reads exact Base SHA and Head SHA, inspects actual diff/source/spec/tests/CI/evidence, and creates dated reports.
+- Cannot change source, files, branches, PR metadata, reviews, or merge state.
+- Cannot decide strategy/policy or accept risk for the Owner.
 
-### Implemented
+### Independence boundary
+The two chats provide context and permission separation but may use the same ChatGPT model/service. Their review is an **Internal Technical Review — Two-Chat Separation**, not an external or third-party independent audit. External AI audit is no longer a mandatory dependency under the Owner-approved workflow. Historical external reports remain immutable and useful as prior finding inventories.
 
-- Commit `dbbb9c7bac03930297df329a61777d0caaed0a6d9c732d4882fc99a9f5924132` updates:
-  - `goldscalper-ea/scripts/lint_docs.py`
-  - `goldscalper-ea/tests/python/test_lint_docs.py`
-- Added commit-by-commit history validation: a newly added `docs/audit/**` file can be added once; subsequent modification/deletion in later commits is rejected.
-- Added regression coverage for a valid one-time addition and the T5 add-then-modify bypass.
-- Initial policy rollout baseline is pinned to synchronized PR #7 HEAD `fefcd7b0f18208f6efddc48be70dfdce80ee023bef4e38594a8cc5db770d7c7b`.
+Canonical workflow and handoff contract: `docs/governance/build-audit-chat-operating-model.md`. The canonical role/RACI matrix is `docs/governance/project-roles-and-workflow.md`.
 
-### Verified CI
+## 3. Current PR #8 audit/remediation status
 
-- Run #328 / ID `51263092902` at implementation commit `dbbb9c7...`: SUCCESS.
-- Documentation lint: PASS.
-- MQL5 include dependency lint: PASS, 28 source files.
-- Python tests: 89 passed.
+- Claude's historical report dated 2026-12-24 audited pre-remediation HEAD `20cbfd1a4a26e84ee1b238c1951b01aa9eb07d791d564d512b7fcf76b33a23e4` and returned FAIL with F-01..F-13. Do not overwrite or describe that report as a verdict on later HEADs.
+- Project Owner approved the five policy recommendations F-01, F-02, F-03, F-06, and F-08 on 2026-12-24. They were recorded through A11 and related documents before this checkpoint update.
+- The documentation remediation on pre-update HEAD `138489b68fed0080dc4bca14df2357d3a0f9853b22a10141cd03410b57f9ec20` changed 15 documentation files; no MQL5 source files changed.
+- Push CI #380 and PR CI #381 both completed SUCCESS on that pre-update HEAD.
+- The new two-chat workflow means a fresh Audit Chat review is the next technical review gate; an external Claude re-audit is not mandatory.
+- Findings F-01..F-13 must be re-evaluated against the current post-update HEAD. A prior finding is not automatically OPEN or VERIFIED for a different SHA.
+- The PR must remain Draft until the Audit Chat report, Owner dispositions, and exact-HEAD validation are recorded. Do not merge solely because CI passes or GitHub says mergeable.
 
-### Remaining — T7 / repository-level protection
+## 4. Owner-approved strategy/architecture decisions — do not contradict
 
-The latest settings inspection found the PR #7 target branch `fix/g22-independent-review-remediation` and `main` unprotected. Required status checks were not enabled. The PR #7 CODEOWNERS file is not yet in the target branch and cannot protect this PR itself.
+### ARCH-01 / A08 — cross-broker portability
+- GoldScalper targets supported MT5 brokers; Exness is a sample development/smoke-test/evidence environment only.
+- Broker identity, historical server-time/DST, logical-symbol mapping, active symbol/account specifications, sessions, and dated schedule exceptions are runtime facts or validated versioned profiles.
+- Profiles are data/adapters, not strategy branches or universal defaults.
+- Unknown/stale/partial/conflicting required metadata blocks dependent new exposure and preserves safe protective management.
+- B1 acceptance requires cross-broker evidence; Exness-only smoke testing is insufficient.
 
-Project Owner must configure the target branch to require:
-- Pull requests before merge.
-- At least one approval from a non-author.
-- Dismissal of stale approvals after new commits.
-- Required CI status check `python-and-source-lint`.
-- No routine bypass around the protection rules.
+### G-02 / A09 — UTC trading day
+- EA trading-day basis is UTC; boundary 00:00:00 UTC inclusive.
+- Historical broker server-time/DST conversion requires explicit validated versioned profiles.
+- Swap rollover is independent; it does not reset the EA daily counter or release DAILY_LOCK.
 
-Enable Code Owner review for subsequent protected branches after CODEOWNERS is present in the base branch and a non-author reviewer/team is assigned.
+### G-06 / A10–A11 — sessions, spread, margin
+- London 08:00–17:00 Europe/London and New York 08:00–17:00 America/New_York; weekday-only union.
+- Normalize supported gold-symbol spread by quote currency and mass unit to USD/troy ounce before applying the absolute 0.30 USD/oz cap.
+- Relative spread `<= 0.25 ATR_M5` only when G-01 is valid.
+- Projected margin level `>= 300%`; OrderCheck must return true with retcode 0.
+- Unknown/invalid required metadata blocks new exposure and preserves protective management.
 
-The GitHub integration used for the prior remediation could read branch protection but could not update it. Do not claim settings were changed unless re-verified.
+### G-21 / A09–A11 — weekly interruption and DAILY_FLATTEN
+- Block new OP1 entries and pending fills at the earlier of Friday 19:00 UTC or 60 minutes before the validated final session close before a weekly/holiday interruption.
+- Cancel OP2/OP3 before same-tick fill; flatten only EA-owned positions on the active managed symbol 60 minutes before that close.
+- Friday CLOSED and dated early close use the last validated session.
+- Continuous/24-7 symbols require a separate Owner weekly-break policy; do not invent a close time.
+- Hold the entry/fill block through the interruption until the next validated weekly open.
+- DAILY_FLATTEN closes per-OP net P/L < 0 or UNKNOWN; incomplete/unverifiable cost allocation is UNKNOWN.
 
-## 4. Audit addendum and latest CI
+**G-01 remains OPEN** and gates activation of ATR-relative spread. Other G-series decisions remain as recorded in `docs/decisions/strategy-decision-register.md`.
 
-- Immutable audit addendum: `goldscalper-ea/docs/audit/remediation-addendum-pr7-f02-2026-12-23.md`.
-- Addendum commit / current PR #7 HEAD at checkpoint: `976f828b59ba1a60267ce75b96e69fa77690bac1fbcd977d02dc8fb79802909d`.
-- Run #330 / ID `51263286685`: SUCCESS.
-- Documentation lint: PASS.
-- MQL5 include dependency lint: PASS, 28 source files scanned.
-- Python tests: 89 passed.
+## 5. Required evidence boundaries
 
-CI does not run MetaEditor and does not prove MT5 runtime behavior.
+Keep these as separate evidence types:
+- Repository/static review.
+- Python/unit/regression tests.
+- GitHub CI.
+- MetaEditor compile.
+- MT5 runtime/parity.
+- MT5 Strategy Tester.
+- Forward/demo validation.
+- Project Owner acceptance.
 
-## 5. Remaining gates and required sequence
+CI does not prove MetaEditor compile or runtime behavior. Documentation review does not prove implementation. No test is PASS unless it was actually run on the identified source/configuration/environment. Mark unavailable checks NOT TESTED or NOT VERIFIED.
 
-1. **Owner:** Enable and verify branch protection on `fix/g22-independent-review-remediation` using the requirements in section 3.
-2. **Independent audit:** Re-audit exact current PR #7 HEAD, initially `976f828b...`. Review all DOC-01 through DOC-10 findings, especially T5 and T7. Do not reuse prior audit acceptance for a different HEAD.
-3. **MT5 validation:** Project Owner compiles exact current source/include set in MetaEditor and validates PR #6 CsvWriter / CSV schema 1.1 lifecycle, recording exact commit, SHA-256 hashes, terminal Include target, compile result, and runtime evidence.
-4. **F-09 disposition:** F-09 excess-precision clarification remains PROPOSED. Obtain explicit Project Owner decision. If accepted, incorporate it into the canonical ADR/inventory documents through a separately reviewed change; implementation details do not automatically constitute normative approval.
-5. **Final acceptance:** Reconcile all independent findings against exact HEAD, verify CI and repository protection, then merge only in the approved sequence.
+## 6. Audit finding dispositions
 
-Until all gates are closed: keep PR #5, #6, #7 and #8 Draft / unmerged. PR #8 must close findings F-01 through F-13 (or record an explicit Owner disposition where applicable), pass CI on its final exact HEAD, and receive independent re-audit approval before merge. After PR #8 merges into PR #7's head branch, re-audit PR #7 against its new exact HEAD; prior PR #7 audit results do not transfer automatically.
+Use the canonical vocabulary:
+- OPEN — unresolved.
+- FIXED — Build Chat reports a change; Audit Chat has not verified it.
+- VERIFIED — Audit Chat checked acceptance criteria on the new exact SHA.
+- ACCEPTED RISK — explicit Owner acceptance of a named risk.
+- FALSE POSITIVE — not supported by evidence, with reasoning.
+- NOT TESTED — required test was unavailable or not run.
 
-## 6. Next-session startup protocol
+Audit reports/evidence under `docs/audit/**` are append-only. New internal reviews use new dated files, for example `docs/audit/chat-technical-review-pr-8-YYYY-MM-DD-<head-sha12>.md`. Never rewrite Claude's report or other historical reports.
 
-At the start of every new conversation about this project:
+## 7. Repository workflow and sequence
 
-1. Read this checkpoint first.
-2. Fetch current PR #5/#6/#7 status and exact HEADs; do not assume the checkpoint SHA is still current.
-3. Check latest CI runs for the current exact HEAD.
-4. Re-check target-branch protection, required status checks, and review state.
-5. Ask for or retrieve the latest independent audit report if it is not already available.
-6. State the current verified position and the single next action before editing files.
-7. Do not start an alternative remediation path unless new evidence invalidates this checkpoint or the Project Owner explicitly changes the decision.
+1. Verify live PR #8/#7 metadata, current branch HEADs, CI, review state, and branch protection.
+2. Complete Chat Audit initial review of the exact current PR #8 HEAD; check F-01..F-13 and any newly discovered issues.
+3. Build Chat reconciles each finding; Owner decides strategy/risk matters; Build Chat remediates accepted findings.
+4. Run CI/tests on new exact HEAD and publish a new Audit Chat handoff.
+5. Audit Chat re-reviews exact SHA and records a new dated report.
+6. Owner reviews findings and acceptance gates, then authorizes PR #8 status/merge action.
+7. Since PR #8 is based on PR #7's head branch, re-check and review PR #7 against its new exact HEAD after PR #8 changes are incorporated.
+8. Start `build/b1-account-clock` only after the documentation baseline/dependencies are accepted and the B1 implementation plan is reconciled to ADR-002 and the Owner-approved amendments.
 
-**Continuity rule:** This file is the canonical project handoff. Update it whenever a material decision, exact HEAD, CI result, audit disposition, or gate status changes. Historical audit/evidence files remain immutable; this continuity file is a living governance document.
+Do not merge or bypass configured branch protection/required checks. Branch protection and required-check settings must be verified from live repository settings; prior inability to read settings is not proof that protection is enabled or disabled.
 
-## 7. Trading strategy implementation — separate critical workstream
+## 8. Engineering Foundation Status
 
-**Project Owner confirmation (2026-12-23): The trading-strategy layer is still skeleton code.** The existence of the B0 engineering foundation, parameter identity/hash controls, CSV telemetry, documentation, CI, or successful compile checks must not be represented as a completed trading strategy or a trade-ready EA.
+- PR #8 documentation remediation: **IN PROGRESS / DRAFT** at checkpoint preparation.
+- Governance update on the Build–Audit two-chat model is included in this PR #8 branch; fetch its final exact HEAD and CI before use.
+- PR #8 is documentation-only unless the changed-file list proves otherwise; do not modify MQL5 source as part of this governance update.
+- External independent re-audit is not a mandatory dependency under the new Owner-approved process. Internal Audit Chat review is required.
+- Branch protection/required-check configuration remains **NOT VERIFIED** until live settings are inspected.
+- MetaEditor/MT5 runtime/Strategy Tester gates remain separate and NOT TESTED unless exact environment evidence is supplied.
 
-Track two independent workstreams and report their status separately:
+## 9. Trading Strategy Implementation Status
 
-### A. Engineering foundation and governance
-Includes repository structure, parameter contract/hash, source/include integrity, CSV schema and telemetry, documentation ownership, CI/lint, audit controls, MetaEditor compilation, and MT5 integration evidence.
+**INCOMPLETE / SKELETON.** B1 source implementation has not started. It remains gated on acceptance of the documentation baseline and reconciliation of the implementation plan. G-01 ATR definition remains OPEN and gates activation of ATR-relative spread. CI/documentation acceptance does not prove MetaEditor compile, MT5 runtime, Strategy Tester, cross-broker operation, profitability, or trading readiness.
 
-### B. Trading strategy specification and implementation
-The actual trading logic remains unfinished and must be treated as a first-class project workstream. It requires, at minimum, explicit specification and implementation status for:
-- Market/context and zone detection.
-- Setup qualification and entry-signal construction.
-- Entry authorization and trade/risk gates.
-- Position sizing and exposure limits.
-- Order submission, execution-state handling, and recovery from failures.
-- Open-position, basket, and trade lifecycle management.
-- Exit conditions, protective management, and close execution.
+## 10. New-session startup protocol
 
-This list is a work breakdown, **not an assertion that each named module has been inspected or that its detailed strategy rules are already approved**. Verify the current source tree and canonical strategy decisions before assigning module-level status. Do not invent missing entry/exit rules to fill skeleton implementations.
+### Build Chat
+1. Read this checkpoint and `build-audit-chat-operating-model.md`.
+2. Verify current GitHub PRs/branches/HEADs, CI and repository rules.
+3. Read the applicable ADR/spec and Owner-approved decisions.
+4. State the current verified project position and next bounded change before editing.
+5. Prepare an exact-SHA handoff for Audit Chat when the PR/milestone is ready.
 
-### Strategy governance rules
+### Audit Chat
+1. Read this checkpoint and the Build–Audit Chat Operating Model.
+2. Confirm the exact repository, PR, Base SHA and Head SHA directly from GitHub.
+3. Perform an initial read-only review before relying on Build Chat's conclusion or historical auditor conclusions.
+4. Inspect relevant ADR/spec, actual diff/source, tests, CI and evidence.
+5. Produce a dated evidence-based report; do not alter repository state.
+6. Mark missing execution evidence NOT TESTED / NOT VERIFIED.
 
-1. No strategy rule, default, parameter value, optimizer range/step, or previously OPEN decision may be changed or silently approved. Obtain explicit Project Owner disposition through the applicable ADR/specification process.
-2. For each strategy component, maintain traceability from approved requirement/specification → ADR or decision record → implementation → unit/integration tests → MT5 Strategy Tester evidence → forward/demo validation where applicable.
-3. A placeholder, stub, no-op, hard-coded demonstration path, or compile-only implementation must be labelled **SKELETON / NOT IMPLEMENTED**, not complete.
-4. CI, Python tests, include lint, parameter-hash parity, and MetaEditor compilation are necessary engineering evidence where applicable; none alone proves strategy correctness, profitable behavior, or live-trading readiness.
-5. Do not declare the EA strategy-complete or ready for live deployment until strategy specifications, implementation, risk controls, test coverage, Strategy Tester validation, and required operational validation have been reviewed and accepted.
-6. Architecture/governance work may continue, but it must not obscure or substitute for strategy implementation progress.
-
-### Required status reporting
-
-Every project status report and future continuity update must include two distinct headings:
-- **Engineering Foundation Status**
-- **Trading Strategy Implementation Status**
-
-The strategy section must identify what is specified, approved, implemented, tested, still skeleton, and blocked by unresolved Owner decisions. Do not infer completion from PR status.
-
-**Current disposition:** Trading Strategy Implementation = **INCOMPLETE / SKELETON** per Project Owner confirmation. Detailed per-module inventory and implementation plan remain to be verified against the current repository and approved strategy decisions.
-
-
-## 8. Owner architecture decision — cross-broker portability (2026-12-24)
-
-**ARCH-01 / ADR-002-A08 — APPROVED AND INCORPORATED.**
-
-The Project Owner approved that GoldScalper EA is intended for supported MetaTrader 5 brokers. Exness is only a sample development, smoke-test, and evidence environment; it is not a required broker identity or universal behavior model.
-
-Binding rules:
-- Broker identity, historical server-time/DST policy, logical-symbol mapping, active symbol/account specifications, sessions, and dated schedule exceptions must be read at runtime or supplied through validated, versioned broker profiles.
-- Broker profiles are data/adapters, not branches in the strategy rules. A profile cannot override Owner-approved strategy policy.
-- Unknown, stale, partial, or conflicting required metadata must not be replaced with Exness values. Block dependent new exposure; preserve safe protective management of existing EA-owned positions.
-- B1 must pass cross-broker acceptance tests; Exness-only smoke testing is not sufficient.
-
-Normative incorporation: ADR-002 §3.4, §9 (B1), §10 and docs/amendments/ADR-002-A08-cross-broker-portability.md.
-
-**Updated decision status (2026-12-24):** G-02 is incorporated through A09. G-06 is incorporated through A10/A11: weekday-only London/New York union; absolute gold spread cap 0.30 USD/troy oz after quote-currency and mass-unit normalization; relative `<= 0.25 ATR_M5` only when G-01 is valid; projected margin level `>= 300%`, with `OrderCheck()==true` and retcode 0. G-21 is incorporated through A09/A11: earlier pre-break entry/fill block, validated holiday/early-close handling, 24/7 symbol Owner-policy gate, hold block through interruption, and DAILY_FLATTEN closes net-loss or UNKNOWN. G-01 remains independently OPEN. B1 source implementation is gated by PR #8 independent re-audit/acceptance/merge and reconciliation of the implementation plan.
-## 9. Owner strategy decisions — G-02, G-06, G-21 (A09–A11; 2026-12-24)
-
-- **G-02:** APPROVED AND INCORPORATED. UTC trading-day basis; 00:00:00 UTC inclusive; validated historical broker time profiles; swap rollover is separate.
-- **G-06:** APPROVED AND INCORPORATED through A10/A11. London/New York weekday union session. Normalize every supported gold symbol's spread by quote currency and mass unit to USD/troy oz before applying the 0.30 cap; derive points dynamically. Relative spread <= 0.25 ATR_M5 only when G-01 is valid; projected margin_level >= 300%, with OrderCheck true and retcode 0; invalid conversion/ATR/metadata => UNKNOWN and block new exposure.
-- **G-21:** APPROVED AND INCORPORATED through A09/A11. Block all new OP1 entries and pending fills at the earlier of Friday 19:00 UTC or 60 minutes before the validated final session close before a weekly/holiday interruption; cancel OP2/OP3 before same-tick fill; flatten only EA-owned active-symbol positions 60 minutes before that close. Friday CLOSED and dated early close use the last validated session; continuous/24-7 symbols require a separate Owner weekly-break policy. Hold block until next validated weekly open. DAILY_FLATTEN closes net P/L < 0 or UNKNOWN; unassignable/incomplete costs => UNKNOWN.
-- **Implementation gate:** G-02/G-06/G-21 Owner decision gates are incorporated through A09/A10/A11. B1 source implementation begins only after PR #8 is independently re-audited, accepted/merged and the implementation plan is reconciled. PR #8 remains Draft pending review. CI is not MT5 runtime or Strategy Tester evidence.
-
-
-## 10. Engineering Foundation Status
-
-- PR #8 documentation remediation: **IN PROGRESS / DRAFT**. Independent audit at pre-remediation HEAD `20cbfd1a...` returned FAIL. Owner approved F-01/F-02/F-03/F-06/F-08 on 2026-12-24; decisions are recorded and incorporated through A11.
-- Pre-checkpoint live snapshot: PR #8 head `2d1f468a3cbe806b42ebea9b3a7848b501b47986c8d09b80a631430b0c0c0739`; push run #378 and PR run #379 were running/pending at checkpoint edit time. Fetch live status before relying on these values.
-- Earlier remediation CI runs #373/#374 were SUCCESS for the then-current pre-appendix head; later documentation commits require their own exact-HEAD CI.
-- The PR diff is documentation-only: 15 documentation files; no `.mq5` or `.mqh` files changed. The locked parameter inventory v0.1 baseline is unchanged; separate status addendum added.
-- Independent re-audit, non-author review approval, and branch protection/required-check verification remain mandatory.
-
-## 11. Trading Strategy Implementation Status
-
-**INCOMPLETE / SKELETON.** B1 source implementation has not started and remains gated on PR #8 re-audit/acceptance/merge plus reconciliation of the implementation plan. G-01 ATR definition remains OPEN and gates activation of ATR-relative spread. CI/documentation acceptance does not prove MetaEditor compile, MT5 runtime, Strategy Tester, cross-broker operation or trading readiness.
+**Continuity rule:** Update this file after every material Owner decision, PR state change, exact HEAD change, CI result, audit disposition, or gate change. This file is the living handoff; dated audit/evidence records remain immutable.

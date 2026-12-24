@@ -14,7 +14,7 @@
 5. **Evidence dan audit historis tidak ditimpa.** Tambahkan file baru dengan tanggal dan exact commit SHA; koreksi dibuat sebagai addendum yang merujuk file/versi asal.
 6. **Status selalu terikat baseline.** Status build, test, audit, dan acceptance hanya berlaku untuk exact commit SHA yang diuji.
 7. **Tidak ada klaim lintas jenis bukti.** CI Python/include lint tidak membuktikan MetaEditor compile, MT5 runtime, Strategy Tester, atau independent review.
-8. **Tidak ada self-approval.** Penulis perubahan tidak bertindak sebagai auditor independen untuk perubahan yang sama.
+8. **Pemisahan Build–Audit.** Build Chat tidak menilai atau menyatakan audit atas perubahannya sendiri. Audit Chat yang terpisah melakukan internal technical review secara read-only terhadap exact SHA. Pemisahan ini bukan audit eksternal/third-party.
 
 ## 2. Sumber kebenaran per domain
 
@@ -31,9 +31,9 @@
 | Urutan batch dan prerequisites | ADR-002 §9 dan `docs/coding/implementation-roadmap.md` sesuai status dokumennya | `docs/roadmap.md` adalah ringkasan | Coordinator | Owner untuk scope/decision gate |
 | Prinsip dan aturan CSV | ADR-002 §7 | `docs/csv-schema.md` merinci kontrak skema; implementasi writer/consumer harus sesuai | Coordinator / Implementer | Owner untuk arti/versi skema |
 | Perilaku kode yang benar-benar berjalan | Source code pada exact commit yang diperiksa | README dan dokumen implementasi tidak boleh mengklaim perilaku yang belum ada di source | Implementer | Owner menerima; auditor memverifikasi |
-| Status audit/temuan | Setiap audit report pada exact SHA; status remediasi aktif harus ditautkan ke report/PR terkini | Remediation addendum/register baru; register bertanggal lama adalah snapshot historis | Independent Auditor untuk temuan; Coordinator untuk indeks | Owner untuk disposition owner-controlled |
+| Status audit/temuan | Setiap technical review report pada exact SHA; status remediasi aktif harus ditautkan ke report/PR terkini | Remediation addendum/register baru; register bertanggal lama adalah snapshot historis | Audit Chat untuk temuan; Build Chat untuk remediasi/indeks | Owner untuk disposition owner-controlled |
 | Bukti build, test, MT5 | File baru di `docs/audit/evidence/` yang mencatat exact SHA dan environment | Link dari audit report / remediation addendum | Eksekutor tes; Coordinator mengindeks | Owner untuk bukti MT5/acceptance |
-| Tata kelola dokumen | Dokumen ini dan `project-roles-and-workflow.md` | `CONTRIBUTING.md` menerjemahkan proses ke checklist PR | Coordinator | Owner |
+| Tata kelola dokumen | Dokumen ini, `project-roles-and-workflow.md`, dan `build-audit-chat-operating-model.md` | `CONTRIBUTING.md` menerjemahkan proses ke checklist PR | Build Chat | Owner |
 | Gambaran umum proyek | `README.md` | Tautan ke dokumen otoritatif | Coordinator | Owner untuk perubahan arah/claim penting |
 | Riwayat rilis | `CHANGELOG.md` | VERSION dan metadata versi sesuai version contract | Implementer / Coordinator | Owner untuk rilis |
 
@@ -97,7 +97,7 @@ Matriks RACI tunggal berada di [Project Roles and Workflow, §3](project-roles-a
 - Tidak ada duplicate numbered section, broken local link, atau dua file yang mengklaim sebagai sumber normatif untuk keputusan sama.
 - Status dokumen, keputusan, audit finding, dan evidence memakai vocabulary yang sesuai; APPROVED tidak disamakan dengan INCORPORATED.
 - PR mencantumkan base SHA, head SHA, file yang diubah, tes yang benar-benar dijalankan, evidence yang terkait, temuan yang masih OPEN, dan gate yang belum diverifikasi.
-- Independent review dilakukan pada exact HEAD, bukan pada nama branch saja.
+- Audit Chat melakukan internal technical review pada exact HEAD, bukan pada nama branch saja. Formal GitHub review/branch-protection requirements tetap dipenuhi; Audit Chat tidak menyamar sebagai reviewer GitHub lain.
 
 ## 5. Status dokumen, keputusan, dan evidence
 
@@ -123,7 +123,7 @@ Gunakan PASS, FAIL, PARTIAL, atau NOT VERIFIED sesuai pekerjaan yang dijalankan.
 2. Setiap audit baru menggunakan file baru dengan tanggal dan identitas baseline yang jelas; rekomendasi/temuan lama tidak dihapus.
 3. Setiap koreksi bukti menggunakan correction/addendum baru yang menyebut path asli, SHA/blob lama, alasan koreksi, dan SHA/blob pengganti bila ada.
 4. Evidence wajib menyebut commit/source hashes, environment/build, command/cara menjalankan, hasil mentah atau artefak, dan batasan.
-5. Evidence owner-supplied harus dilabeli owner-supplied. Evidence auditor hanya dapat disebut independent reproduction jika auditor benar-benar menjalankan ulang proses tersebut.
+5. Evidence owner-supplied harus dilabeli owner-supplied. Bukti yang diperiksa Audit Chat bukan otomatis independent reproduction; sebut reproduksi hanya jika pemeriksaan/tes benar-benar dijalankan ulang dan command, environment, serta hasilnya dicatat.
 6. CI membandingkan perubahan terhadap base commit tepercaya. Allowlist dibaca dari base, bukan working tree kandidat; saat allowlist belum ada di base, bootstrap memakai hash restorasi yang dipatok di linter dan file allowlist baru wajib identik dengan pin tersebut. Semua file yang sudah ada di `docs/audit/` append-only, termasuk log/evidence non-Markdown. Perubahan linter, workflow, CODEOWNERS, dan allowlist memerlukan Owner review yang ditegakkan melalui branch protection.
 
 ## 7. Pencegahan konflik dan sinkronisasi berulang
@@ -133,7 +133,7 @@ Gunakan PASS, FAIL, PARTIAL, atau NOT VERIFIED sesuai pekerjaan yang dijalankan.
 - `docs/roadmap.md`, `docs/architecture.md`, `docs/state-machine.md`, `docs/parameters.md`, dan `docs/param-hash.md` adalah summary/panduan turunan sesuai banner pada masing-masing dokumen.
 - Dated audit reports, WP notes, dan remediation snapshots adalah arsip, bukan live status board.
 - PR description adalah ringkasan pada saat PR dibuat; ketika HEAD berubah, ringkasan harus direkonsiliasi.
-- Bila linter atau reviewer menemukan konflik, hentikan perubahan yang tergantung pada bagian itu; perbaiki sumber otoritatif terlebih dahulu dan baru sinkronkan turunannya.
+- Bila linter atau Audit Chat menemukan konflik, hentikan perubahan yang tergantung pada bagian itu; perbaiki sumber otoritatif terlebih dahulu dan baru sinkronkan turunannya.
 
 ## 8. Ruang lingkup persetujuan
 

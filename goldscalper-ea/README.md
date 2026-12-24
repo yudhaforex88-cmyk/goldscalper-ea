@@ -64,9 +64,10 @@ scripts/                   Integrasi repo dengan folder data MT5
 - `docs/roadmap.md`: batch B0-B8.
 - `docs/open-items.md`: indeks keputusan G-01 sampai G-30 beserta status OPEN/APPROVED dan dependensinya.
 - `docs/amendments/`: rekaman proposal dan keputusan. A07 untuk skala parameter/binary64 telah disetujui dan diinkorporasikan ke ADR-002 §8.4; materi proposal lain tetap non-normatif sampai disetujui dan diinkorporasikan.
-- `docs/audit/independent-audit-handoff.md`: ruang lingkup audit independen.
+- `docs/audit/independent-audit-handoff.md`: handoff audit historis untuk workstream/PR terdahulu; bukan prosedur aktif dua-chat.
 - `docs/governance/`: tata kelola dan kebersihan repository.
-- `docs/governance/project-roles-and-workflow.md`: pembagian tanggung jawab Project Owner, ChatGPT, tim audit independen, serta alur persetujuan dan validasi.
+- `docs/governance/project-roles-and-workflow.md`: pembagian tanggung jawab Project Owner, Build Chat, Audit Chat, MT5 Operator, dan Release Maintainer; satu-satunya sumber RACI.
+- `docs/governance/build-audit-chat-operating-model.md`: prosedur kanonik dua-chat, batas read-only, format handoff, finding disposition, dan acceptance.
 - `docs/governance/document-control-and-source-of-truth.md`: hierarki sumber kebenaran, kepemilikan dokumen, dan aturan sinkronisasi.
 - `docs/audit/remediation-register-2026-12-20.md`: snapshot status tindak lanjut per 45 temuan audit independen pada 20 Desember 2026.
 - `docs/ADR-CODING-REMEDIATION-B0.md`: ADR remediation B0 yang disetujui, termasuk work packages, hold points, dan acceptance gates.
@@ -75,12 +76,13 @@ scripts/                   Integrasi repo dengan folder data MT5
 
 ## Peran, Audit, dan Validasi
 
-- **Project Owner** memegang keputusan akhir, menyetujui ADR/coding plan, dan melakukan compile serta validasi langsung melalui MetaEditor MT5.
-- **ChatGPT** mengoordinasikan ADR, spesifikasi, coding plan, dan analisis temuan audit; tidak mengubah keputusan terkunci tanpa persetujuan.
-- **Independent Audit Team** memeriksa kesesuaian terhadap baseline dan ADR, menjalankan pengujian yang tersedia, serta melaporkan temuan dengan bukti. Auditor tidak mengubah arah proyek atau aturan strategi.
-- Modul `SKELETON` dinilai berdasarkan ruang lingkup B0 yang disepakati; status tersebut tidak otomatis menjadi kegagalan audit.
-- Hasil compile MT5 hanya dinyatakan terverifikasi jika tersedia bukti dari MetaEditor. Pemeriksaan statis atau tes Python bukan pengganti compile/runtime MT5.
+- **Project Owner** memegang keputusan strategi, risk acceptance, acceptance proyek, validasi MT5, merge, dan release.
+- **Build Chat** mengoordinasikan arsitektur, spesifikasi, coding plan, implementasi, test, dokumentasi, PR, dan remediasi.
+- **Audit Chat** melakukan internal technical review secara read-only terhadap exact Base SHA dan Head SHA. Audit Chat tidak mengubah repository atau memutuskan strategi.
+- Pemisahan dua chat adalah pemisahan konteks/proses, bukan audit eksternal atau jaminan independensi pihak ketiga. Audit eksternal bersifat opsional kecuali diwajibkan oleh kebijakan repository atau keputusan Owner.
+- Modul `SKELETON` dinilai berdasarkan ruang lingkup batch yang disepakati; status tersebut tidak otomatis menjadi kegagalan review.
+- Hasil compile MT5 hanya dinyatakan terverifikasi jika tersedia bukti MetaEditor. Pemeriksaan statis, CI, atau tes Python bukan pengganti compile/runtime MT5.
 
-Lihat [Project Roles and Workflow](docs/governance/project-roles-and-workflow.md) untuk ketentuan lengkap.
+Lihat [Build–Audit Chat Operating Model](docs/governance/build-audit-chat-operating-model.md) dan [Project Roles and Workflow](docs/governance/project-roles-and-workflow.md) untuk ketentuan lengkap.
 
 Matriks RACI hanya memiliki satu sumber kanonik di `docs/governance/project-roles-and-workflow.md` §3. Dokumen governance lain dan CONTRIBUTING harus menautkan matriks tersebut, bukan menyalinnya.
