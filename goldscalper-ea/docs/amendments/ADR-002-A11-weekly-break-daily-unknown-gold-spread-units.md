@@ -40,7 +40,7 @@ The approved London and New York intervals remain unchanged. Each window is elig
 2. A validated symbol profile must identify quote currency and the mass unit represented by one quoted price unit (for example, troy ounce, gram or kilogram). Do not infer the mass unit from display name, symbol name or contract size.
 3. Normalize using: spread_USD_per_troy_ounce = spread_quote_per_mass_unit × mass_units_per_troy_ounce × USD_per_quote_currency.
 4. For USD-per-gram, use 31.1034768 grams per troy ounce. A spread of USD 0.30 per gram is approximately USD 9.331 per troy ounce and exceeds the USD 0.30/oz cap.
-5. Derive points only after normalization, from the active symbol's valid SYMBOL_POINT; continue validating SYMBOL_TRADE_TICK_SIZE. The absolute USD 0.30/oz and relative 0.25 ATR_M5 comparisons remain inclusive; the relative test remains conditional on valid G-01.
+5. Native spread points are `(Ask - Bid) / SYMBOL_POINT` in the active symbol's native quote-price units. The absolute acceptance comparison remains in the normalized domain: `spread_USD_per_troy_ounce <= USD 0.30`. Never divide a normalized USD/oz value directly by native `SYMBOL_POINT`. If a points equivalent of the normalized cap is needed for telemetry, convert USD/oz back to the active symbol's native quote-price unit using the inverse validated quote-currency and mass-unit conversions, then divide by `SYMBOL_POINT`. Continue validating positive `SYMBOL_POINT` and `SYMBOL_TRADE_TICK_SIZE`. The absolute USD 0.30/oz and relative 0.25 ATR_M5 comparisons remain inclusive; the relative test remains conditional on valid G-01.
 6. Unknown, stale, invalid or conflicting quote-currency, mass-unit, conversion, point or tick metadata makes normalized spread UNKNOWN and blocks new exposure. Never compare a raw per-gram/per-kilogram spread directly with the per-troy-ounce limit.
 
 ## 6. Acceptance tests required
@@ -57,6 +57,6 @@ The approved London and New York intervals remain unchanged. Each window is elig
 
 ## 7. Scope and status
 
-This amendment supplements the relevant A09 Friday/DAILY_LOCK clauses and A10 spread-policy clause. It does not change G-09, MQL5 source, parameter values/ranges/steps, the locked parameter-inventory v0.1 baseline or CSV schema. ADR-002 must be updated with the normative wording and dated history entry before this amendment can be labelled INCORPORATED.
+This amendment supplements the relevant A09 Friday/DAILY_LOCK clauses and A10 spread-policy clause. It does not change G-09, MQL5 source, parameter values/ranges/steps, the locked parameter-inventory v0.1 baseline or CSV schema. The normative wording and dated history entry are incorporated in ADR-002 §5.5 and §12–§13. This amendment remains subject to exact-HEAD technical re-review; its incorporated status does not itself close the audit findings.
 
 **Owner approval record:** explicit Project Owner response “setuju”, recorded 2026-12-24.
