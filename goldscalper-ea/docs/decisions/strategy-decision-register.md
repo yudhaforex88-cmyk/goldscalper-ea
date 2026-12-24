@@ -72,7 +72,7 @@ During DAILY_FLATTEN, close OPs with per-position net P/L strictly below zero OR
 **Boundary:** G-02, G-06 and G-21 remain APPROVED AND INCORPORATED. A11 amends the specified G-06/G-21 behavior; it does not authorize B1 source implementation. G-01 remains independently OPEN and gates activation of ATR-relative spread.
 ### A11 — Owner supplemental decision record (2026-12-24)
 
-**APPROVED — incorporation and independent re-audit required.** The Project Owner explicitly approved the five audit-remediation decisions F-01, F-02, F-03, F-06 and F-08 on 2026-12-24. Their normative text is recorded in ADR-002 §5.5 and `docs/amendments/ADR-002-A11-weekly-break-daily-unknown-gold-spread-units.md`. This record supplements A09/A10; it does not change G-09, the locked parameter inventory v0.1, optimizer ranges/steps or CSV schema.
+**APPROVED AND INCORPORATED — independent re-audit remains required.** The Project Owner explicitly approved the five audit-remediation decisions F-01, F-02, F-03, F-06 and F-08 on 2026-12-24. Their normative text is recorded in ADR-002 §5.5 and `docs/amendments/ADR-002-A11-weekly-break-daily-unknown-gold-spread-units.md`. This record supplements A09/A10; it does not change G-09, the locked parameter inventory v0.1, optimizer ranges/steps or CSV schema.
 
 ## Architecture decisions (separate from G-01 through G-30)
 
