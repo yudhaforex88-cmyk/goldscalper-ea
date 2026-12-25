@@ -26,7 +26,7 @@ Exit gates are exactly those in ADR-CODING-B0 §9. Do not mark B0 complete based
 
 B1 acceptance must exercise at least two distinct validated broker profiles as a mandatory minimum (not optional), historical time/DST replay, logical-symbol alias/suffix mapping, differing symbol/account specifications, session/holiday exceptions, unknown/stale/conflicting profile paths, and deterministic replay. Include fixed-offset and DST-changing policy profiles when both types are within the supported broker scope. A broker profile is data/configuration; it must not create a strategy-specific code branch.
 
-Prerequisites: ARCH-01/A08 cross-broker portability, G-02 UTC trading-day boundary, G-06 session/spread/margin policy, and G-21 weekly-break/DAILY_LOCK policy are APPROVED AND INCORPORATED through A08/A09/A10/A11. A11 covers pre-break timing, dated holiday/early-close interruptions, continuous-symbol policy, weekday-only sessions, DAILY_FLATTEN UNKNOWN handling and gold spread mass-unit normalization. Start `build/b1-account-clock` only after PR #8 is independently re-audited, accepted/merged, and the implementation plan is reconciled to this exact ADR/spec. Exness-only smoke testing is insufficient.
+Prerequisites: ARCH-01/A08 cross-broker portability, ARCH-02/F-01 netting ownership, G-02 UTC trading-day boundary, G-06 session/spread/margin policy, and G-21 weekly-break/DAILY_LOCK policy are APPROVED AND INCORPORATED through A08/A09/A10/A11/A12. A11 remains the historical record for its 2026-12-24 approvals; A12 adds exclusive symbol ownership for netting accounts and whole-OP lifecycle P/L reconstruction for DAILY_FLATTEN. B1 design must implement account-margin-mode validation, stable position/deal ownership continuity, external-transaction monitoring, fail-closed MIXED/UNKNOWN handling, preservation of broker-side protection, explicit OP-to-position mapping, and single-count accounting of realized/remaining P/L, swap, commissions and fees. Start `build/b1-account-clock` only after Audit Chat has reviewed the exact documentation HEAD, the Project Owner has accepted/merged PR #8, and the implementation plan is reconciled to the final ADR/spec. Exness-only smoke testing is insufficient.
 
 ## B2 — Pivot
 
@@ -60,8 +60,8 @@ Prerequisites: G-25 inferential/stability/stress/regime policy; G-26 split/embar
 
 - A batch cannot start until all listed prerequisites are approved and testable.
 - Any strategy behavior change requires an ADR-002 amendment before code changes.
-- The independent audit's proposals remain [U] until approved.
+- Audit Chat reviews the exact documentation/source HEAD; unapproved audit proposals remain [U] until accepted by the Project Owner.
 - Development/acceptance runs exclude the sealed final holdout.
 - One issue and one branch per batch; branch naming must follow CONTRIBUTING.
-- Each batch has explicit acceptance tests, independent review and reproducible evidence.
+- Each batch has explicit acceptance tests, exact-SHA Audit Chat review and reproducible evidence.
 - Passing a backtest or optimization does not automatically authorize live deployment.
