@@ -303,3 +303,154 @@ def test_new_audit_file_modified_in_later_commit_is_blocked(
     assert len(errors) == 1
     assert "was changed again" in errors[0]
     assert "runtime.log" in errors[0]
+
+
+def _make_legacy_audit_history(root: Path, monkeypatch):
+    base = _init_history_repo(root)
+    monkeypatch.setattr(lint_docs, "ROOT", root)
+    report = root / "docs" / "audit" / "legacy-report.md"
+    report.parent.mkdir(parents=True)
+    report.write_text("initial report\\n", encoding="utf-8")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-m", "add historical audit report")
+    initial = _git(root, "rev-parse", "HEAD")
+
+    report.write_text("historical erratum\\n", encoding="utf-8")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-m", "append historical erratum")
+    edit_one = _git(root, "rev-parse", "HEAD")
+
+    report.write_text("owner handoff\\n", encoding="utf-8")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-m", "append owner handoff")
+    edit_two = _git(root, "rev-parse", "HEAD")
+    return base, report, initial, edit_one, edit_two
+
+
+def _legacy_exception(report: Path, initial: str, edit_one: str, edit_two: str):
+    return {
+        "docs/audit/legacy-report.md": {
+            "initial_addition_commit": initial,
+            "permitted_modification_commits": {edit_one, edit_two},
+            "final_content_sha256": _sha256(report),
+        }
+    }
+
+
+def test_exact_legacy_commits_and_final_digest_are_allowed(tmp_path: Path, monkeypatch) -> None:
+    base, report, initial, edit_one, edit_two = _make_legacy_audit_history(tmp_path, monkeypatch)
+    exceptions = _legacy_exception(report, initial, edit_one, edit_two)
+    assert lint_docs.check_new_audit_file_history(base, exceptions) == []
+
+
+def test_unlisted_commit_touching_legacy_path_is_rejected(tmp_path: Path, monkeypatch) -> None:
+    base, report, initial, edit_one, edit_two = _make_legacy_audit_history(tmp_path, monkeypatch)
+    report.write_text("unapproved later edit\\n", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-m", "unapproved later edit")
+    exceptions = _legacy_exception(report, initial, edit_one, edit_two)
+    errors = lint_docs.check_new_audit_file_history(base, exceptions)
+    assert errors
+    assert any("was changed again" in error for error in errors)
+
+
+def test_legacy_exception_rejects_wrong_final_content_digest(tmp_path: Path, monkeypatch) -> None:
+    base, report, initial, edit_one, edit_two = _make_legacy_audit_history(tmp_path, monkeypatch)
+    exceptions = _legacy_exception(report, initial, edit_one, edit_two)
+    exceptions["docs/audit/legacy-report.md"]["final_content_sha256"] = "0" * 64
+    errors = lint_docs.check_new_audit_file_history(base, exceptions)
+    assert any("final content SHA-256" in error for error in errors)
+
+
+def test_legacy_exception_never_allows_deletion(tmp_path: Path, monkeypatch) -> None:
+    base, report, initial, edit_one, edit_two = _make_legacy_audit_history(tmp_path, monkeypatch)
+    report.unlink()
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-m", "delete historical audit report")
+    exceptions = _legacy_exception(report, initial, edit_one, edit_two)
+    errors = lint_docs.check_new_audit_file_history(base, exceptions)
+    assert errors
+    assert any("changed again" in error or "deletion is prohibited" in error for error in errors)
+
+
+def test_unrelated_audit_file_modification_remains_blocked(tmp_path: Path, monkeypatch) -> None:
+    base = _init_history_repo(tmp_path)
+    monkeypatch.setattr(lint_docs, "ROOT", tmp_path)
+    report = tmp_path / "docs" / "audit" / "other-report.md"
+    report.parent.mkdir(parents=True)
+    report.write_text("initial\\n", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-m", "add unrelated audit report")
+    report.write_text("modified\\n", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-m", "modify unrelated audit report")
+    errors = lint_docs.check_new_audit_file_history(base)
+    assert len(errors) == 1
+    assert "other-report.md" in errors[0]
+
+
+def test_legacy_exception_manifest_is_loaded_only_from_trusted_base(
+    tmp_path: Path, monkeypatch
+) -> None:
+    import json
+
+    base = _init_history_repo(tmp_path)
+    monkeypatch.setattr(lint_docs, "ROOT", tmp_path)
+    manifest = tmp_path / "docs" / "audit" / "legacy-history-exceptions-2026-12-25.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(json.dumps({
+        "version": 1,
+        "exceptions": [{
+            "path": "docs/audit/legacy-report.md",
+            "initial_addition_commit": "1" * 64,
+            "permitted_modification_commits": ["2" * 64],
+            "final_content_sha256": "3" * 64,
+        }],
+    }), encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-m", "candidate adds self-authorizing manifest")
+    assert lint_docs.load_legacy_history_exceptions(base) == {}
+
+
+def test_trusted_base_manifest_wins_over_candidate_manifest_edit(
+    tmp_path: Path, monkeypatch
+) -> None:
+    import json
+
+    base = _init_history_repo(tmp_path)
+    monkeypatch.setattr(lint_docs, "ROOT", tmp_path)
+    manifest = tmp_path / "docs" / "audit" / "legacy-history-exceptions-2026-12-25.json"
+    manifest.parent.mkdir(parents=True)
+    trusted_payload = {
+        "version": 1,
+        "exceptions": [{
+            "path": "docs/audit/legacy-report.md",
+            "initial_addition_commit": "1" * 64,
+            "permitted_modification_commits": ["2" * 64],
+            "final_content_sha256": "3" * 64,
+        }],
+    }
+    manifest.write_text(json.dumps(trusted_payload), encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-m", "add trusted exception manifest")
+    base_with_manifest = _git(tmp_path, "rev-parse", "HEAD")
+
+    manifest.write_text(json.dumps({
+        "version": 1,
+        "exceptions": [{
+            "path": "docs/audit/other-report.md",
+            "initial_addition_commit": "4" * 64,
+            "permitted_modification_commits": ["5" * 64],
+            "final_content_sha256": "6" * 64,
+        }],
+    }), encoding="utf-8")
+    loaded = lint_docs.load_legacy_history_exceptions(base_with_manifest)
+    assert list(loaded) == ["docs/audit/legacy-report.md"]
+    assert loaded["docs/audit/legacy-report.md"]["initial_addition_commit"] == "1" * 64
+
+
+def test_legacy_exception_manifest_cannot_be_modified_or_deleted() -> None:
+    path = "goldscalper-ea/docs/audit/legacy-history-exceptions-2026-12-25.json"
+    errors = lint_docs.check_protected_history_changes([("M", path)], {}, {})
+    assert len(errors) == 1
+    assert "append-only" in errors[0]
