@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import sys
+
+import pytest
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -452,5 +454,106 @@ def test_trusted_base_manifest_wins_over_candidate_manifest_edit(
 def test_legacy_exception_manifest_cannot_be_modified_or_deleted() -> None:
     path = "goldscalper-ea/docs/audit/legacy-history-exceptions-2026-12-25.json"
     errors = lint_docs.check_protected_history_changes([("M", path)], {}, {})
+    assert len(errors) == 1
+    assert "append-only" in errors[0]
+
+
+def _valid_legacy_manifest_entry(path: str = "docs/audit/legacy-report.md") -> dict:
+    return {
+        "path": path,
+        "initial_addition_commit": "1" * 64,
+        "permitted_modification_commits": ["2" * 64],
+        "final_content_sha256": "3" * 64,
+    }
+
+
+def test_legacy_exception_manifest_rejects_duplicate_exception_paths() -> None:
+    entry = _valid_legacy_manifest_entry()
+    with pytest.raises(ValueError, match="duplicate legacy exception path"):
+        lint_docs.parse_legacy_history_exceptions({
+            "version": 1,
+            "exceptions": [entry, dict(entry)],
+        })
+
+
+def test_legacy_exception_manifest_rejects_duplicate_modification_commits() -> None:
+    entry = _valid_legacy_manifest_entry()
+    entry["permitted_modification_commits"] = ["2" * 64, "2" * 64]
+    with pytest.raises(ValueError, match="duplicate or conflicting commits"):
+        lint_docs.parse_legacy_history_exceptions({
+            "version": 1,
+            "exceptions": [entry],
+        })
+
+
+def test_legacy_exception_manifest_rejects_unsupported_version() -> None:
+    with pytest.raises(ValueError, match="unsupported legacy history exception manifest version"):
+        lint_docs.parse_legacy_history_exceptions({
+            "version": 2,
+            "exceptions": [],
+        })
+
+
+def test_legacy_exception_manifest_rejects_missing_required_entry_field() -> None:
+    entry = _valid_legacy_manifest_entry()
+    del entry["final_content_sha256"]
+    with pytest.raises(KeyError, match="final_content_sha256"):
+        lint_docs.parse_legacy_history_exceptions({
+            "version": 1,
+            "exceptions": [entry],
+        })
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("path", 123),
+        ("initial_addition_commit", 123),
+        ("permitted_modification_commits", "not-a-list"),
+        ("final_content_sha256", []),
+    ],
+)
+def test_legacy_exception_manifest_rejects_malformed_entry_field_types(
+    field: str, value: object,
+) -> None:
+    entry = _valid_legacy_manifest_entry()
+    entry[field] = value
+    with pytest.raises((TypeError, ValueError)):
+        lint_docs.parse_legacy_history_exceptions({
+            "version": 1,
+            "exceptions": [entry],
+        })
+
+
+def test_exception_for_report_a_does_not_authorize_report_b(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    base = _init_history_repo(tmp_path)
+    monkeypatch.setattr(lint_docs, "ROOT", tmp_path)
+
+    report_b = tmp_path / "docs" / "audit" / "report-b.md"
+    report_b.parent.mkdir(parents=True)
+    report_b.write_text("initial report B\\n", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-m", "add report B")
+
+    report_b.write_text("modified report B\\n", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-m", "modify report B")
+
+    exceptions_for_report_a = {
+        "docs/audit/report-a.md": {
+            "initial_addition_commit": "1" * 64,
+            "permitted_modification_commits": {"2" * 64},
+            "final_content_sha256": "3" * 64,
+        }
+    }
+    errors = lint_docs.check_new_audit_file_history(base, exceptions_for_report_a)
+    assert any("report-b.md" in error and "changed again" in error for error in errors)
+
+
+def test_legacy_exception_manifest_deletion_is_rejected() -> None:
+    path = "goldscalper-ea/docs/audit/legacy-history-exceptions-2026-12-25.json"
+    errors = lint_docs.check_protected_history_changes([("D", path)], {}, {})
     assert len(errors) == 1
     assert "append-only" in errors[0]
