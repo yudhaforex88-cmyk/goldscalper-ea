@@ -4,7 +4,7 @@ ADR-002 | Status: Proposed (dokumen secara keseluruhan; keputusan tertentu telah
 
 > Dokumen acuan. Temuan masalah ditangani lewat amandemen: ubah dokumen ini lebih dulu, catat di bagian 12 (Riwayat amandemen), baru ubah kode.
 
-> **Batas status:** status Proposed berlaku untuk dokumen ADR-002 secara keseluruhan, bukan pembatalan keputusan yang sudah diinkorporasikan. Hanya keputusan yang dinyatakan Approved and incorporated pada §12–13 dan teks normatifnya hadir pada bagian terkait yang mengikat. G-14/A02, G-22/A07, ARCH-01/A08, G-02/A09, G-06/A10–A11, dan G-21/A09–A11 memiliki catatan approval/inkorporasi tersendiri; seluruh ruang lingkup A01–A06/A02/A03/A04 yang masih Proposed tetap belum menjadi aturan. Jangan membaca status satu bagian sebagai persetujuan menyeluruh atas ADR-002.
+> **Batas status:** status Proposed berlaku untuk dokumen ADR-002 secara keseluruhan, bukan pembatalan keputusan yang sudah diinkorporasikan. Hanya keputusan yang dinyatakan Approved and incorporated pada §12–13 dan teks normatifnya hadir pada bagian terkait yang mengikat. G-14/A02, G-22/A07, ARCH-01/A08, G-02/A09, G-06/A10–A11, G-21/A09–A11, serta F-01/F-02/A12 memiliki catatan approval/inkorporasi tersendiri; seluruh ruang lingkup A01–A06/A02/A03/A04 yang masih Proposed tetap belum menjadi aturan. Jangan membaca status satu bagian sebagai persetujuan menyeluruh atas ADR-002.
 
 ## 1. Tujuan dan prinsip
 
@@ -187,7 +187,7 @@ Prioritas menentukan alasan utama yang dicatat. Efek semua guard yang aktif teta
 
 | Guard | Sumber | Entry baru | Pending | Fill | Posisi terbuka |
 |---|---|---|---|---|---|
-| 1 DAILY_LOCK | EquityGuard | blok | batal | blok | DAILY_FLATTEN: tutup hanya OP dengan net P/L per posisi < 0 menurut komponen G-21; lainnya lanjut ke SL/TP/BE; kunci sampai hari trading UTC berikutnya |
+| 1 DAILY_LOCK | EquityGuard | blok | batal | blok | DAILY_FLATTEN: evaluasi whole-OP lifecycle P/L sesuai F-02/A12; untuk OP dengan ownership terverifikasi, < 0 atau accounting UNKNOWN ditutup; = 0 atau > 0 tidak ditutup oleh losing-OP rule. F-01 MIXED/UNKNOWN ownership guard melarang close/modify aggregate netting position; kunci sampai hari trading UTC berikutnya |
 | 2 FRIDAY_CLOSE | SessionFilter | blok mulai Jumat 19:00 UTC | batal menurut event G-21 | blok | flatten posisi EA pada simbol aktif 60 menit sebelum close aktual broker/simbol |
 | 3 NEWS_BLOCK | NewsFilter | blok (30 menit sebelum, 15 sesudah) | batal bila mulai | blok | NEWS_TIGHTEN: SL x faktor, hanya mengetatkan |
 | 4 SESSION_OFF | SessionFilter | blok | batal hanya saat union sesi berubah ACTIVE -> OFF | blok | lanjut; proteksi posisi tidak terganggu |
@@ -233,6 +233,25 @@ Prioritas menentukan alasan utama yang dicatat. Efek semua guard yang aktif teta
 8. Untuk DAILY_LOCK, DAILY_FLATTEN menutup OP dengan net P/L per posisi strictly < 0 atau UNKNOWN. Net P/L = 0 atau > 0 tidak ditutup oleh aturan losing-OP ini.
 9. Rekonstruksi net P/L memakai floating position profit + current position swap + seluruh commission/fee yang dapat diatribusikan ke stable position identifier (POSITION_IDENTIFIER / DEAL_POSITION_ID), termasuk biaya entry dan partial exit yang sudah tercatat. Jangan masukkan biaya close hipotetis yang belum dibebankan. Data deal/biaya tidak lengkap atau tidak dapat ditautkan secara unik menghasilkan UNKNOWN dan posisi ditutup saat DAILY_FLATTEN.
 10. Deposit, withdrawal, credit, balance adjustment, dan perlakuan equity baseline tetap menjadi ruang lingkup G-09.
+
+#### F-01 — Kepemilikan simbol pada akun netting (APPROVED, 2026-12-25; A12)
+
+1. Validasi `ACCOUNT_MARGIN_MODE` saat inisialisasi. Perilaku akun hedging tidak berubah.
+2. Akun netting hanya didukung bila setiap simbol yang dikelola eksklusif dikendalikan GoldScalper. Sebelum melanjutkan pengelolaan posisi yang sudah ada, validasi kesinambungan kepemilikan menggunakan stable position identifier dan deal history.
+3. Magic Number saja bukan bukti kepemilikan eksklusif atas volume posisi netting agregat. Pantau transaksi trading eksternal yang memengaruhi simbol netting yang dikelola; transaksi manual atau EA lain pada simbol tersebut menjadikan ownership MIXED/UNKNOWN.
+4. Saat ownership MIXED/UNKNOWN: blok exposure baru dan pending fills untuk simbol itu; jangan close, partial close, reverse, atau modify posisi agregat; jangan menghitung volume yang diasumsikan milik EA; pertahankan broker-side protective orders tanpa perubahan; keluarkan critical diagnostic yang menyebut simbol dan kegagalan ownership; minta intervensi Owner/operator.
+5. Operasi normal hanya boleh dilanjutkan setelah simbol flat dan exclusive ownership GoldScalper dibangun kembali serta tervalidasi. Tidak boleh fallback diam-diam ke asumsi ownership hedging.
+
+#### F-02 — Rekonstruksi whole-OP lifecycle P/L (APPROVED, 2026-12-25; A12)
+
+`Whole OP Net P/L = Realized Trade P/L + Remaining Floating P/L + Realized Swap + Current Position Swap + Attributable Commissions + Attributable Fees`
+
+Gunakan `POSITION_IDENTIFIER` / `DEAL_POSITION_ID` dan pemetaan OP-to-position yang eksplisit serta unik. Masukkan seluruh realized P/L partial exit, floating P/L volume tersisa, realized swap pada deal volume yang sudah keluar, current position swap pada volume tersisa, serta komisi dan fee entry/exit yang sudah dibebankan. Pertahankan tanda broker. Setiap komponen accounting dihitung tepat satu kali; realized swap dan current position swap harus berasal dari bagian lifecycle yang tidak tumpang tindih. Jangan masukkan biaya penutupan hipotetis.
+
+Deal history tidak lengkap, mapping OP ambigu, atau biaya/swap tidak dapat diatribusikan dengan andal menghasilkan UNKNOWN; jangan mengganti hasil dengan P/L volume tersisa. Untuk OP yang ownership-nya terverifikasi: net P/L < 0 ditutup; = 0 dan > 0 tidak ditutup oleh losing-OP rule; UNKNOWN ditutup. F-01 MIXED/UNKNOWN ownership guard lebih dahulu: aggregate netting position tidak boleh ditutup atau diubah saat ownership MIXED/UNKNOWN, termasuk ketika accounting result UNKNOWN.
+
+Contoh wajib: realized partial-exit P/L +100, remaining floating P/L -80, realized swap -2, attributable commissions/fees -15 = whole-OP net P/L **+3**, bukan -97.
+
 ### 5.6 Konflik yang mungkin dan penyelesaiannya
 
 | Konflik | Penyelesaian | Dijaga di | Uji |
@@ -418,6 +437,7 @@ Tidak ada teks pada bagian ini yang mengubah keputusan Owner, parameter, optimiz
 | 2026-12-24 | §4.1, §5.5, §12–§13 | Mencatat G-02/G-21 melalui A09: basis trading-day UTC, session union dan Friday entry/flatten policy; G-06 partial saat itu kemudian diselesaikan oleh A10 | Persetujuan eksplisit Owner atas G-02/G-21; G-06 numeric/default subdecisions dicatat terpisah melalui A10 |
 | 2026-12-24 | §5.5, §11–§13 | Menyelesaikan G-06 melalui A10: absolute spread cap 0.30 USD/oz untuk XAUUSD berkuotasi USD (points diturunkan dari SYMBOL_POINT aktif), relative cap <= 0.25 ATR_M5 bila G-01 valid, projected margin level >= 300%, equality diterima, serta fail-closed untuk data ATR/konversi/OrderCheck tidak valid | Persetujuan eksplisit Project Owner atas default baseline pengujian dan aturan batas; G-01 tetap OPEN secara terpisah |
 | 2026-12-24 | §5.5, §12–§13 | Menginkorporasikan A11 untuk F-01/F-02/F-03/F-06/F-08: early pre-break trigger; Friday CLOSED/holiday/early-close dan continuous-symbol handling; weekday session eligibility; DAILY_FLATTEN menutup net-loss atau UNKNOWN; normalisasi gold spread per mata uang dan satuan massa ke USD/oz | Persetujuan eksplisit Project Owner atas lima remediasi audit; tidak mengubah G-09 atau parameter/CSV schema |
+| 2026-12-25 | §5.5, §11–§13 | Menginkorporasikan ADR-002-A12: exclusive symbol ownership untuk akun netting; fail-closed MIXED/UNKNOWN tanpa close/modify posisi agregat; whole-OP lifecycle P/L termasuk realized partial exits, floating remainder, realized/current swap, commissions dan fees tepat satu kali | Persetujuan final Project Owner atas F-01/F-02; A11 dipertahankan sebagai catatan historis; dokumentasi/test-design only |
 
 ## 13. Register amandemen dan status proposal
 
@@ -434,10 +454,11 @@ ADR-002 tetap menjadi satu-satunya sumber normatif arsitektur. Dokumen di `docs/
 | ADR-002-A08 | ARCH-01 | portabilitas lintas-broker, Exness sebagai sampel, runtime/profile discovery, symbol mapping, broker-specific sessions, fail-closed unknown profile, cross-broker acceptance | Approved and incorporated 2026-12-24 |
 | ADR-002-A09 | G-02, G-06 (initial partial), G-21 | UTC trading-day boundary; London/New York union session and initial spread/margin measurement decisions; Friday entry-block, broker-symbol flatten and DAILY_LOCK losing-OP basis | Superseded for G-06 completion by A10; G-02/G-21 remain incorporated (2026-12-24) |
 | ADR-002-A10 | G-06 | Absolute spread cap 0.30 USD/oz; relative cap 0.25 ATR_M5 conditional on G-01; projected margin level minimum 300%; inclusive boundaries | Approved and incorporated 2026-12-24 |
-| ADR-002-A11 | F-01/F-02/F-03/F-06/F-08 (G-06/G-21) | Earlier pre-break entry-block trigger; Friday CLOSED and dated early-close handling; weekday sessions; DAILY_FLATTEN closes net-loss or UNKNOWN OPs; gold mass-unit + quote-currency normalization to USD/oz | Approved and incorporated 2026-12-24 |
+| ADR-002-A11 | F-01/F-02/F-03/F-06/F-08 (G-06/G-21) | Earlier pre-break entry-block trigger; Friday CLOSED and dated early-close handling; weekday sessions; DAILY_FLATTEN closes net-loss or UNKNOWN OPs; gold mass-unit + quote-currency normalization to USD/oz | Approved and incorporated 2026-12-24; preserved as historical evidence |
+| ADR-002-A12 | F-01/F-02 | Netting-account exclusive symbol ownership and whole-OP lifecycle P/L reconstruction; supersedes/refines earlier F-01/F-02 treatment for the 2026-12-25 PR #8 Owner Decision Pack | Approved and incorporated 2026-12-25 |
 | ADR-002-A06 | AR-04/05/06, CV-01..CV-05, CV-08/09 | event families, counterfactual, dataset/run provenance, major schema proposal | Proposed |
 
-Keputusan G-01 sampai G-30 dicatat pada `docs/decisions/strategy-decision-register.md`. Daftar itu non-normatif; status setiap item mengikuti persetujuan eksplisit pemilik. Keputusan arsitektur di luar G-01 sampai G-30 dicatat terpisah pada bagian Architecture Decisions di register yang sama. G-22 disetujui pada 2026-12-20 untuk hierarki identitas; skala numerik dan aturan 1-ULP disetujui serta diinkorporasikan melalui A07 pada 2026-12-21. ARCH-01/A08 diinkorporasikan pada 2026-12-24; G-02/A09, G-06/A10–A11, dan G-21/A09–A11 diinkorporasikan pada 2026-12-24. G-01 tetap OPEN secara terpisah dan menjadi prasyarat aktivasi relative spread berbasis ATR. `docs/open-items.md` adalah indeks ringkas menuju register tersebut.
+Keputusan G-01 sampai G-30 dicatat pada `docs/decisions/strategy-decision-register.md`. Daftar itu non-normatif; status setiap item mengikuti persetujuan eksplisit pemilik. Keputusan arsitektur di luar G-01 sampai G-30 dicatat terpisah pada bagian Architecture Decisions di register yang sama. G-22 disetujui pada 2026-12-20 untuk hierarki identitas; skala numerik dan aturan 1-ULP disetujui serta diinkorporasikan melalui A07 pada 2026-12-21. ARCH-01/A08 diinkorporasikan pada 2026-12-24; G-02/A09, G-06/A10–A11, dan G-21/A09–A11 diinkorporasikan pada 2026-12-24; F-01/F-02/A12 diinkorporasikan pada 2026-12-25. G-01 tetap OPEN secara terpisah dan menjadi prasyarat aktivasi relative spread berbasis ATR. `docs/open-items.md` adalah indeks ringkas menuju register tersebut.
 
 Spesifikasi evaluasi CSV berada di `docs/evaluation/`; kontrak coding B0 dan roadmap berada di `docs/coding/`; proses governance dan audit tercatat di `docs/governance/` dan `docs/audit/`. Dokumen turunan tersebut tidak boleh mengalahkan ADR-002. Jika ditemukan konflik, hentikan implementasi terkait dan amandemen ADR-002 terlebih dahulu.
 
