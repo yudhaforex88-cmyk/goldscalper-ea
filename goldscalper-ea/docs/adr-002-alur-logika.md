@@ -236,7 +236,7 @@ Prioritas menentukan alasan utama yang dicatat. Efek semua guard yang aktif teta
 
 #### F-01 — Kepemilikan simbol pada akun netting (APPROVED, 2026-12-25; A12)
 
-1. Validasi `ACCOUNT_MARGIN_MODE` saat inisialisasi. Perilaku akun hedging tidak berubah.
+1. Validasi `ACCOUNT_MARGIN_MODE` saat inisialisasi dan klasifikasikan model posisi. `ACCOUNT_MARGIN_MODE_RETAIL_HEDGING` mempertahankan perilaku hedging yang ada tanpa perubahan; model netting (`ACCOUNT_MARGIN_MODE_RETAIL_NETTING` dan `ACCOUNT_MARGIN_MODE_EXCHANGE`) tunduk pada exclusive symbol ownership.
 2. Akun netting hanya didukung bila setiap simbol yang dikelola eksklusif dikendalikan GoldScalper. Sebelum melanjutkan pengelolaan posisi yang sudah ada, validasi kesinambungan kepemilikan menggunakan stable position identifier dan deal history.
 3. Magic Number saja bukan bukti kepemilikan eksklusif atas volume posisi netting agregat. Pantau transaksi trading eksternal yang memengaruhi simbol netting yang dikelola; transaksi manual atau EA lain pada simbol tersebut menjadikan ownership MIXED/UNKNOWN.
 4. Saat ownership MIXED/UNKNOWN: blok exposure baru dan pending fills untuk simbol itu; jangan close, partial close, reverse, atau modify posisi agregat; jangan menghitung volume yang diasumsikan milik EA; pertahankan broker-side protective orders tanpa perubahan; keluarkan critical diagnostic yang menyebut simbol dan kegagalan ownership; minta intervensi Owner/operator.
