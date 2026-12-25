@@ -39,3 +39,32 @@
 | 29 | Normalized spread tepat USD 0.30/oz dan sedikit di atas | Equality diterima; nilai di atas cap ditolak |
 | 30 | Normalized cap perlu ditampilkan dalam points | Cap dikonversi balik ke native quote-price unit sebelum dibagi SYMBOL_POINT; tidak ada pembagian langsung USD/oz dengan native SYMBOL_POINT |
 | 31 | FX/mass conversion hilang, stale, non-finite atau konflik | Spread UNKNOWN; new exposure diblokir; protective management tetap berjalan |
+
+
+## A12 — F-01 netting ownership acceptance scenarios (2026-12-25)
+
+| # | Skenario | Hasil yang diharapkan |
+|---|---|---|
+| 32 | Pure GoldScalper netting position | Account margin mode terdeteksi; stable position identifier dan deal history membuktikan exclusive ownership; posisi dapat dilanjutkan pengelolaannya |
+| 33 | Manual trade dicampur dengan posisi GoldScalper pada simbol netting yang sama | Ownership menjadi MIXED/UNKNOWN; blok exposure dan pending fills; jangan close/partial close/reverse/modify posisi agregat; critical diagnostic |
+| 34 | Transaksi EA lain memengaruhi simbol netting yang dikelola | Perlindungan MIXED/UNKNOWN yang sama seperti transaksi manual |
+| 35 | Existing position saat initialization dengan continuity yang tidak dapat diverifikasi | Jangan resume management seolah-olah posisi eksklusif; fail closed untuk exposure/fills dan minta intervensi Owner/operator |
+| 36 | Deal history tidak lengkap untuk membuktikan ownership | Ownership UNKNOWN; tidak ada asumsi volume GoldScalper dari Magic Number saja |
+| 37 | MIXED/UNKNOWN terdeteksi saat broker-side protective order sudah ada | Broker-side protective order dipertahankan tanpa perubahan; aggregate position tidak dimodifikasi |
+| 38 | Recovery setelah simbol menjadi flat | Operasi baru hanya boleh dilanjutkan setelah exclusive ownership dibangun kembali dan tervalidasi |
+
+## A12 — F-02 whole-OP lifecycle P/L acceptance scenarios (2026-12-25)
+
+| # | Skenario | Hasil yang diharapkan |
+|---|---|---|
+| 39 | Satu partial exit profit, sisa volume floating loss | Seluruh realized partial-exit P/L ditambah floating P/L sisa volume dihitung |
+| 40 | Beberapa partial exit dengan realized P/L campuran | Semua realized exit P/L dijumlahkan satu kali pada OP lifecycle yang benar |
+| 41 | Partial exit menghasilkan realized loss | Realized loss tetap masuk ke whole-OP result, tidak diabaikan |
+| 42 | Entry dan partial-exit commissions/fees | Semua biaya entry dan partial-exit yang telah dibebankan dan teratribusikan dimasukkan tepat satu kali |
+| 43 | Fee diatribusikan menggunakan stable position identifier | Fee hanya masuk ke OP yang secara unik dipetakan ke position identifier tersebut |
+| 44 | Swap melintasi beberapa partial exits | Realized swap volume yang sudah keluar dan current swap volume tersisa dihitung pada ledger terpisah tanpa overlap |
+| 45 | Validasi no-double-counting | Setiap profit, swap, commission dan fee component dihitung tepat satu kali; tidak ada realized/current swap overlap |
+| 46 | Deal history tidak lengkap | Whole-OP accounting UNKNOWN; DAILY_FLATTEN menutup hanya bila F-01 ownership verified |
+| 47 | Fee tidak dapat diatribusikan secara unik | Whole-OP accounting UNKNOWN; jangan menghilangkan biaya atau menebak alokasi |
+| 48 | Net P/L negative, zero, positive dan UNKNOWN | Untuk ownership verified: negative CLOSE; zero/positive DO NOT CLOSE; UNKNOWN CLOSE. F-01 MIXED/UNKNOWN ownership tetap melarang aggregate modification |
+| 49 | Required arithmetic fixture: +100 / -80 / -2 / -15 | Whole-OP net P/L = +3; remaining-volume-only result -97 ditolak |
