@@ -497,10 +497,45 @@ def test_legacy_exception_manifest_rejects_unsupported_version() -> None:
 def test_legacy_exception_manifest_rejects_missing_required_entry_field() -> None:
     entry = _valid_legacy_manifest_entry()
     del entry["final_content_sha256"]
-    with pytest.raises(KeyError, match="final_content_sha256"):
+    with pytest.raises(ValueError, match="final_content_sha256"):
         lint_docs.parse_legacy_history_exceptions({
             "version": 1,
             "exceptions": [entry],
+        })
+
+
+def test_legacy_exception_manifest_rejects_missing_exceptions_field() -> None:
+    with pytest.raises(ValueError, match="missing required field: exceptions"):
+        lint_docs.parse_legacy_history_exceptions({"version": 1})
+
+
+@pytest.mark.parametrize("value", [None, {}, "1", 2, True, False])
+def test_legacy_exception_manifest_rejects_invalid_version_types_and_values(
+    value: object,
+) -> None:
+    with pytest.raises(ValueError, match="unsupported legacy history exception manifest version"):
+        lint_docs.parse_legacy_history_exceptions({
+            "version": value,
+            "exceptions": [],
+        })
+
+
+@pytest.mark.parametrize("value", [None, {}, "not-an-array", 1])
+def test_legacy_exception_manifest_rejects_non_array_exceptions_field(
+    value: object,
+) -> None:
+    with pytest.raises(ValueError, match="exceptions.*must be an array"):
+        lint_docs.parse_legacy_history_exceptions({
+            "version": 1,
+            "exceptions": value,
+        })
+
+
+def test_legacy_exception_manifest_rejects_non_object_entries() -> None:
+    with pytest.raises(ValueError, match="entry 0 must be an object"):
+        lint_docs.parse_legacy_history_exceptions({
+            "version": 1,
+            "exceptions": ["not-an-object"],
         })
 
 
