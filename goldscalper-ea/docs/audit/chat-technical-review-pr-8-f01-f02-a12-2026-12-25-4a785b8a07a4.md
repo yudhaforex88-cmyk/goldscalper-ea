@@ -217,3 +217,22 @@ The report records technical verification and non-blocking findings only. The Pr
 ## Erratum — acceptance-scenario cross-reference
 
 The F-01 matrix row for **F01-AC09 (critical diagnostic identifies affected symbol)** should cite scenario **33**, which explicitly requires a critical diagnostic, with scenario 34 inheriting the same MIXED/UNKNOWN protection for other-EA transactions. The earlier matrix citation to scenario 38 was incorrect: scenario 38 verifies flat-symbol recovery and supports **F01-AC10**. This correction changes only the evidence cross-reference; the acceptance requirement and verdict are unchanged.
+
+
+## Owner follow-up — Build Chat handoff (2026-12-25)
+
+The Project Owner agreed with the audit's recommended next action.
+
+**Build Chat is requested to perform documentation-only synchronization for the two findings below:**
+
+1. **AUD-PR8-F01-F02-01 (LOW):** Correct the B1 specification decision-summary heading so the 2026-12-24 A09/A10/A11 approvals are distinguished from the 2026-12-25 F-01/F-02 A12 approval.
+2. **AUD-PR8-F01-F02-02 (LOW):** Clarify in ADR-002 that the earlier A11-era DAILY_FLATTEN accounting summary is superseded/refined by the A12 whole-OP lifecycle P/L rule. Preserve the A11 amendment as unchanged historical evidence.
+
+**Constraints for Build Chat:**
+- Do not change the approved Owner decisions, strategy thresholds, parameters, optimizer ranges/steps, CSV schema or MQL5 source as part of this documentation synchronization.
+- Do not rewrite or alter A11 historical evidence.
+- Keep the two audit findings OPEN until the corrected documents are independently checked.
+- After remediation, provide the exact new Base SHA and Head SHA for a fresh audit.
+- This handoff is not approval to implement source code, merge PR #8 or release the EA.
+
+**Audit status:** The original exact-SHA verdict remains **VERIFIED WITH NON-BLOCKING FINDINGS** for reviewed Head `4a785b8a07a43b1840a16995072df925b7dc99511fd22b9868d0b0c3c372d077`. The Owner's agreement does not close either finding or extend the reviewed scope to a later HEAD.
