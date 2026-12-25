@@ -364,10 +364,10 @@ def test_legacy_exception_rejects_wrong_final_content_digest(tmp_path: Path, mon
 
 def test_legacy_exception_never_allows_deletion(tmp_path: Path, monkeypatch) -> None:
     base, report, initial, edit_one, edit_two = _make_legacy_audit_history(tmp_path, monkeypatch)
+    exceptions = _legacy_exception(report, initial, edit_one, edit_two)
     report.unlink()
     _git(tmp_path, "add", "-A")
     _git(tmp_path, "commit", "-m", "delete historical audit report")
-    exceptions = _legacy_exception(report, initial, edit_one, edit_two)
     errors = lint_docs.check_new_audit_file_history(base, exceptions)
     assert errors
     assert any("changed again" in error or "deletion is prohibited" in error for error in errors)
