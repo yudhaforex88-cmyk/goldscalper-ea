@@ -2,7 +2,7 @@
 
 **Decision date:** 2026-12-25  
 **Owner:** Project Owner  
-**Status:** APPROVED — incorporation into ADR-002 authorized  
+**Status:** APPROVED AND INCORPORATED INTO ADR-002  
 **Reference:** PR #8 — Owner Decision Pack, reviewed baseline HEAD `d408fc80c6313f473623c4b2efab3ee27f6859cf5190978547f5361cbec29200`  
 **Findings:** F-01 (netting account ownership); F-02 (partial-exit / whole-OP lifecycle P/L)  
 **Normative authority:** ADR-002 remains the sole normative source.
