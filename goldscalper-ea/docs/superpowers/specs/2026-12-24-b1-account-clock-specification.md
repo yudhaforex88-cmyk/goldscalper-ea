@@ -111,7 +111,7 @@ These are proposed contracts; exact field names/types are subject to implementat
 
 ### 3.4 Netting ownership and managed-symbol continuity — F-01 / A12 (APPROVED 2026-12-25)
 
-At initialization, read and validate the MT5 account margin mode. Hedging-account behavior remains unchanged. On a netting-mode account, each managed symbol must be exclusively controlled by GoldScalper; manual trades and other EAs must not share a managed symbol.
+At initialization, read and validate the MT5 account margin mode and classify the position-accounting model. Preserve `ACCOUNT_MARGIN_MODE_RETAIL_HEDGING` behavior unchanged. Apply exclusive symbol ownership to netting modes (`ACCOUNT_MARGIN_MODE_RETAIL_NETTING` and `ACCOUNT_MARGIN_MODE_EXCHANGE`): each managed symbol must be exclusively controlled by GoldScalper; manual trades and other EAs must not share a managed symbol.
 
 Before resuming an existing managed position, reconstruct and validate ownership continuity from its stable `POSITION_IDENTIFIER` and relevant deal history. A Magic Number is a transaction attribution field, not sufficient proof of exclusive ownership of aggregate netting volume. Maintain the ownership ledger against stable position identifiers and monitor every external trade transaction affecting a managed netting symbol.
 
