@@ -539,21 +539,32 @@ def test_legacy_exception_manifest_rejects_non_object_entries() -> None:
         })
 
 
+@pytest.mark.parametrize("payload", [[], "not-an-object", None])
+def test_legacy_exception_manifest_rejects_non_object_top_level_payload(
+    payload: object,
+) -> None:
+    with pytest.raises(ValueError, match="legacy history exception manifest must be an object"):
+        lint_docs.parse_legacy_history_exceptions(payload)
+    
 @pytest.mark.parametrize(
-    "field,value",
+    "field,value,diagnostic",
     [
-        ("path", 123),
-        ("initial_addition_commit", 123),
-        ("permitted_modification_commits", "not-a-list"),
-        ("final_content_sha256", []),
+        ("path", 123, "field 'path' must be a string"),
+        ("initial_addition_commit", 123, "field 'initial_addition_commit' must be a string"),
+        (
+            "permitted_modification_commits",
+            "not-a-list",
+            "field 'permitted_modification_commits' must be an array of strings",
+        ),
+        ("final_content_sha256", [], "field 'final_content_sha256' must be a string"),
     ],
 )
 def test_legacy_exception_manifest_rejects_malformed_entry_field_types(
-    field: str, value: object,
+    field: str, value: object, diagnostic: str,
 ) -> None:
     entry = _valid_legacy_manifest_entry()
     entry[field] = value
-    with pytest.raises((TypeError, ValueError)):
+    with pytest.raises(ValueError, match=diagnostic):
         lint_docs.parse_legacy_history_exceptions({
             "version": 1,
             "exceptions": [entry],
