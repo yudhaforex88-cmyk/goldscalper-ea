@@ -1,0 +1,4 @@
+# GoldScalper is an MT5/MQL5 project.
+# .mq5 files are detected as MQL5 by GitHub Linguist automatically.
+# .mqh is shared by MQL4 and MQL5, so scope its classification to the MQL5 source tree.
+goldscalper-ea/src/MQL5/**/*.mqh linguist-language=MQL5
