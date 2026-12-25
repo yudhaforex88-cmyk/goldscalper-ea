@@ -398,3 +398,31 @@ The immutable-history lint remediation is technically passing on the exact candi
 ### Build remediation status
 
 The Build Chat is addressing the findings through append-only changes to the regression test file and this checkpoint only. The trusted Base manifest, linter implementation, historical audit report, A11, A12, strategy, parameters, CSV schema, optimizer ranges, and MQL5 source remain outside the authorized change scope. No audit finding is considered VERIFIED/CLOSED until Audit Chat re-reviews the new exact Base/Head pair. PR #8 remains unmerged.
+
+
+## 16. PR #8 legacy exception manifest parser hardening (2026-12-25)
+
+### Owner authorization and scope
+
+- Project Owner explicitly authorized a limited change to `scripts/lint_docs.py` to enforce fail-closed validation of the trusted legacy exception manifest.
+- The parser now requires a JSON object, an integer version exactly equal to 1 (boolean values are rejected), and the required top-level `exceptions` array.
+- Each exception must be an object containing all four required fields. Field types are checked explicitly without coercing arbitrary values to strings. Commit IDs and content digests retain strict lowercase 64-character hexadecimal validation.
+- Duplicate paths, duplicate permitted commit IDs, conflicting initial/permitted commits, non-protected paths, and malformed schema values remain rejected.
+- The trusted Base manifest itself was not modified.
+
+### Implementation and regression tests
+
+- Parser implementation commit: `e427c351bea7dbdbcc87895fc3cb489196659a57872441dc4f69b6b2af7089f4`.
+- Regression-test commit: `2d2a91468e81b66383d513a995d47fe89c45c2b4e56652d66e597f8d2233c5be`.
+- New tests cover missing top-level `exceptions`, invalid version types/values (including booleans), non-array `exceptions`, non-object entries, and missing/malformed required fields, in addition to the previously added duplicate-path/commit and report A/report B isolation cases.
+- Push CI #454 (run ID `51808275758`) completed SUCCESS on candidate HEAD `2d2a91468e81b66383d513a995d47fe89c45c2b4e56652d66e597f8d2233c5be`. Python syntax validation, MQL5 include dependency lint (28 files), documentation/immutable-history lint, and pytest all passed; test result: 119 passed.
+- Pull Request CI for this exact candidate SHA is still pending and must be confirmed before the final audit handoff.
+
+### Protected evidence integrity
+
+- Historical report Git blob remains `6ddd478a5229e961d291a01b2a1cabed70caf674e508987125b80b53b0cac492`; expected raw-content SHA-256 pin remains `b41ec3c429f9eb596c57faee4d7f3b2f27705d07bf697993a0bc8793c1b4c38d`.
+- A11 blob remains `c50525cd94cc9ce315148fece8c99fff5dcad1539813aa6c3d86f76aa773973d`.
+- A12 blob remains `235633255df3e5b2560d5cfceddcc21c41f2c3dbc09df2ef7465a1a36bbba27c`.
+- Trusted Base manifest blob remains `ff7c7b1c7f9d870c141e7d16b3901f594e21427764b46dca14efbef08ede950d`.
+- No historical audit report, A11/A12, strategy, parameters, CSV schema, optimizer ranges, or MQL5 source was modified.
+- The exact final checkpoint candidate and matching Push/PR CI results must be appended as a subsequent entry once the checkpoint update itself has passed CI. No audit finding is declared VERIFIED/CLOSED until Audit Chat reviews the final exact Base/Head pair.
