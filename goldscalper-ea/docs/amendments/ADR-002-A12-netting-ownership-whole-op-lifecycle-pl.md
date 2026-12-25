@@ -9,7 +9,7 @@
 
 ## 1. Owner approval and relationship to A11
 
-The Project Owner approved the exact F-01 and F-02 decisions in the 2026-12-25 handoff. This is a later, more detailed decision record for the F-01/F-02 scope in PR #8. Preserve ADR-002-A11 unchanged as historical evidence. A12 does not rewrite or revoke A11's 2026-12-24 approval record; A12 controls where the current F-01/F-02 requirements below refine or supersede the earlier, less-detailed account-ownership and DAILY_FLATTEN accounting wording. A11 provisions for its other findings remain unchanged.
+The Project Owner approved the exact F-01 and F-02 decisions in the 2026-12-25 handoff. This is a later, more detailed decision record for the F-01/F-02 scope in PR #8. Preserve ADR-002-A11 unchanged as historical evidence. A12 does not rewrite or revoke A11's 2026-12-24 approval record; A12 is the controlling current decision for F-01 netting-account ownership and refines/supersedes the earlier, less-detailed DAILY_FLATTEN accounting wording for F-02. A11 provisions for its other findings remain unchanged.
 
 A12 approval does not close findings on behalf of Audit Chat, authorize source implementation, authorize PR merge, or authorize release. The documentation and test-design changes must be independently checked by Audit Chat against the exact resulting SHA.
 
@@ -17,7 +17,7 @@ A12 approval does not close findings on behalf of Audit Chat, authorize source i
 
 **Approved decision: Option B — Exclusive Symbol Ownership.**
 
-1. Validate the MT5 account margin mode during initialization. Preserve existing hedging-account behavior unchanged.
+1. Validate the MT5 account margin mode during initialization and classify the position-accounting model. Preserve `ACCOUNT_MARGIN_MODE_RETAIL_HEDGING` behavior unchanged; apply exclusive symbol ownership to netting modes `ACCOUNT_MARGIN_MODE_RETAIL_NETTING` and `ACCOUNT_MARGIN_MODE_EXCHANGE`.
 2. A netting-mode account may be used only when each managed symbol is exclusively controlled by GoldScalper.
 3. Before resuming management of an existing managed position, validate ownership continuity from stable position identifiers and the relevant deal history. A Magic Number by itself is not proof that GoldScalper owns the aggregate netting volume.
 4. Maintain ownership tracking using stable position identifiers and deal history. Monitor external trade transactions that affect each managed netting symbol.
