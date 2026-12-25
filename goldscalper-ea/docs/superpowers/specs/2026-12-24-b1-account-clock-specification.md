@@ -410,18 +410,23 @@ CI/Python tests, MetaEditor compilation, MT5 live smoke tests and Strategy Teste
 
 ## 10. Owner decisions and current disposition
 
-The following decisions are APPROVED AND INCORPORATED through A09/A10/A11 (2026-12-24):
+### G-02 / G-06 / G-21 — Owner decisions incorporated through A09/A10/A11 (APPROVED, 2026-12-24)
+
+| Finding / decision | Incorporated disposition |
+|---|---|
+| G-21 / A11 | OP1 entries and pending fills block at the earlier of Friday 19:00 UTC or 60 minutes before the validated final session close before a weekly interruption; pending OP2/OP3 cancel before same-tick fill. |
+| G-21 / A11 | Friday CLOSED, dated holidays and early closes use the final validated preceding session. Continuous symbols without a weekly break require separate Owner policy; unknown schedules block dependent exposure/fills. |
+| F-03 / G-06/G-21 / A11 | London/New York sessions are Monday–Friday in each timezone's local calendar; weekly block remains until the next validated weekly session opens; ordinary session gate remains mandatory. |
+| F-06 / G-21 / A11 — HISTORICAL DISPOSITION, REFINED BY A12 | A11 recorded the DAILY_FLATTEN disposition for net-loss or UNKNOWN results. For current PR #8 F-02 accounting, A12 supersedes/refines the earlier accounting basis with the whole-OP lifecycle formula below; A11 remains unchanged historical evidence. |
+| F-07 / G-06 engineering validation | OrderCheck must return true and retcode 0; margin_level is the controlling metric, finite and >= 300%. margin == 0 does not bypass the threshold. |
+| F-08 / G-06 / A11 | All gold spread values are normalized by quote currency and mass unit to USD per troy ounce; missing/invalid metadata is UNKNOWN and blocks exposure. |
+
+### F-01 / F-02 — Owner decisions incorporated through ADR-002-A12 (APPROVED, 2026-12-25)
 
 | Finding / decision | Incorporated disposition |
 |---|---|
 | F-01 / A12 | Netting accounts require exclusive GoldScalper ownership per managed symbol; MIXED/UNKNOWN ownership blocks exposure/fills, prohibits aggregate close/modify, preserves broker-side protection and requires flat-symbol recovery. Hedging behavior is unchanged. |
-| F-02 / A12 | DAILY_FLATTEN uses whole-OP lifecycle P/L, including realized partial exits, remaining floating P/L, realized/current swap and attributable commissions/fees exactly once; incomplete/ambiguous accounting is UNKNOWN. The F-01 ownership guard takes precedence. |
-| G-21 / A11 | OP1 entries and pending fills block at the earlier of Friday 19:00 UTC or 60 minutes before the validated final session close before a weekly interruption; pending OP2/OP3 cancel before same-tick fill. |
-| G-21 / A11 | Friday CLOSED, dated holidays and early closes use the final validated preceding session. Continuous symbols without a weekly break require separate Owner policy; unknown schedules block dependent exposure/fills. |
-| F-03 / G-06/G-21 | London/New York sessions are Monday–Friday in each timezone's local calendar; weekly block remains until the next validated weekly session opens; ordinary session gate remains mandatory. |
-| F-06 / G-21 | DAILY_FLATTEN closes a position with net P/L < 0 or UNKNOWN. Commission/fee attribution uses stable position identifier and documented cost convention. |
-| F-07 / G-06 engineering validation | OrderCheck must return true and retcode 0; margin_level is the controlling metric, finite and >= 300%. margin == 0 does not bypass the threshold. |
-| F-08 / G-06 | All gold spread values are normalized by quote currency and mass unit to USD per troy ounce; missing/invalid metadata is UNKNOWN and blocks exposure. |
+| F-02 / A12 | DAILY_FLATTEN uses the Whole OP Net P/L formula in ADR-002 §5.5: realized trade P/L + remaining floating P/L + realized swap + current position swap + attributable commissions + attributable fees. Realized partial exits and realized swap are mandatory components; every component is counted exactly once. Incomplete/ambiguous accounting is UNKNOWN. F-01 ownership precedence remains controlling. |
 
 G-01 remains independently OPEN and gates activation of the ATR-relative spread test. Added acceptance cases are specified in ADR-002-A11 §6. No source implementation is authorized until Audit Chat has reviewed the exact documentation HEAD, the Project Owner has accepted/merged the documentation PR, and the B1 implementation plan is reconciled.
 
