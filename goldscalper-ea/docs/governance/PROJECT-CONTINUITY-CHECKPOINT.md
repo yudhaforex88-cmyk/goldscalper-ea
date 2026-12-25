@@ -426,3 +426,13 @@ The Build Chat is addressing the findings through append-only changes to the reg
 - Trusted Base manifest blob remains `ff7c7b1c7f9d870c141e7d16b3901f594e21427764b46dca14efbef08ede950d`.
 - No historical audit report, A11/A12, strategy, parameters, CSV schema, optimizer ranges, or MQL5 source was modified.
 - The exact final checkpoint candidate and matching Push/PR CI results must be appended as a subsequent entry once the checkpoint update itself has passed CI. No audit finding is declared VERIFIED/CLOSED until Audit Chat reviews the final exact Base/Head pair.
+
+
+## 17. Parser-hardening checkpoint CI confirmation (2026-12-25)
+
+- Candidate HEAD after parser and regression-test implementation: `2d2a91468e81b66383d513a995d47fe89c45c2b4e56652d66e597f8d2233c5be`.
+- Push CI #454 (run ID `51808275758`) on that exact candidate completed SUCCESS with 119 tests passed; Python syntax, MQL5 include dependency lint, and documentation/immutable-history lint all passed.
+- The checkpoint update recording this validation was committed as `5110748e5d2262eaa5037a0594c85d15aa77a8d884c0c01e1b1c3b2ac44bbdf6`.
+- Push CI #455 (run ID `51808355871`) on checkpoint candidate `5110748e5d2262eaa5037a0594c85d15aa77a8d884c0c01e1b1c3b2ac44bbdf6` completed SUCCESS; all validation steps passed and pytest reported 119 passed.
+- No Pull Request CI run has yet been observed for either exact candidate SHA `2d2a9146...` or `5110748e...`. The latest PR #8 head is the latter; a PR-event validation on the final exact SHA remains outstanding.
+- PR #8 remains Open / Ready for Review / Not Merged. Audit Chat must review the final exact Base/Head pair after required CI evidence is complete. No finding is declared VERIFIED/CLOSED by Build Chat.
