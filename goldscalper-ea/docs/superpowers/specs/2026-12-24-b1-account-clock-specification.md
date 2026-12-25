@@ -101,8 +101,13 @@ No broker name, trade-server name, timezone offset, server DST rule or credentia
 
 Do not overload `AccountProfile` with symbol-specific properties. Proposed separation:
 - `BrokerIdentity`: company/server identity and account type labels.
-- `AccountProfile`: currency, trade mode, margin mode, leverage, account capability status.
-- `SymbolTradingSpec`: per-symbol trading properties and managed-symbol capability state.
+- `BrokerTimePolicy`: server-to-UTC conversion metadata and validity.
+- `AccountProfile`: currency, trade mode, margin mode, leverage and account capability status.
+- `SymbolTradingSpec`: symbol, digits, point, tick size/value, contract size, volume min/max/step, calculation/trading modes and specification status.
+- `BrokerSessionSchedule`: regular weekly trade sessions and dated exceptions.
+- `ClockSnapshot`: raw server timestamp, resolved UTC timestamp if known, trading-day key if resolved, session status and confidence/source version.
+
+These are proposed contracts; exact field names/types are subject to implementation review. They do not amend `Types.mqh` until the Owner approves the design and the implementation PR is opened.
 
 ### 3.4 Netting ownership and managed-symbol continuity — F-01 / A12 (APPROVED 2026-12-25)
 
@@ -113,16 +118,6 @@ Before resuming an existing managed position, reconstruct and validate ownership
 Ownership states must distinguish at least EXCLUSIVE, MIXED and UNKNOWN. If an external manual/other-EA transaction affects a managed netting symbol, or history cannot establish continuity, mark that symbol MIXED/UNKNOWN. Then block new exposure and pending fills for that symbol; do not close, partially close, reverse, or modify the aggregate position; do not calculate an assumed GoldScalper-owned sub-volume; preserve existing broker-side protective orders without modification; emit a critical diagnostic naming the symbol and ownership failure; and require Owner/operator intervention. This ownership guard takes precedence over any accounting-based close disposition.
 
 Recovery is permitted only after the symbol is flat and exclusive GoldScalper ownership has been re-established and validated. Never silently apply hedging-style volume ownership assumptions to a netting position.
-Do not overload `AccountProfile` with symbol-specific properties. Proposed separation:
-
-- `BrokerIdentity`: company/server identity and account type labels.
-- `BrokerTimePolicy`: server-to-UTC conversion metadata and validity.
-- `AccountProfile`: currency, trade mode, margin mode, leverage, account capability status.
-- `SymbolTradingSpec`: symbol, digits, point, tick size/value, contract size, volume min/max/step, calculation/trading modes and specification status.
-- `BrokerSessionSchedule`: regular weekly trade sessions and dated exceptions.
-- `ClockSnapshot`: raw server timestamp, resolved UTC timestamp if known, trading-day key if resolved, session status and confidence/source version.
-
-These are proposed contracts; exact field names/types are subject to implementation review. They do not amend `Types.mqh` until the Owner approves the design and the implementation PR is opened.
 
 ## 4. Clock source and deterministic time normalization
 
@@ -399,7 +394,7 @@ If time/profile resolution is UNKNOWN:
 | F02-AC11 | Accounting UNKNOWN | Close during DAILY_FLATTEN only when F-01 ownership is verified |
 | F02-AC12 | +100 / -80 / -2 / -15 fixture | Whole-OP net P/L is +3, not -97 |
 
-### 9.6 Evidence requirements
+### 9.5 Evidence requirements
 
 For acceptance, record:
 - Exact repository commit SHA and source-file SHA-256.
