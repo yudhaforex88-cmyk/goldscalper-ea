@@ -12,6 +12,7 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWLIST_RELATIVE_PATH = "docs/audit/immutable-history-allowlist.json"
+LEGACY_HISTORY_EXCEPTIONS_RELATIVE_PATH = "docs/audit/legacy-history-exceptions-2026-12-25.json"
 ALLOWLIST_PATH = ROOT / ALLOWLIST_RELATIVE_PATH
 LINK_RE = re.compile(r"!?(?:\[[^\]]*\])\((<[^>]+>|[^\s)]+)(?:\s+[\"'][^)]*[\"'])?\)")
 REFERENCE_DEF_RE = re.compile(r"^\s{0,3}\[([^\]]+)\]:\s*(\S+)", re.MULTILINE)
@@ -231,6 +232,45 @@ def load_allowlist(base_ref: str | None = None) -> dict[str, str]:
     return dict(BOOTSTRAP_ALLOWLIST)
 
 
+def parse_legacy_history_exceptions(payload: dict) -> dict[str, dict]:
+    """Validate narrowly scoped legacy exceptions stored in trusted Base history."""
+    if payload.get("version") != 1:
+        raise ValueError("unsupported legacy history exception manifest version")
+    result: dict[str, dict] = {}
+    for item in payload.get("exceptions", []):
+        path = normalize_repo_path(str(item["path"]))
+        initial = str(item["initial_addition_commit"])
+        commits = [str(value) for value in item["permitted_modification_commits"]]
+        digest = str(item["final_content_sha256"])
+        if not is_protected_audit_path(path):
+            raise ValueError(f"legacy exception path is not protected audit evidence: {path}")
+        if not re.fullmatch(r"[0-9a-f]{64}", initial):
+            raise ValueError(f"invalid initial-addition commit for {path}")
+        if not commits or any(not re.fullmatch(r"[0-9a-f]{64}", value) for value in commits):
+            raise ValueError(f"invalid permitted modification commits for {path}")
+        if len(set(commits)) != len(commits) or initial in commits:
+            raise ValueError(f"duplicate or conflicting commits in legacy exception for {path}")
+        if not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"invalid final SHA-256 for {path}")
+        if path in result:
+            raise ValueError(f"duplicate legacy exception path: {path}")
+        result[path] = {
+            "initial_addition_commit": initial,
+            "permitted_modification_commits": set(commits),
+            "final_content_sha256": digest,
+        }
+    return result
+
+
+def load_legacy_history_exceptions(base_ref: str) -> dict[str, dict]:
+    """Load exception policy only from the trusted PR Base, never candidate files."""
+    if not ref_contains_path(base_ref, LEGACY_HISTORY_EXCEPTIONS_RELATIVE_PATH):
+        return {}
+    trusted_path = git_path_from_repository_root(LEGACY_HISTORY_EXCEPTIONS_RELATIVE_PATH)
+    raw = git_output("show", f"{base_ref}:{trusted_path}")
+    return parse_legacy_history_exceptions(json.loads(raw))
+
+
 def check_bootstrap_allowlist(base_ref: str) -> list[str]:
     if allowlist_exists_in_ref(base_ref) or not ALLOWLIST_PATH.is_file():
         return []
@@ -283,12 +323,18 @@ def audit_history_base_ref(base_ref: str) -> str:
     )
 
 
-def check_new_audit_file_history(base_ref: str) -> list[str]:
-    """Allow a new audit/evidence file once; block any later commit that edits or deletes it."""
+def check_new_audit_file_history(
+    base_ref: str, exceptions: dict[str, dict] | None = None,
+) -> list[str]:
+    """Allow new audit files once; tolerate only exact trusted legacy commit exceptions."""
+    exceptions = exceptions or {}
     commits = git_output(
         "rev-list", "--reverse", "--topo-order", f"{base_ref}..HEAD"
     ).splitlines()
     first_added_commit: dict[str, str] = {}
+    seen_exception_commits: dict[str, set[str]] = {
+        path: set() for path in exceptions
+    }
     errors: list[str] = []
     for commit in commits:
         parent_line = git_output("rev-list", "--parents", "-n", "1", commit).split()
@@ -306,17 +352,49 @@ def check_new_audit_file_history(base_ref: str) -> list[str]:
             if not is_protected_audit_path(normalized):
                 continue
             if status.startswith("A"):
-                first_added_commit.setdefault(normalized, commit)
+                if normalized not in first_added_commit:
+                    first_added_commit[normalized] = commit
+                else:
+                    errors.append(f"{path}: audit/evidence path was added more than once")
                 continue
             original_commit = first_added_commit.get(normalized)
+            exception = exceptions.get(normalized)
+            if (
+                status.startswith("M")
+                and exception
+                and original_commit == exception["initial_addition_commit"]
+                and commit in exception["permitted_modification_commits"]
+            ):
+                seen_exception_commits[normalized].add(commit)
+                continue
             if original_commit:
                 errors.append(
                     f"{path}: audit/evidence file added in {original_commit[:12]} "
                     f"was changed again in {commit[:12]}; new audit records must be "
                     "complete in their first commit. Add corrections as a new dated file."
                 )
-    return errors
+            elif status.startswith("D"):
+                errors.append(f"{path}: audit/evidence deletion is prohibited")
 
+    for path, exception in exceptions.items():
+        if path not in first_added_commit:
+            continue
+        if first_added_commit[path] != exception["initial_addition_commit"]:
+            errors.append(
+                f"{path}: legacy exception initial-addition commit does not match trusted Base policy"
+            )
+        expected_commits = exception["permitted_modification_commits"]
+        if seen_exception_commits[path] != expected_commits:
+            errors.append(
+                f"{path}: legacy exception commit set mismatch; "
+                f"expected {sorted(expected_commits)}, saw {sorted(seen_exception_commits[path])}"
+            )
+        actual_digest = blob_sha(path)
+        if actual_digest != exception["final_content_sha256"]:
+            errors.append(
+                f"{path}: final content SHA-256 does not match trusted legacy exception pin"
+            )
+    return errors
 
 def blob_sha(path: str) -> str | None:
     candidate = ROOT / normalize_repo_path(path)
@@ -356,7 +434,8 @@ def lint_repository(base_ref: str | None = None) -> list[str]:
         try:
             changes = changed_paths(base_ref)
             history_base = audit_history_base_ref(base_ref)
-            errors.extend(check_new_audit_file_history(history_base))
+            legacy_exceptions = load_legacy_history_exceptions(base_ref)
+            errors.extend(check_new_audit_file_history(history_base, legacy_exceptions))
             allowlist = load_allowlist(base_ref)
             hashes = {
                 normalize_repo_path(path): digest for _status, path in changes
