@@ -412,7 +412,9 @@ Bagian ini adalah indeks non-normatif, bukan tempat menetapkan default sementara
 
 - **G-02 / A09 — INCORPORATED:** trading-day berbasis UTC dengan batas inklusif 00:00:00 UTC; konversi waktu server memakai profil historis tervalidasi; swap rollover terpisah.
 - **G-06 / A10–A11 — INCORPORATED:** London/New York weekday union; absolute spread cap 0.30 USD/troy ounce untuk semua simbol gold yang didukung setelah normalisasi mata uang dan satuan massa; native points dihitung dari spread native dibagi `SYMBOL_POINT`; setiap points-equivalent cap harus dikonversi kembali ke native quote-price units terlebih dahulu; relative spread <= 0.25 ATR_M5 hanya jika G-01 valid; projected margin level >= 300%; equality diterima; data wajib yang tidak valid menghasilkan UNKNOWN dan memblokir exposure baru.
-- **G-21 / A09–A11 — INCORPORATED:** pre-break block pada waktu lebih awal antara Jumat 19:00 UTC dan 60 menit sebelum final session close tervalidasi; perlakuan Friday CLOSED/holiday/early close dan continuous-symbol; DAILY_FLATTEN menutup posisi net-loss atau UNKNOWN sesuai atribusi biaya yang disetujui.
+- **G-21 / A09–A11 — INCORPORATED:** pre-break block pada waktu lebih awal antara Jumat 19:00 UTC dan 60 menit sebelum final session close tervalidasi; perlakuan Friday CLOSED/holiday/early close dan continuous-symbol. DAILY_FLATTEN kini memakai whole-OP lifecycle P/L menurut F-02/A12, dengan UNKNOWN ditutup hanya jika ownership terverifikasi; F-01 MIXED/UNKNOWN ownership melarang modifikasi posisi agregat.
+- **F-01 / ARCH-02 / A12 — INCORPORATED:** akun netting memerlukan exclusive GoldScalper ownership per managed symbol; MIXED/UNKNOWN fail-closed, tanpa close/modify aggregate position dan dengan perlindungan broker-side tetap.
+- **F-02 / G-21 / A12 — INCORPORATED:** DAILY_FLATTEN mengevaluasi realized partial exits, remaining floating P/L, realized/current swap, serta attributable commissions/fees tepat satu kali.
 - **ARCH-01 / A08 — INCORPORATED:** portabilitas lintas broker dengan Exness sebagai sampel, bukan batas dukungan.
 
 ### Keputusan yang tetap OPEN
