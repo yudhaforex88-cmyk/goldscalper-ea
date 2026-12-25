@@ -195,3 +195,80 @@ Normative distinction:
 - Automated MQL5/MT5 execution is not part of this documentation remediation and remains NOT TESTED.
 - Audit Chat must read exact Base SHA `3d7bf1c193992c21afb48b4eb1d128478646c29a2dfaacd7894ce3d0964f90ac` and the live PR #8 Head SHA at handoff time, inspect the actual diff and test scenarios, and issue a new dated report. Build Chat must not self-certify closure.
 
+
+
+## 12. PR #8 immutable audit-history lint remediation — 2026-12-25
+
+**Checkpoint status: OWNER APPROVED / POLICY CHANGE NOT YET IMPLEMENTED.**
+
+### Exact repository state at this checkpoint
+
+- Repository: `yudhaforex88-cmyk/goldscalper-ea`.
+- PR: #8 — Open / Ready for Review / Not merged.
+- Base branch: `docs/g22-document-control`.
+- Base SHA: `3d7bf1c193992c21afb48b4eb1d128478646c29a2dfaacd7894ce3d0964f90ac`.
+- Head branch: `docs/b1-account-clock-design`.
+- PR HEAD verified from live GitHub: `ce99f9cf1ac949d8dbc32d9d3cf5eaac03a7642dc1a7b8320b16779d17992fba`.
+- Latest Audit Chat report: `docs/audit/chat-technical-re-review-pr-8-f01-f02-2026-12-25-3f251457e65a.md`.
+- Report publication commit: `ce99f9cf1ac949d8dbc32d9d3cf5eaac03a7642dc1a7b8320b16779d17992fba`.
+- Reviewed substantive snapshot: `3f251457e65a2092868529883cf552113e849cdb41d53f2beda93e27f64081fe`.
+- Audit findings AUD-PR8-F01-F02-01 and AUD-PR8-F01-F02-02 are VERIFIED/CLOSED at that substantive snapshot. Do not reopen without new evidence.
+
+### CI evidence and blocking failure
+
+- Push CI #431, run ID `51741174719`, completed SUCCESS on report-publication HEAD `ce99f9cf...`; documentation lint and automated tests passed.
+- Pull Request CI #432, run ID `51741178166`, completed FAILURE on the same HEAD; documentation lint failed and tests were skipped.
+- Earlier PR CI #430, run ID `51740556475`, failed on substantive snapshot `3f251457...` for the same immutable-history reason.
+- Workflow difference: push lint compares against `BEFORE_SHA`; PR lint compares against the trusted Base branch and scans the full commit range since that Base. Therefore the historical violation remains visible to PR lint even though later push runs pass.
+
+### Root cause — historical audit report edited after first creation
+
+The file below was added and then edited twice within the PR history:
+
+`docs/audit/chat-technical-review-pr-8-f01-f02-a12-2026-12-25-4a785b8a07a4.md`
+
+- Initial addition commit: `7e85161b9028`.
+- Subsequent erratum edit: `c95dfb5c5944`.
+- Subsequent Owner-handoff edit: `6eafe39500dc`.
+- Current Git blob ID observed at this checkpoint: `6ddd478a5229e961d291a01a2b1cabed70caf674e508987125b80b53b0cac492`.
+
+The linter function `check_new_audit_file_history()` allows a protected audit file's first addition but flags every later modification/deletion in the scanned range. This is a pre-existing history-policy violation, not a defect in the newest append-only report. The newest report is a separate newly added file and must remain unchanged.
+
+### Project Owner decision — approved 2026-12-25 in this Build Chat
+
+The Project Owner approved a narrowly bounded legacy exception for this one historical audit path and the two already-identified edit commits only:
+
+- Path: `docs/audit/chat-technical-review-pr-8-f01-f02-a12-2026-12-25-4a785b8a07a4.md`.
+- Permitted historical edit commits: `c95dfb5c5944` and `6eafe39500dc`, following initial addition `7e85161b9028`.
+- The implementation must pin the final file content using a verified SHA-256 digest, not merely rely on the Git blob ID above.
+- The exception must be loaded from trusted Base history (not candidate-controlled content), be restricted to this exact path and exact historical commits, and must not grant permission for future edits.
+- All other audit/evidence history enforcement remains active. New corrections must be separate dated files.
+
+This is an explicit exception to the immutable-history lint policy, not permission to rewrite or delete the historical report. Record the approval in the policy change rationale and identify the exact Owner approval date/context. Do not broaden the exception or shift the global policy baseline.
+
+### Next Build Chat actions
+
+1. Reconfirm live PR #8 Base and HEAD before editing; this checkpoint commit itself may advance HEAD.
+2. Calculate and independently verify the exact SHA-256 of the current historical report bytes.
+3. Implement the narrow trusted-base exception for the one path and the two named legacy edit commits only. Keep the general append-only rule unchanged for all other files and future commits.
+4. Add focused tests proving:
+   - the two named legacy commits are tolerated only for the pinned path and pinned final digest;
+   - a different commit touching the same path fails;
+   - another audit file modified after addition fails;
+   - audit-file deletion fails;
+   - candidate-branch edits to the trusted policy/allowlist cannot authorize themselves.
+5. Run local documentation lint and the complete automated test suite.
+6. Push the remediation and require both Push CI and PR CI SUCCESS on the same resulting exact HEAD.
+7. Verify A11/A12 and the historical audit report bytes remain unchanged; verify no source, strategy, locked parameter inventory, optimizer, or CSV changes.
+8. Give Audit Chat an exact-SHA follow-up handoff with Base SHA, resulting Head SHA, remediation commit, changed files, root-cause explanation, and both CI run IDs/results.
+
+### Non-negotiable boundaries
+
+- Do not amend, rewrite, delete, or overwrite the historical audit report or its commits.
+- Do not modify A11 or A12, ADR-002, Owner-approved strategy decisions, MQL5 source, parameter inventory v0.1, optimizer ranges/steps, or CSV schema.
+- Do not bypass documentation lint or weaken immutable-audit enforcement globally.
+- Do not merge PR #8 and do not start B1 source implementation.
+- Audit Chat remains read-only for code, policy, branch and PR changes; its narrow publication permission remains append-only audit-report documentation only.
+- Project Owner retains authority over policy changes, acceptance, merge and release.
+
+**Current gate:** Owner-approved narrow legacy exception is pending implementation and exact-SHA Audit Chat follow-up. No remediation commit exists yet. PR #8 remains unmerged; B1 source implementation remains blocked.
