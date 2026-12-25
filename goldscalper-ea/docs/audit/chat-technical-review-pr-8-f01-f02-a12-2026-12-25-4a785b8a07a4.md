@@ -212,3 +212,8 @@ This audit made no changes to source code, strategy, parameters, ADR/specificati
 The report records technical verification and non-blocking findings only. The Project Owner retains final acceptance, risk decisions, merge and release authority. No source implementation, merge or release is authorized by this report.
 
 **Final verdict: VERIFIED WITH NON-BLOCKING FINDINGS.**
+
+
+## Erratum — acceptance-scenario cross-reference
+
+The F-01 matrix row for **F01-AC09 (critical diagnostic identifies affected symbol)** should cite scenario **33**, which explicitly requires a critical diagnostic, with scenario 34 inheriting the same MIXED/UNKNOWN protection for other-EA transactions. The earlier matrix citation to scenario 38 was incorrect: scenario 38 verifies flat-symbol recovery and supports **F01-AC10**. This correction changes only the evidence cross-reference; the acceptance requirement and verdict are unchanged.
