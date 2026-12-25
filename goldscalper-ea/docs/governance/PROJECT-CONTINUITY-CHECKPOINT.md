@@ -334,3 +334,42 @@ At base HEAD ae207978704e97fb2fa92b0cd28292a794ecfc713a83731e37cf81c5a3cdb14b:
 - A12 blob remains 235633255df3e5b2560d5cfceddcc21c41f2c3dbc09df2ef7465a1a36bbba27c.
 - No MQL5 source, strategy, locked parameter inventory v0.1, optimizer range/step, or CSV schema change was made by this lint remediation.
 - No merge, B1 source implementation, or release is authorized.
+
+
+## 14. PR #8 immutable audit-history lint remediation — exact-HEAD validation (2026-12-25)
+
+This section supersedes the pending-validation note in §13.
+
+### Exact validated repository pair
+
+- Trusted Base branch: docs/g22-document-control.
+- Live Base branch HEAD: ae207978704e97fb2fa92b0cd28292a794ecfc713a83731e37cf81c5a3cdb14b.
+- Candidate branch: docs/b1-account-clock-design.
+- Exact validated candidate HEAD: b24a7ceee125dc8ea7d9c647cf7e41c012727fe2e7514043f1b12803c53a724e.
+- PR #8 remains Open / Ready for Review / Not Merged.
+- PR #7 remains Open / Draft / Not Merged.
+- GitHub PR event metadata and merge-base still report 3d7bf1c193992c21afb48b4eb1d128478646c29a2dfaacd7894ce3d0964f90ac. The PR workflow explicitly fetched origin/docs/g22-document-control, and the live branch ref was ae207978704e97fb2fa92b0cd28292a794ecfc713a83731e37cf81c5a3cdb14b. Use the live branch HEAD as the trusted policy Base for exact-SHA review, and record the PR event's merge-base metadata as a separate reference.
+
+### Exact-HEAD CI
+
+Both runs validated candidate HEAD b24a7ceee125dc8ea7d9c647cf7e41c012727fe2e7514043f1b12803c53a724e:
+
+- Push CI #445 — run ID 51751915526 — SUCCESS.
+- Pull Request CI #446 — run ID 51751923926 — SUCCESS.
+- Both jobs completed Python syntax validation, MQL5 include dependency lint, documentation/immutable-history/change-impact lint, and the automated test suite.
+- Automated tests: 97 passed.
+- PR CI logs confirm the workflow fetched origin/docs/g22-document-control and reported documentation lint passed.
+
+### Remediation outcome
+
+- The exact trusted-base exception was loaded from the Base branch, not from candidate content.
+- The historical report remained byte-identical: Git blob 6ddd478a5229e961d291a01a2b1cabed70caf674e508987125b80b53b0cac492; SHA-256 b41ec3c429f9eb596c57faee4d7f3b2f27705d07bf697993a0bc8793c1b4c38d.
+- A11 remains blob c50525cd94cc9ce315148fece8c99fff5dcad1539813aa6c3d86f76aa773973d.
+- A12 remains blob 235633255df3e5b2560d5cfceddcc21c41f2c3dbc09df2ef7465a1a36bbba27c.
+- The linter and regression test files are byte-identical between the live Base branch and candidate branch.
+- No MQL5 source, strategy, locked parameter inventory v0.1, optimizer ranges/steps, or CSV schema was changed by this remediation.
+- No PR was merged. No B1 source implementation or release was started.
+
+### Remaining governance gate
+
+The immutable-history lint remediation is technically passing on the exact candidate HEAD above. It is not an Audit Chat disposition or Project Owner merge decision. Audit Chat must re-review the exact Base/Head pair and report its findings. PR #8 remains unmerged until all required audit, Owner, reviewer, and repository gates are satisfied.
