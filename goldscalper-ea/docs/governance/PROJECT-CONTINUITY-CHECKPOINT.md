@@ -272,3 +272,65 @@ This is an explicit exception to the immutable-history lint policy, not permissi
 - Project Owner retains authority over policy changes, acceptance, merge and release.
 
 **Current gate:** Owner-approved narrow legacy exception is pending implementation and exact-SHA Audit Chat follow-up. No remediation commit exists yet. PR #8 remains unmerged; B1 source implementation remains blocked.
+
+
+## 13. PR #8 immutable audit-history lint remediation — implementation checkpoint (2026-12-25)
+
+**Owner authorization:** Project Owner approved the narrowly scoped legacy exception described in §12. This section records implementation status; it does not grant merge or source-implementation authority.
+
+### Trusted policy baseline
+
+The exception manifest and linter support were introduced on the PR #8 base branch, docs/g22-document-control, so PR #8 reads the exception from trusted Base history rather than from its candidate branch.
+
+- Current base branch HEAD at this checkpoint: ae207978704e97fb2fa92b0cd28292a794ecfc713a83731e37cf81c5a3cdb14b.
+- PR #7 remains Open / Draft / not merged. Its head branch is also PR #8's base branch; no merge was performed.
+- Immutable exception manifest: docs/audit/legacy-history-exceptions-2026-12-25.json.
+- Manifest blob SHA: ff7c7b1c7f9d870c141e7d16b3901f594e21427764b46dca14efbef08ede950d.
+- Manifest is a newly added audit-policy record. Once present in the PR #8 Base, modifications/deletion are rejected by the general append-only rule.
+- Trusted-base loader reads the manifest using git show with the Base ref; candidate working-tree contents cannot authorize themselves.
+
+### Exact one-time legacy exception
+
+- Historical report path: docs/audit/chat-technical-review-pr-8-f01-f02-a12-2026-12-25-4a785b8a07a4.md.
+- Initial addition: 7e85161b90282d7ab2a1b2d4c66b27983e054b0a9c78f30c2af276a786017725.
+- Permitted historical edit 1: c95dfb5c594433c227119670d5b37a95bc4cfe1ba293e0c53c43210276e0051b.
+- Permitted historical edit 2: 6eafe39500dc2527d22023c7f6f6534f6e2343a57ddc34df332117bccb0cc7e8.
+- Final report byte SHA-256: b41ec3c429f9eb596c57faee4d7f3b2f27705d07bf697993a0bc8793c1b4c38d.
+- No future edit is authorized. Any future correction must be a separate dated audit file.
+- All other audit/evidence additions, modifications and deletions remain subject to the original append-only enforcement.
+
+### Linter and regression coverage
+
+The trusted-base branch contains:
+- scripts/lint_docs.py: loads legacy exception metadata only from the trusted Base ref; requires the exact initial-addition commit, exact two permitted modification commits, and exact final content SHA-256; rejects any additional edit or deletion.
+- tests/python/test_lint_docs.py: adds regression coverage for the exact historical exception, unlisted later edits, wrong digest, deletion, unrelated audit-file modification, trusted-Base loading, candidate self-authorization rejection, and exception-manifest immutability.
+
+The PR #8 branch was synchronized to the same linter and test-file blobs:
+- Linter blob: ab11f5ff28f63315cdf38164e928fd8e70ff6c551659e6b3be893b6bf98c4586.
+- Test blob: 68dd2c3f8cc1ff53ab1710826804ab84a9a768270c53c07a48dd4109ad242a91.
+- PR #8 synchronization commits: a86d5109405ec7cdc4aac67755b547bd41240aa936b2631b15be8aa99c02f739 and 6bbd7fb3dbf8ad131801ea1bb50d3a498bf6dfc04c9ffb3f9549f835658f90f0.
+
+### Validation on the trusted-base branch
+
+At base HEAD ae207978704e97fb2fa92b0cd28292a794ecfc713a83731e37cf81c5a3cdb14b:
+- Push CI #440 — run ID 51751671124 — SUCCESS.
+- Pull Request CI #441 — run ID 51751677948 — SUCCESS.
+- Both jobs passed Python syntax, MQL5 include dependency lint, documentation/immutable-history/change-impact lint, and the complete automated test suite.
+
+### PR #8 status and next gate
+
+- PR #8 branch remains docs/b1-account-clock-design.
+- PR #8 candidate HEAD before this checkpoint update: 6bbd7fb3dbf8ad131801ea1bb50d3a498bf6dfc04c9ffb3f9549f835658f90f0.
+- Its current base branch ref is docs/g22-document-control at ae207978704e97fb2fa92b0cd28292a794ecfc713a83731e37cf81c5a3cdb14b. The PR API's stored base SHA may still show the earlier merge-base snapshot; use the live branch ref and CI's fetched Base ref for exact review.
+- Earlier PR #8 Push CI #433 SUCCESS and PR CI #434 FAILURE refer to the pre-exception Base state and are not final validation for this remediation.
+- A new PR #8 branch commit is required to trigger exact-HEAD Push CI and PR CI against the updated trusted Base. Both must succeed on the same final Head SHA.
+- Reconfirm the historical report blob, A11 and A12 blobs, changed-file scope, and CI logs before Audit Chat handoff.
+- Audit Chat must re-review the resulting exact Base/Head SHA. Build Chat must not declare any audit finding VERIFIED/CLOSED.
+
+### Integrity baseline
+
+- Historical report Git blob remains 6ddd478a5229e961d291a01a2b1cabed70caf674e508987125b80b53b0cac492; byte SHA-256 remains pinned above.
+- A11 blob remains c50525cd94cc9ce315148fece8c99fff5dcad1539813aa6c3d86f76aa773973d.
+- A12 blob remains 235633255df3e5b2560d5cfceddcc21c41f2c3dbc09df2ef7465a1a36bbba27c.
+- No MQL5 source, strategy, locked parameter inventory v0.1, optimizer range/step, or CSV schema change was made by this lint remediation.
+- No merge, B1 source implementation, or release is authorized.
