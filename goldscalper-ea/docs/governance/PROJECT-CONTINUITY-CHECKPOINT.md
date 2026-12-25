@@ -436,3 +436,44 @@ The Build Chat is addressing the findings through append-only changes to the reg
 - Push CI #455 (run ID `51808355871`) on checkpoint candidate `5110748e5d2262eaa5037a0594c85d15aa77a8d884c0c01e1b1c3b2ac44bbdf6` completed SUCCESS; all validation steps passed and pytest reported 119 passed.
 - No Pull Request CI run has yet been observed for either exact candidate SHA `2d2a9146...` or `5110748e...`. The latest PR #8 head is the latter; a PR-event validation on the final exact SHA remains outstanding.
 - PR #8 remains Open / Ready for Review / Not Merged. Audit Chat must review the final exact Base/Head pair after required CI evidence is complete. No finding is declared VERIFIED/CLOSED by Build Chat.
+
+
+## 18. PR #8 immutable-history audit follow-up — INCONCLUSIVE review and remediation (2026-12-26)
+
+### Exact audit record
+
+- Trusted Base branch: `docs/g22-document-control`.
+- Exact live Base HEAD at the audit handoff: `ae207978704e97fb2fa92b0cd28292a794ecfc713a83731e37cf81c5a3cdb14b`.
+- Candidate branch: `docs/b1-account-clock-design`.
+- Exact candidate Head reviewed by Audit Chat: `be24c0502a53586c1e01494bf9d34c64bda430ca231eaa7a8fc8dd5d6878d279`.
+- Audit Chat disposition: **INCONCLUSIVE**.
+- Append-only audit report: `docs/audit/chat-technical-follow-up-review-pr-8-immutable-history-2026-12-26-be24c050.md`.
+- Audit report publication commit: `bc0cbfbc449dca3beac3985661cb6395676451b61869f2320c05867fd99213fc`.
+
+### Audit findings and Build remediation scope
+
+- `AUD-PR8-IH-01`: Audit Chat verified the dedicated manifest-deletion test. It asserts status `D` is rejected by append-only enforcement.
+- `AUD-PR8-IH-02`: Audit Chat requested explicit top-level non-object payload cases (`list`, `string`, `null`) and field-specific `ValueError` assertions for all four required entry fields.
+- `AUD-PR8-IH-03`: This entry records the exact review pair, CI evidence, missing PR-event evidence, disposition, and audit publication reference without rewriting earlier checkpoint sections.
+
+Build Chat is authorized to change only `goldscalper-ea/tests/python/test_lint_docs.py` and this checkpoint for these findings. The trusted Base manifest, historical audit report, A11, A12, linter implementation, strategy, parameters, ADR, and unrelated governance remain unchanged. No finding is declared VERIFIED/CLOSED by Build Chat.
+
+### CI evidence at the reviewed candidate
+
+- Push CI #456 — run ID `51808447555` — SUCCESS on exact Head `be24c0502a53586c1e01494bf9d34c64bda430ca231eaa7a8fc8dd5d6878d279`.
+- Pytest: `119 passed`; Python syntax, MQL5 include dependency lint, and documentation/immutable-history/change-impact lint passed.
+- No PR-event workflow run was available for that exact candidate at the time of Audit Chat review. Push CI #456 is not a substitute for PR-event validation. Earlier PR CI #450 belongs to a different SHA and is not applicable.
+
+### Workflow trigger investigation
+
+- The candidate workflow `.github/workflows/ci.yml` declares an unfiltered `pull_request:` trigger, in addition to push and workflow_dispatch.
+- The workflow's PR branch path is configured to check out `github.event.pull_request.head.sha` and lint against `origin/GITHUB_BASE_REF`.
+- The GitHub Actions lookup for event `pull_request` returned no run for exact candidate `be24c050...`; the corresponding `push` lookup returned Push CI #456.
+- The absence is therefore confirmed at the workflow-run lookup level. The available evidence does not establish whether GitHub skipped event delivery, failed to register the event, or suppressed the run for another repository-level reason. Do not claim a definitive root cause without event-history or Actions diagnostics.
+
+### Governance status
+
+- PR #8 remains Open / Ready for Review / Not Merged.
+- The exact Head requires a genuine PR-event CI run before the CI evidence gate can be considered complete.
+- No history rewrite, force-push, synthetic ref manipulation, merge, B1 source implementation, or release is authorized.
+- Audit Chat must re-review the subsequent exact Base/Head pair. Project Owner retains final acceptance and merge authority.
