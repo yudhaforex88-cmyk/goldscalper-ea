@@ -373,3 +373,28 @@ Both runs validated candidate HEAD b24a7ceee125dc8ea7d9c647cf7e41c012727fe2e7514
 ### Remaining governance gate
 
 The immutable-history lint remediation is technically passing on the exact candidate HEAD above. It is not an Audit Chat disposition or Project Owner merge decision. Audit Chat must re-review the exact Base/Head pair and report its findings. PR #8 remains unmerged until all required audit, Owner, reviewer, and repository gates are satisfied.
+
+
+## 15. PR #8 immutable audit-history lint — Audit Chat follow-up and low-finding remediation (2026-12-25)
+
+### Exact audit review and publication record
+
+- Trusted Base branch: `docs/g22-document-control`.
+- Live Base HEAD: `ae207978704e97fb2fa92b0cd28292a794ecfc713a83731e37cf81c5a3cdb14b`.
+- Candidate branch at follow-up audit: `docs/b1-account-clock-design`.
+- Candidate HEAD reviewed by Audit Chat: `f443a991a16a36f9caaea7e4468370680fd5e02894e829698b762839eddfe1b0`.
+- PR metadata merge-base: `3d7bf1c193992c21afb48b4eb1d128478646c29a2dfaacd7894ce3d0964f90ac`; this remains distinct from the live trusted Base HEAD.
+- Audit Chat disposition: **PASS WITH NON-BLOCKING FINDINGS**.
+- Append-only audit report: `docs/audit/chat-technical-follow-up-review-pr-8-immutable-history-2026-12-25-f443a991a16a.md`.
+- Audit report-only publication commit: `2c783b591e1753eab680bf550ddd2386d17f5e8933edd490d548d5b0524fd807`.
+- On that publication commit, Push CI #449 (run ID `51761220576`) and PR CI #450 (run ID `51761227396`) both completed SUCCESS; each run executed Python syntax validation, MQL5 include dependency lint, documentation/immutable-history/change-impact lint, and the test suite (97 passed).
+
+### Audit findings requiring follow-up
+
+- `AUD-PR8-IH-01`: add a dedicated regression test proving deletion of the trusted legacy exception manifest is rejected.
+- `AUD-PR8-IH-02`: add parser negative tests for duplicate paths, duplicate permitted commit IDs, unsupported versions, missing required entry fields, malformed field types, and exact-path isolation between report A and report B.
+- `AUD-PR8-IH-03`: this checkpoint entry records the prior exact-SHA review and publication CI evidence without rewriting earlier history.
+
+### Build remediation status
+
+The Build Chat is addressing the findings through append-only changes to the regression test file and this checkpoint only. The trusted Base manifest, linter implementation, historical audit report, A11, A12, strategy, parameters, CSV schema, optimizer ranges, and MQL5 source remain outside the authorized change scope. No audit finding is considered VERIFIED/CLOSED until Audit Chat re-reviews the new exact Base/Head pair. PR #8 remains unmerged.
