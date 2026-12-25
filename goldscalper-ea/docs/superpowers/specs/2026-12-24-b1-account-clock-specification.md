@@ -1,7 +1,7 @@
 # B1 Account & Clock Engine — Technical Specification Proposal
 
 **Document ID:** GS-B1-SPEC-2026-12-24  
-**Status:** DRAFT / AUDIT REMEDIATION IN PROGRESS — OWNER DECISIONS RECORDED; INDEPENDENT RE-AUDIT PENDING  
+**Status:** DOCUMENTATION REMEDIATION — F-01/F-02 OWNER DECISIONS APPROVED 2026-12-25; AUDIT CHAT EXACT-HEAD REVIEW PENDING  
 **Baseline repository:** `yudhaforex88-cmyk/goldscalper-ea`  
 **Baseline branch:** `docs/g22-document-control`  
 **Baseline HEAD:** `3d7bf1c193992c21afb48b4eb1d128478646c29a2dfaacd7894ce3d0964f90ac`  
@@ -9,7 +9,7 @@
 **Normative authority:** `docs/adr-002-alur-logika.md` and the Owner decision register  
 **Purpose:** define the B1 engineering design and make G-02, G-06 and G-21 decision requirements explicit before implementation.
 
-> G-02, G-06 and G-21 are Owner-approved and incorporated through ADR-002-A09/A10/A11 (2026-12-24). A11 resolves audit findings F-01/F-02/F-03/F-06/F-08. G-01 remains independently OPEN and gates activation of the relative ATR spread test. These approvals do not change CSV schema or authorize source implementation before this documentation PR is independently re-audited, accepted/merged and the B1 implementation plan is reconciled.
+> G-02, G-06 and G-21 are Owner-approved and incorporated through ADR-002-A09/A10/A11 (2026-12-24). The later Owner-approved ADR-002-A12 (2026-12-25) is authoritative for the current PR #8 F-01 netting-ownership and F-02 whole-OP lifecycle accounting requirements; A11 remains unchanged historical evidence. G-01 remains independently OPEN and gates activation of the relative ATR spread test. These approvals do not change CSV schema or authorize source implementation. Audit Chat must review the resulting exact HEAD before Owner acceptance/merge.
 
 > **Approved architecture and strategy overlay — ARCH-01/A08, G-02/A09, G-06/A10–A11 and G-21/A09–A11 (2026-12-24):** Exness remains a sample profile only. G-02/G-06/G-21 are incorporated; A11 amends pre-break timing, holiday/early-close and continuous-symbol handling, weekday session eligibility, DAILY_LOCK UNKNOWN closure, and gold spread normalization to USD/oz. G-01 remains OPEN independently.
 
@@ -99,6 +99,20 @@ No broker name, trade-server name, timezone offset, server DST rule or credentia
 
 ### 3.3 Account facts versus symbol specification
 
+Do not overload `AccountProfile` with symbol-specific properties. Proposed separation:
+- `BrokerIdentity`: company/server identity and account type labels.
+- `AccountProfile`: currency, trade mode, margin mode, leverage, account capability status.
+- `SymbolTradingSpec`: per-symbol trading properties and managed-symbol capability state.
+
+### 3.4 Netting ownership and managed-symbol continuity — F-01 / A12 (APPROVED 2026-12-25)
+
+At initialization, read and validate the MT5 account margin mode. Hedging-account behavior remains unchanged. On a netting-mode account, each managed symbol must be exclusively controlled by GoldScalper; manual trades and other EAs must not share a managed symbol.
+
+Before resuming an existing managed position, reconstruct and validate ownership continuity from its stable `POSITION_IDENTIFIER` and relevant deal history. A Magic Number is a transaction attribution field, not sufficient proof of exclusive ownership of aggregate netting volume. Maintain the ownership ledger against stable position identifiers and monitor every external trade transaction affecting a managed netting symbol.
+
+Ownership states must distinguish at least EXCLUSIVE, MIXED and UNKNOWN. If an external manual/other-EA transaction affects a managed netting symbol, or history cannot establish continuity, mark that symbol MIXED/UNKNOWN. Then block new exposure and pending fills for that symbol; do not close, partially close, reverse, or modify the aggregate position; do not calculate an assumed GoldScalper-owned sub-volume; preserve existing broker-side protective orders without modification; emit a critical diagnostic naming the symbol and ownership failure; and require Owner/operator intervention. This ownership guard takes precedence over any accounting-based close disposition.
+
+Recovery is permitted only after the symbol is flat and exclusive GoldScalper ownership has been re-established and validated. Never silently apply hedging-style volume ownership assumptions to a netting position.
 Do not overload `AccountProfile` with symbol-specific properties. Proposed separation:
 
 - `BrokerIdentity`: company/server identity and account type labels.
@@ -229,15 +243,34 @@ The pre-break block remains active throughout the validated interruption. Releas
 
 London and New York session windows are eligible Monday through Friday in each named timezone's own local calendar. Saturday and Sunday are ineligible even when a broker symbol reports a Sunday opening session. The windows remain a union, start-inclusive/end-exclusive, with independent versioned DST rules.
 
-### 6.5 DAILY_LOCK losing-OP rule and UNKNOWN action
+### 6.5 DAILY_LOCK disposition and ownership precedence — G-21 / A12
 
-During `DAILY_FLATTEN`, close an OP when reconstructed per-position net P/L is strictly below zero or UNKNOWN. A result equal to or above zero is not closed under the losing-OP rule.
+For a GoldScalper OP whose ownership is verified under F-01, `DAILY_FLATTEN` evaluates whole-OP lifecycle net P/L as defined in §6.6. Close when whole-OP net P/L is strictly below zero or UNKNOWN. Do not close when it is zero or positive under the losing-OP rule.
 
-Reconstruct using current floating position profit, current position swap, and commissions/fees already charged and attributable to the same stable position identifier (`POSITION_IDENTIFIER` / `DEAL_POSITION_ID`), including entry and partial-exit deals. Preserve broker-reported cost signs; do not add hypothetical future close costs. If deal history is incomplete, a fee cannot be allocated unambiguously, or any input is missing/inconsistent, classify as UNKNOWN and close it during `DAILY_FLATTEN`. G-09 remains responsible for deposits, withdrawals, credits, balance adjustments and equity-baseline treatment.
+F-01 MIXED/UNKNOWN ownership has precedence over the accounting disposition: do not close, partially close, reverse or modify an aggregate netting position with MIXED/UNKNOWN ownership, even if its accounting result is UNKNOWN. Preserve broker-side protective orders unchanged and require Owner/operator intervention.
 
-### 6.6 Owner approval and source references
+G-09 remains responsible for deposits, withdrawals, credits, balance adjustments and equity-baseline treatment.
 
-The Project Owner approved F-01/F-02/F-03/F-06 on 2026-12-24; normative record is ADR-002-A11. A11 supplements A09 and does not change G-09. Regular sessions are sourced from `SymbolInfoSessionTrade()`; dated holiday/early-close exceptions require independently validated profile data.
+### 6.6 Whole-OP lifecycle P/L reconstruction — F-02 / A12 (APPROVED 2026-12-25)
+
+Use stable `POSITION_IDENTIFIER` / `DEAL_POSITION_ID` values and an explicit, unique OP-to-position mapping. Reconstruct the complete OP lifecycle:
+
+`Whole OP Net P/L = Realized Trade P/L + Remaining Floating P/L + Realized Swap + Current Position Swap + Attributable Commissions + Attributable Fees`
+
+- **Realized trade P/L:** sum broker-reported realized profit/loss from all partial exits and other exit deals mapped to the OP, including all exited portions.
+- **Remaining floating P/L:** include the current floating profit/loss of the remaining open volume.
+- **Realized swap:** include swap already realized on deals for exited volume.
+- **Current position swap:** include the current swap on the remaining open position only. Keep this separate from realized swap so the same swap is not counted twice.
+- **Commissions and fees:** include attributable entry and exit commissions/fees already charged, including partial exits. Count each deal component exactly once.
+- Preserve broker-reported signs. Do not include hypothetical future closing costs.
+
+If deal history is incomplete, the OP-to-position mapping is ambiguous/non-unique, or any commission, fee or swap cannot be attributed reliably, classify the whole-OP result as UNKNOWN. Do not substitute remaining-volume P/L. Apply the F-02 UNKNOWN=CLOSE disposition only when F-01 ownership is verified; F-01 MIXED/UNKNOWN ownership protection takes precedence.
+
+Required arithmetic fixture: realized partial-exit P/L +100, remaining floating P/L -80, realized swap -2 and attributable commissions/fees -15 must yield whole-OP net P/L **+3**, not -97.
+
+### 6.7 Owner approval and source references
+
+The 2026-12-25 F-01/F-02 decisions are recorded in ADR-002-A12 and incorporated in ADR-002 §5.5/§11–§13. A11 remains preserved historical evidence for its 2026-12-24 approvals; A12 is the current detailed authority for F-01 netting ownership and F-02 whole-OP accounting. Regular sessions are sourced from `SymbolInfoSessionTrade()`; dated holiday/early-close exceptions require independently validated profile data.
 ## 7. Proposed module boundaries and APIs
 
 Names below are illustrative contracts for design review, not existing functions and not final public API names.
@@ -340,11 +373,33 @@ If time/profile resolution is UNKNOWN:
 | B1-FR-06 | Pending-cancel timing | Exactly follows Owner-approved option |
 | B1-FR-07 | Flatten offset | Exact approved interval before resolved close |
 | B1-FR-08 | Position ownership filter | Only Owner-approved position scope is targeted |
-| B1-DL-01 | Net P/L just below zero | Exact approved losing classification |
-| B1-DL-02 | Net P/L equal to zero | Exact approved boundary result |
-| B1-DL-03 | Cost allocation incomplete | Explicit unknown/error handling; no silent profit assumption |
+| B1-DL-01 | Whole-OP net P/L below zero | Close only when F-01 ownership is verified |
+| B1-DL-02 | Whole-OP net P/L equal to zero | Do not close under losing-OP rule |
+| B1-DL-03 | Whole-OP accounting UNKNOWN | Close only when ownership is verified; F-01 MIXED/UNKNOWN ownership guard prohibits aggregate modification |
+| F01-AC01 | Hedging account | Existing hedging-account behavior is unchanged |
+| F01-AC02 | Netting account | Each managed symbol requires exclusive GoldScalper ownership |
+| F01-AC03 | Existing position at initialization | Resume only when stable identifier and deal-history continuity verify ownership |
+| F01-AC04 | Manual transaction on managed netting symbol | Ownership becomes MIXED/UNKNOWN; symbol exposure/fills blocked |
+| F01-AC05 | Other-EA transaction on managed netting symbol | Same MIXED/UNKNOWN protection as manual transaction |
+| F01-AC06 | MIXED/UNKNOWN ownership | Block new exposure and pending fills for affected symbol |
+| F01-AC07 | MIXED/UNKNOWN aggregate position | Never automatically close, partially close, reverse or modify aggregate position |
+| F01-AC08 | Broker-side protective order exists | Preserve existing protective orders without modification |
+| F01-AC09 | Ownership failure diagnostic | Critical diagnostic identifies affected symbol and ownership failure |
+| F01-AC10 | Recovery after ownership failure | Resume only after symbol is flat and exclusive ownership is re-established and validated |
+| F02-AC01 | Realized partial exits | Include realized P/L from every partial exit in the OP lifecycle |
+| F02-AC02 | Remaining open volume | Include current floating P/L |
+| F02-AC03 | Swap accounting | Include realized swap and current remaining-position swap without duplication |
+| F02-AC04 | Entry/partial-exit costs | Include attributable entry and exit commissions/fees already charged |
+| F02-AC05 | Component uniqueness | Count every commission, fee and swap component exactly once |
+| F02-AC06 | Lifecycle identity | Require stable position identifier and explicit unique OP mapping |
+| F02-AC07 | Incomplete deal history | Classify whole-OP result as UNKNOWN |
+| F02-AC08 | Unassignable/ambiguous cost | Classify whole-OP result as UNKNOWN |
+| F02-AC09 | Future close cost | Exclude hypothetical future closing costs |
+| F02-AC10 | Negative/zero/positive whole-OP P/L | Negative closes; zero and positive do not close under losing-OP rule |
+| F02-AC11 | Accounting UNKNOWN | Close during DAILY_FLATTEN only when F-01 ownership is verified |
+| F02-AC12 | +100 / -80 / -2 / -15 fixture | Whole-OP net P/L is +3, not -97 |
 
-### 9.5 Evidence requirements
+### 9.6 Evidence requirements
 
 For acceptance, record:
 - Exact repository commit SHA and source-file SHA-256.
@@ -364,14 +419,16 @@ The following decisions are APPROVED AND INCORPORATED through A09/A10/A11 (2026-
 
 | Finding / decision | Incorporated disposition |
 |---|---|
-| F-01 / G-21 | OP1 entries and pending fills block at the earlier of Friday 19:00 UTC or 60 minutes before the validated final session close before a weekly interruption; pending OP2/OP3 cancel before same-tick fill. |
-| F-02 / G-21 | Friday CLOSED, dated holidays and early closes use the final validated preceding session. Continuous symbols without a weekly break require separate Owner policy; unknown schedules block dependent exposure/fills. |
+| F-01 / A12 | Netting accounts require exclusive GoldScalper ownership per managed symbol; MIXED/UNKNOWN ownership blocks exposure/fills, prohibits aggregate close/modify, preserves broker-side protection and requires flat-symbol recovery. Hedging behavior is unchanged. |
+| F-02 / A12 | DAILY_FLATTEN uses whole-OP lifecycle P/L, including realized partial exits, remaining floating P/L, realized/current swap and attributable commissions/fees exactly once; incomplete/ambiguous accounting is UNKNOWN. The F-01 ownership guard takes precedence. |
+| G-21 / A11 | OP1 entries and pending fills block at the earlier of Friday 19:00 UTC or 60 minutes before the validated final session close before a weekly interruption; pending OP2/OP3 cancel before same-tick fill. |
+| G-21 / A11 | Friday CLOSED, dated holidays and early closes use the final validated preceding session. Continuous symbols without a weekly break require separate Owner policy; unknown schedules block dependent exposure/fills. |
 | F-03 / G-06/G-21 | London/New York sessions are Monday–Friday in each timezone's local calendar; weekly block remains until the next validated weekly session opens; ordinary session gate remains mandatory. |
 | F-06 / G-21 | DAILY_FLATTEN closes a position with net P/L < 0 or UNKNOWN. Commission/fee attribution uses stable position identifier and documented cost convention. |
 | F-07 / G-06 engineering validation | OrderCheck must return true and retcode 0; margin_level is the controlling metric, finite and >= 300%. margin == 0 does not bypass the threshold. |
 | F-08 / G-06 | All gold spread values are normalized by quote currency and mass unit to USD per troy ounce; missing/invalid metadata is UNKNOWN and blocks exposure. |
 
-G-01 remains independently OPEN and gates activation of the ATR-relative spread test. Added acceptance cases are specified in ADR-002-A11 §6. No source implementation is authorized until the documentation PR is independently re-audited, accepted/merged and the B1 implementation plan is reconciled.
+G-01 remains independently OPEN and gates activation of the ATR-relative spread test. Added acceptance cases are specified in ADR-002-A11 §6. No source implementation is authorized until Audit Chat has reviewed the exact documentation HEAD, the Project Owner has accepted/merged the documentation PR, and the B1 implementation plan is reconciled.
 
 ### 10.1 Remaining prerequisites
 
@@ -403,7 +460,7 @@ Only after this documentation decision PR is accepted should the implementation 
 
 ---
 
-**Current disposition:** B1 engineering design drafted. G-02, G-06 and G-21 are APPROVED AND INCORPORATED. G-01 remains OPEN and gates activation of ATR-relative spread policy. No broker-specific identity value is committed as a constant. No MQL5 source, parameter, CSV schema or unapproved strategy default has been changed.
+**Current disposition:** B1 engineering design drafted. G-02, G-06 and G-21 are APPROVED AND INCORPORATED; F-01/F-02 are APPROVED AND INCORPORATED through A12. G-01 remains OPEN and gates activation of ATR-relative spread policy. No broker-specific identity value is committed as a constant. No MQL5 source, parameter, CSV schema or unapproved strategy default has been changed.
 
 
 ## 13. Evidence-based refinement for the Exness development baseline
@@ -482,4 +539,4 @@ G-01 ATR M5 definition and runtime validity remain OPEN. Until G-01 is approved 
 
 ### 13.6 Supersession and approval boundary
 
-A09 records G-02 and the initial G-21 policy; A10 completes G-06 numeric/session/spread/margin baselines; A11 amends G-21 for weekly-break/holiday/DAILY_LOCK handling and G-06 for weekday eligibility and all-gold USD/troy-ounce normalization. G-01 remains independently OPEN and does not reopen G-06. B1 source implementation may proceed only after the documentation decision PR is independently re-audited, accepted/merged, and the implementation plan is reconciled to the final ADR/spec.
+A09 records G-02 and the initial G-21 policy; A10 completes G-06 numeric/session/spread/margin baselines; A11 amends G-21 for weekly-break/holiday/DAILY_LOCK handling and G-06 for weekday eligibility and all-gold USD/troy-ounce normalization. G-01 remains independently OPEN and does not reopen G-06. B1 source implementation may proceed only after Audit Chat has reviewed the exact documentation HEAD, the Project Owner has accepted/merged the documentation PR, and the implementation plan is reconciled to the final ADR/spec.
