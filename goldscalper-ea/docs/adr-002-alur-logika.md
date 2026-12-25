@@ -244,6 +244,8 @@ Prioritas menentukan alasan utama yang dicatat. Efek semua guard yang aktif teta
 
 #### F-02 — Rekonstruksi whole-OP lifecycle P/L (APPROVED, 2026-12-25; A12)
 
+**Supersession and source-of-truth clarification:** A11 remains unchanged as historical evidence. Any earlier A11-era DAILY_FLATTEN accounting summary or wording that could be read as a complete formula is superseded/refined for F-02 by this A12 whole-OP lifecycle rule. For the current normative accounting basis, use only the formula and component rules in this subsection; do not apply a remaining-volume-only or competing A11-era formula.
+
 `Whole OP Net P/L = Realized Trade P/L + Remaining Floating P/L + Realized Swap + Current Position Swap + Attributable Commissions + Attributable Fees`
 
 Gunakan `POSITION_IDENTIFIER` / `DEAL_POSITION_ID` dan pemetaan OP-to-position yang eksplisit serta unik. Masukkan seluruh realized P/L partial exit, floating P/L volume tersisa, realized swap pada deal volume yang sudah keluar, current position swap pada volume tersisa, serta komisi dan fee entry/exit yang sudah dibebankan. Pertahankan tanda broker. Setiap komponen accounting dihitung tepat satu kali; realized swap dan current position swap harus berasal dari bagian lifecycle yang tidak tumpang tindih. Jangan masukkan biaya penutupan hipotetis.
@@ -408,14 +410,17 @@ Build debug memakai ASSERT; build live mencatat event invariant_violation dan ma
 
 Bagian ini adalah indeks non-normatif, bukan tempat menetapkan default sementara. Status dan teks keputusan G-01 sampai G-30 mengikuti `docs/decisions/strategy-decision-register.md`; keputusan yang telah disetujui hanya mengikat sesuai teks normatif pada ADR-002 dan riwayat inkorporasinya.
 
-### Keputusan yang telah diinkorporasikan per 2026-12-24
+### Keputusan yang telah diinkorporasikan — keputusan A09/A10/A11 tanggal 2026-12-24
 
 - **G-02 / A09 — INCORPORATED:** trading-day berbasis UTC dengan batas inklusif 00:00:00 UTC; konversi waktu server memakai profil historis tervalidasi; swap rollover terpisah.
 - **G-06 / A10–A11 — INCORPORATED:** London/New York weekday union; absolute spread cap 0.30 USD/troy ounce untuk semua simbol gold yang didukung setelah normalisasi mata uang dan satuan massa; native points dihitung dari spread native dibagi `SYMBOL_POINT`; setiap points-equivalent cap harus dikonversi kembali ke native quote-price units terlebih dahulu; relative spread <= 0.25 ATR_M5 hanya jika G-01 valid; projected margin level >= 300%; equality diterima; data wajib yang tidak valid menghasilkan UNKNOWN dan memblokir exposure baru.
-- **G-21 / A09–A11 — INCORPORATED:** pre-break block pada waktu lebih awal antara Jumat 19:00 UTC dan 60 menit sebelum final session close tervalidasi; perlakuan Friday CLOSED/holiday/early close dan continuous-symbol. DAILY_FLATTEN kini memakai whole-OP lifecycle P/L menurut F-02/A12, dengan UNKNOWN ditutup hanya jika ownership terverifikasi; F-01 MIXED/UNKNOWN ownership melarang modifikasi posisi agregat.
-- **F-01 / ARCH-02 / A12 — INCORPORATED:** akun netting memerlukan exclusive GoldScalper ownership per managed symbol; MIXED/UNKNOWN fail-closed, tanpa close/modify aggregate position dan dengan perlindungan broker-side tetap.
-- **F-02 / G-21 / A12 — INCORPORATED:** DAILY_FLATTEN mengevaluasi realized partial exits, remaining floating P/L, realized/current swap, serta attributable commissions/fees tepat satu kali.
+- **G-21 / A09–A11 — INCORPORATED:** pre-break block pada waktu lebih awal antara Jumat 19:00 UTC dan 60 menit sebelum final session close tervalidasi; perlakuan Friday CLOSED/holiday/early close dan continuous-symbol. **Catatan supersession:** A11's earlier DAILY_FLATTEN accounting wording is historical and is not a complete F-02 formula; A12 supersedes/refines that accounting basis. For current DAILY_FLATTEN accounting, refer to F-02/A12 and the Whole OP Net P/L formula in §5.5 below. F-01 MIXED/UNKNOWN ownership prohibits aggregate netting-position close/modify regardless of accounting result.
 - **ARCH-01 / A08 — INCORPORATED:** portabilitas lintas broker dengan Exness sebagai sampel, bukan batas dukungan.
+
+### Keputusan yang telah diinkorporasikan — F-01/F-02 melalui A12 (APPROVED, 2026-12-25)
+
+- **F-01 / ARCH-02 / A12 — INCORPORATED:** akun netting memerlukan exclusive GoldScalper ownership per managed symbol; MIXED/UNKNOWN fail-closed, tanpa close/modify aggregate position dan dengan perlindungan broker-side tetap.
+- **F-02 / G-21 / A12 — INCORPORATED:** satu-satunya formula normatif DAILY_FLATTEN adalah Whole OP Net P/L pada §5.5: Realized Trade P/L + Remaining Floating P/L + Realized Swap + Current Position Swap + Attributable Commissions + Attributable Fees. Realized partial-exit P/L dan realized swap wajib masuk; setiap komponen dihitung tepat satu kali. A11 tetap histori, bukan formula alternatif.
 
 ### Keputusan yang tetap OPEN
 
