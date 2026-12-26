@@ -193,3 +193,66 @@ PR status and CI are volatile. At every new session, fetch the live PR, exact Ba
 7. Do not merge or change strategy without explicit Project Owner authorization.
 
 **Checkpoint update record:** PR #10 merge and current PR register recorded 2026-12-26. This continuity file is living governance documentation; historical audit/evidence files remain immutable.
+
+
+## 10. Timezone dataset and Trusted UTC policy continuity — DG-O01 through DG-O14 (2026-12-26)
+
+**This section records the timezone-data and trusted-UTC policy workstream.** It supplements the governance/PR continuity above and does not replace PR-specific exact-SHA verification.
+
+### 10.1 Canonical specification location and verified revision
+
+- Specification: `goldscalper-ea/docs/coding/timezone-dataset-generator-spec-v1.md`.
+- Working branch: `docs/implementation-traceability-v1`.
+- Verified DG-O14 specification commit: `e6022f0855e09e4842f15cb5fa99d06c7e93872dff02d873b7228f652e890416`.
+- Verified specification blob SHA: `b4917d1496257b2add0a949c39ebb37b155c7848b95f80af66d91d399faa3ddc`.
+- DG-O14 formal decision record is in Section 27.16; decision matrix records DG-O14 as OWNER-APPROVED.
+- The exact commit was fetched and the DG-O14 section/formal approval were verified against that commit.
+
+### 10.2 Approved policy baseline
+
+The following Owner decisions are recorded as approved in the timezone specification:
+
+- DG-O01 through DG-O07: toolchain, tzdb source, inventory/coverage, transition format, manifest, and signature policy.
+- DG-O08 through DG-O13: dataset versioning/layout, repository and CI layout, fixture corpus, validity/revocation dimensions, immutable runtime package, and logical MQL5 loader contract.
+- **DG-O14 — Trusted UTC Provider Contract: APPROVED — entire recommendation.**
+  - Decision date: 2026-12-26.
+  - Owner note: **Tidak ada.**
+  - Trusted UTC must be independently evidenced; host wall-clock and broker server time are not automatically trusted UTC.
+  - Provider identity, source/trust-policy identity, immutable snapshot, precision, uncertainty, freshness, monotonic continuity, source conflict, and conservative boundary handling are mandatory contract dimensions.
+  - Trusted UTC validity remains separate from dataset integrity/identity/coverage, Broker Profile validity, operational/revocation state, and schedule validity.
+  - Unknown, stale, uncertain, conflicting, discontinuous, unauthenticated, or unavailable UTC evidence blocks dependent new exposure decisions and affected pending fills. Existing-position handling remains governed by F-01/F-02/G-21.
+  - Numeric freshness, uncertainty, drift, source-disagreement, and offline-age thresholds remain OPEN; they must be evidence-based and separately specified before implementation.
+
+### 10.3 Implementation boundary — still in force
+
+DG-O01 through DG-O14 approvals establish policy/interface requirements only. They do NOT authorize:
+- timezone dataset generation, signing, release publication, installation, activation, or rollback;
+- selection/deployment of a production Trusted UTC provider or time authority;
+- NTP/PTP/HTTPS/API/network transport or trust/revocation transport;
+- DLL, executable, shell process, external service, or new runtime dependency;
+- timezone loader, Ed25519 verifier, Trusted UTC provider source, or trading integration implementation;
+- production Broker Profile values/mappings/schedules or Strategy Tester fixture/baseline changes;
+- changes to strategy, parameters, parameter hash, CSV schema, EA source, or PR #8.
+
+Any excluded implementation or deployment requires a separate technical/security design and explicit Owner authorization. DG-O14 does not modify DG-O01–DG-O13, F-01, F-02, G-02, G-06, or G-21.
+
+### 10.4 Separate project status reporting
+
+**Engineering Foundation Status**
+- Governance/policy: DG-O01–DG-O14 approved as recorded in the timezone specification.
+- Timezone generator, package loader, signature verifier, and Trusted UTC provider: policy/interface design only; implementation not authorized and not accepted.
+- Do not represent the timezone workstream as implemented, runtime-tested, or broker-ready.
+
+**Trading Strategy Implementation Status**
+- Remains **INCOMPLETE / SKELETON** per the Project Owner confirmation recorded earlier in this checkpoint.
+- No DG-O14 decision completes or substitutes for strategy specification, implementation, risk controls, Strategy Tester validation, or forward/demo validation.
+
+### 10.5 Next-session continuity and next proposed work
+
+1. Read this checkpoint, then fetch the current timezone specification branch and exact latest commit/blob before continuing.
+2. Confirm DG-O14 remains present and OWNER-APPROVED; do not assume the recorded branch head remains current.
+3. Preserve all implementation boundaries and OPEN numeric thresholds.
+4. The next suggested design topic is **DG-O15 — Trusted UTC Source and Provider Architecture**. It is a proposed next step only; it has not been approved or implemented. Do not select a production provider or transport without a separate Owner decision.
+5. Continue reporting Engineering Foundation Status and Trading Strategy Implementation Status separately.
+
+**Checkpoint update record:** DG-O14 approval and its verified specification commit/blob recorded on 2026-12-26. This checkpoint remains living continuity documentation; immutable audit/evidence files must not be rewritten.
