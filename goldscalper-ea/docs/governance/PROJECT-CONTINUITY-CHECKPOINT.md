@@ -25,7 +25,7 @@ The PR #6 HEAD is an ancestor of the PR #7 checkpoint HEAD (`behind_by = 0`). Re
 2. No trading strategy, strategy default, parameter value, optimizer range/step, GS-PARAM-HASH-V2 contract, or OPEN strategy decision may be changed without explicit Project Owner approval.
 3. Audit reports and evidence under `docs/audit/**` are append-only. Never overwrite historical reports/evidence. Record corrections as new dated files.
 4. The `docs/parameter-inventory.md` v0.1 baseline is a reference/audit snapshot, not approval of strategy values, precision, tolerances, or step-grid decisions.
-5. Keep architecture/ADR/coding remediation work separate from independent audit. The independent audit team reports findings; implementation changes follow approved disposition.
+5. Keep architecture/ADR/coding remediation work separate from technical audit. ChatGPT Audit Chat reports exact-SHA findings; implementation changes follow approved Owner disposition.
 
 ## 3. F-02 — audit-history integrity
 
@@ -76,7 +76,7 @@ CI does not run MetaEditor and does not prove MT5 runtime behavior.
 ## 5. Remaining gates and required sequence
 
 1. **Owner:** Enable and verify branch protection on `fix/g22-independent-review-remediation` using the requirements in section 3.
-2. **Independent audit:** Re-audit exact current PR #7 HEAD, initially `976f828b...`. Review all DOC-01 through DOC-10 findings, especially T5 and T7. Do not reuse prior audit acceptance for a different HEAD.
+2. **Technical audit:** ChatGPT Audit Chat re-audits exact current PR #7 HEAD, initially `976f828b...`. Review all DOC-01 through DOC-10 findings, especially T5 and T7. Do not reuse prior audit disposition for a different HEAD.
 3. **MT5 validation:** Project Owner compiles exact current source/include set in MetaEditor and validates PR #6 CsvWriter / CSV schema 1.1 lifecycle, recording exact commit, SHA-256 hashes, terminal Include target, compile result, and runtime evidence.
 4. **F-09 disposition:** F-09 excess-precision clarification remains PROPOSED. Obtain explicit Project Owner decision. If accepted, incorporate it into the canonical ADR/inventory documents through a separately reviewed change; implementation details do not automatically constitute normative approval.
 5. **Final acceptance:** Reconcile all independent findings against exact HEAD, verify CI and repository protection, then merge only in the approved sequence.
