@@ -259,7 +259,7 @@ These are engineering contract tests. They do not substitute for the B1 evidence
 ## 9. Open engineering questions (not strategy decisions)
 
 1. Define the concrete hybrid profile packaging, local override precedence, update/version/expiry behavior, and integrity mechanism without committing credentials or personal account data. The high-level Hybrid + Controlled Online Synchronization + Offline Runtime Cache architecture is Owner-approved.
-2. Define the timezone transition dataset source, format, coverage, update cadence, provenance, expiry and deterministic Strategy Tester pinning. No network dependency may be assumed during runtime.
+2. Define the timezone transition dataset format, coverage, update cadence, provenance, expiry and deterministic Strategy Tester pinning. The Project Owner has approved Python as the build/release-time dataset generator; no network dependency may be assumed during runtime.
 3. What is the exact restart persistence format for ownership continuity and last committed trading-day key? Define corruption, stale version and partial-write recovery.
 4. Which MQL5 runtime properties are available and reliable for each required symbol/account field? Any unavailable field must be explicitly UNKNOWN rather than synthesized.
 5. How are OP identifiers mapped to stable position identifiers across partial fills, partial closes and broker-specific deal histories?
@@ -369,7 +369,7 @@ The approved direction is:
 
 **Conversion boundary:** A broker server timestamp is not necessarily a UTC timestamp. The matched Broker Profile must explicitly identify the applicable timezone or fixed-offset policy. Local wall-clock timestamps that fall into a repeated or skipped interval must not be guessed; if the available MT5 event evidence and profile policy cannot uniquely resolve the instant, return UNKNOWN and block dependent new exposure/fills.
 
-**Not yet decided:** exact tzdb release baseline, generator implementation/language, generated file encoding and schema, supported timezone coverage, historical coverage start/end, update cadence, integrity/signature mechanism, and validation fixtures. These are implementation-plan details and must be specified before source implementation.
+**Not yet decided:** exact tzdb release baseline, Python generator implementation and dependencies, generated file encoding and schema, supported timezone coverage, historical coverage start/end, update cadence, integrity/signature mechanism, and validation fixtures. These are implementation-plan details and must be specified before source implementation.
 
 **Non-goals / boundaries:**
 - This decision does not approve any specific broker's timezone or DST rules.
@@ -377,3 +377,26 @@ The approved direction is:
 - This decision does not authorize online network calls during trading-time conversion.
 - This decision does not change strategy, parameters, GS-PARAM-HASH-V2, CSV schema, F-01/F-02 or other approved Owner decisions.
 - This decision does not authorize B1 source implementation before the PR #8 acceptance/merge gate and B1 implementation-plan gate are satisfied.
+
+
+## 14. Owner decision — Python timezone dataset generator
+
+**Decision:** APPROVED — Python generator executed during the controlled build/release process; generated transition data is consumed by the EA as a bundled runtime artifact.  
+**Decision authority:** Project Owner.  
+**Recorded:** 2026-12-26.  
+**Scope:** B1 engineering architecture and build tooling only; this is not a strategy or parameter amendment.
+
+The approved direction is:
+
+1. Implement the IANA tzdb-to-transition-table generator in Python as a build/release-time tool. The generator is not part of the EA runtime and must not execute inside MetaTrader during trading-time conversion.
+2. The generator consumes a pinned IANA tzdb release/source artifact and explicit generation configuration. It must not silently download a moving/latest source during a reproducible build.
+3. The generator emits a compact, deterministic, versioned transition dataset suitable for MQL5 consumption. Identical pinned inputs and generator versions must produce byte-identical output.
+4. Generated metadata must identify the upstream tzdb release, generator version, generation configuration, covered timezone identifiers, UTC coverage interval, dataset schema/version, source provenance and integrity digest.
+5. Build/release validation must reject unsupported zones, missing coverage, malformed transitions, non-monotonic transition instants, inconsistent before/after offsets, duplicate/conflicting entries and output outside the declared coverage.
+6. The generated dataset must be tested independently of the EA runtime and then consumed through the approved offline runtime/cache mechanism. Strategy Tester fixtures must pin the exact dataset artifact/version.
+7. Python and generator dependencies must be pinned for reproducibility. The generator must run in a controlled build/release environment; it must not require network access once the pinned source artifact and dependencies are available.
+8. The generator must not edit strategy source, locked parameters, optimizer settings, GS-PARAM-HASH-V2 definitions, CSV schema, or Owner decisions.
+
+**Not yet decided:** exact Python version, dependency/package selection, tzdb release baseline, output encoding/schema, supported timezone list and coverage window, build command/integration, artifact signing or checksum policy, and the detailed golden/property test corpus. These remain implementation-plan decisions.
+
+**Implementation boundary:** This approval authorizes specification and build-tool planning only. It does not authorize B1 source implementation before the PR #8 acceptance/merge gate and B1 implementation-plan gate are satisfied.
