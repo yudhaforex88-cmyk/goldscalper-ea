@@ -142,3 +142,11 @@ Kebijakan ini hanya mengatur kepemilikan, urutan perubahan, sinkronisasi, histor
 ## 9. Catatan persetujuan Owner
 
 Pada 2026-12-22, Project Owner menyetujui kebijakan pengendalian dokumen dan sumber kebenaran ini, termasuk matriks otoritas, kewajiban sinkronisasi dalam PR yang sama, dan perlindungan histori audit/evidence. Persetujuan ini terbatas pada tata kelola dokumentasi; tidak mengubah atau menyetujui aturan strategi, parameter, atau perilaku runtime EA.
+
+## 10. Review and acceptance policy — GOV-01 Revised (2026-12-26)
+
+The controlling review policy is [Owner-Led Review Policy](owner-led-review-policy.md). The Project Owner has approved a single-owner workflow without a mandatory external non-author reviewer. Accordingly, clauses in earlier process text that prohibit self-approval by requiring an independent human reviewer are superseded for routine PR acceptance.
+
+This does not permit an author to claim that their own work received an independent audit. Build Chat and Audit Chat remain separate workflow roles; ChatGPT Audit Chat provides exact-SHA technical audit but is not a GitHub human reviewer or Code Owner approval. The Project Owner alone records acceptance and authorizes merge.
+
+Mandatory evidence remains exact-SHA diff/scope review, applicable CI success, technical audit, documented findings/residual risks, and Owner acceptance. Environment-specific evidence remains distinct and mandatory where applicable. Branch protection must not require non-author approval or Code Owner review under this policy. Administrative settings are UNVERIFIED until inspected in GitHub; this document alone does not change them.
