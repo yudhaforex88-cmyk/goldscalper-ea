@@ -358,6 +358,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O14 | Trusted UTC provider contract | **OWNER-APPROVED** (2026-12-26): adopt explicit provider/source identity, immutable UTC snapshots, precision and uncertainty evidence, monotonic freshness/discontinuity validation, source-conflict handling, conservative Profile/dataset/schedule boundary checks, offline/recovery rules, typed diagnostics, fail-closed behavior, and acceptance gates in Section 27. Approval does not select a production provider or authorize runtime implementation, network transport, or new dependencies. |
 | DG-O15 | Trusted UTC source and provider architecture | **OWNER-APPROVED** (2026-12-26): adopt the layered Trusted UTC Authority → replaceable Provider Adapter → Validation Engine → immutable Snapshot → GoldScalper Time Context → Trading Gate architecture; keep provider acquisition separate from order authorization; require explicit source selection, monotonic continuity, trust-boundary controls, broker-agnostic Profile mapping, and the acceptance gates in Section 28. Approval does not select a production provider/transport or authorize runtime implementation, deployment, or new dependencies. |
 | DG-O16 | Trusted UTC quantitative validity thresholds and measurement protocol | **OWNER-APPROVED** (2026-12-26): adopt a measurable, evidence-based threshold model for sample age, UTC uncertainty, source disagreement, holdover drift, offline age, and monotonic continuity; define conservative uncertainty budgeting, status classification, boundary testing, and fail-closed behavior in Section 29. Approval does not assign speculative numeric limits, select a provider, or authorize runtime implementation. |
+| DG-O17 | Monotonic clock source, identity and continuity contract | **OWNER-APPROVED** (2026-12-26): adopt the provider-agnostic monotonic-clock adapter contract, explicit source/epoch identity, lifecycle and continuity validation, reset/rollback/wrap/overflow handling, no wall-clock/broker-time fallback, and platform evidence gates in Section 30. Owner note: retain design-level detail, but prefer the simplest implementation that demonstrably satisfies the contract. Approval does not select a production clock source or authorize implementation. |
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -2494,3 +2495,122 @@ Any such implementation, provider/platform selection, or numeric threshold propo
 The Project Owner approves the complete DG-O16 Trusted UTC Quantitative Validity Thresholds and Measurement Protocol recommendation in Sections 29.1–29.10 without modification. This approval establishes the measurement, evidence, threshold-governance, status-classification, and fail-closed model only. It deliberately assigns no speculative numeric values.
 
 **Implementation boundary:** DG-O16 does not authorize numeric threshold activation, production provider/transport selection, provider or monotonic-clock implementation, new runtime dependencies, MQL5/trading integration, Profile or Strategy Tester changes, dataset release/activation, or broker deployment. DG-O01 through DG-O15 remain unchanged.
+
+
+## 30. Owner-approved Monotonic Clock Source, Identity and Continuity Contract — DG-O17
+
+### 30.1 Purpose and scope
+
+DG-O17 defines the monotonic-clock contract required by DG-O16 for measuring sample age, offline age, holdover elapsed time, and continuity. It separates elapsed-time measurement from wall-clock UTC and broker server time.
+
+The contract is intentionally detailed enough to make source identity, lifecycle, failure, and evidence requirements testable. It does not require a complex implementation: the eventual implementation SHOULD use the simplest platform-supported source and adapter that demonstrably satisfies this contract.
+
+### 30.2 Provider-agnostic source architecture
+
+The monotonic clock MUST be accessed through a replaceable, provider-agnostic adapter. Candidate sources remain:
+
+- OS monotonic clock, subject to target-platform availability and lifecycle evidence.
+- MT5 runtime counter, subject to documented scope, resolution, lifecycle, and terminal/build behavior.
+- Dedicated local clock service, only if separately justified by deployment, IPC, authentication, availability, and security evidence.
+
+These are candidates for evaluation, not approved production choices. No source is selected by DG-O17. A dedicated service MUST NOT be introduced merely to satisfy the abstraction if a simpler source passes the acceptance criteria.
+
+### 30.3 Required reading and identity contract
+
+A monotonic reading MUST expose, directly or through an immutable associated identity record:
+
+- provider/adapter identifier and revision;
+- underlying clock-source identity;
+- clock epoch or lifecycle identity;
+- monotonic counter value;
+- counter unit and documented resolution;
+- acquisition sequence or equivalent ordering evidence;
+- health/continuity status;
+- reset, wrap, overflow, or discontinuity information where available.
+
+The representation MUST be sufficient to determine whether two readings are comparable and whether elapsed time can be calculated without ambiguity. Counter values from different identities or epochs MUST NOT be subtracted.
+
+### 30.4 Lifecycle and epoch semantics
+
+The implementation design MUST distinguish, where applicable:
+
+- EA instance restart;
+- MT5 terminal restart;
+- operating-system restart;
+- local clock-service restart;
+- provider or adapter replacement/reconfiguration;
+- multiple EA instances sharing or independently consuming a clock source.
+
+Identity persistence MUST NOT be assumed across any lifecycle boundary. A restart is not proof of continuity. If the implementation cannot prove that a new reading belongs to the same valid monotonic epoch as the prior snapshot, the prior snapshot's age and holdover continuity become UNKNOWN/DISCONTINUOUS; they MUST NOT be reset to zero or reconstructed from wall-clock time.
+
+The selected source's actual continuity scope MUST be documented and tested on each supported target platform.
+
+### 30.5 Continuity and discontinuity handling
+
+The adapter/validation layer MUST detect or conservatively reject, as applicable:
+
+- counter rollback or negative elapsed time;
+- unexplained counter stall where progression is required;
+- source identity or epoch change;
+- wraparound or overflow that cannot be unambiguously handled;
+- acquisition sequence inconsistency;
+- resolution too coarse for the required measurement;
+- progression outside any subsequently approved, evidence-based continuity tolerance;
+- source unavailability or invalid health state.
+
+A discontinuity MUST invalidate dependent freshness/holdover calculations until a new trusted sample and valid monotonic baseline are established under the approved recovery policy. The system MUST fail closed for dependent new-exposure authorization and affected pending fills. Existing-position handling remains governed by F-01/F-02/G-21.
+
+### 30.6 Prohibited time substitution
+
+Host wall-clock, local civil time, and broker server time MUST NOT be used as substitutes for monotonic elapsed-time measurement. They MUST NOT repair rollback, reset, identity change, overflow, or lost continuity. No implicit switch to another clock source is permitted. Any future source change or failover policy requires explicit source selection, evidence, versioned design, and Owner approval.
+
+### 30.7 Logical adapter operations
+
+The implementation MAY use different function names or a smaller API, but it MUST provide equivalent capabilities for:
+
+- initialization and capability discovery;
+- acquisition of a monotonic reading plus status;
+- retrieval of source/epoch identity and resolution;
+- validation of continuity between two readings and safe elapsed-time calculation;
+- release/cleanup where the platform requires it.
+
+Illustrative names only: `MonotonicClockInitialize`, `MonotonicClockAcquire`, `MonotonicClockValidateContinuity`, `MonotonicClockGetIdentity`, and `MonotonicClockRelease`. These names and data structures are not mandated.
+
+### 30.8 Integration with DG-O16
+
+DG-O16 sample age, offline age, and holdover calculations MUST consume only readings accepted by the DG-O17 continuity contract. A valid UTC snapshot does not make a discontinuous monotonic clock valid. UTC validity and monotonic-clock continuity remain separately observable dimensions.
+
+DG-O17 does not assign numeric age, resolution, drift, or continuity thresholds. Any required quantitative tolerances MUST be selected under DG-O16 using target-platform measurements, risk analysis, boundary tests, versioned policy, and explicit Owner approval.
+
+### 30.9 Acceptance evidence
+
+Before implementation acceptance, provide:
+
+1. Candidate-source comparison for the target MT5 terminal/build and supported operating systems.
+2. Measured counter resolution, progression behavior, and measurement uncertainty.
+3. Source identity and epoch behavior across EA, terminal, OS, and service restarts as applicable.
+4. Rollback, stall, wraparound, overflow, sequence inconsistency, and unavailable-source tests.
+5. Wall-clock adjustment tests proving monotonic elapsed time is unaffected and no wall-clock fallback occurs.
+6. Multi-instance tests proving identity and shared-source semantics are deterministic.
+7. Provider/adapter replacement and recovery tests.
+8. DG-O16 integration tests for sample age, offline age, and holdover calculations, including boundary cases.
+9. Deterministic Strategy Tester fixtures for the selected test adapter and lifecycle assumptions.
+10. Diagnostics, privacy, platform support, security, and scope/diff evidence.
+
+### 30.10 Explicit implementation boundary
+
+DG-O17 does NOT select an OS, MT5, or local-service production clock source; approve a dedicated service, DLL, executable, shell process, IPC channel, network transport, or new dependency; authorize MQL5/source implementation, Trusted UTC provider changes, numeric DG-O16 threshold values, Profile/Strategy Tester production changes, dataset release/activation, strategy or parameter changes, CSV schema changes, EA source changes, or PR #8 changes.
+
+Any source selection, deployment, implementation, or quantitative tolerance proposal requires target-platform evidence and separate explicit Owner authorization. DG-O01 through DG-O16 remain unchanged.
+
+### 30.11 Formal Owner decision record
+
+- **Decision ID:** DG-O17
+- **Decision date:** 2026-12-26
+- **Authority:** Project Owner
+- **Decision:** **APPROVED — entire recommendation**
+- **Owner note:** “Apakah perlu sedetail ini untuk pengukuran waktu?”
+
+The Project Owner approves the complete DG-O17 Monotonic Clock Source, Identity and Continuity Contract recommendation. The Owner note is addressed by retaining a testable design-level contract while explicitly preferring the simplest implementation that satisfies it. No production clock source or implementation complexity is preselected.
+
+**Implementation boundary:** DG-O17 establishes design and validation requirements only. It does not authorize production source selection, deployment, implementation, new dependencies, MQL5/trading integration, numeric DG-O16 thresholds, Profile/Strategy Tester changes, dataset release/activation, or broker deployment.
