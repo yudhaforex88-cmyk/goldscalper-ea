@@ -349,7 +349,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O05 | Physical output format | **OWNER-APPROVED:** one UTF-8 (ASCII-only byte subset), no-BOM, semicolon-delimited CSV data file with CRLF records; typed `Z` baseline, `L` alias, and `T` transition records; baseline offsets stored as signed integer seconds. Apply this as the common format baseline, while each broker's validated profile and observed server-time behavior remain separately configured and validated. |
 | DG-O06 | Manifest format | **OWNER-APPROVED:** separate UTF-8 ASCII-subset, no-BOM, semicolon-delimited CRLF manifest; fixed `V`, `M`, `Z`, and `L` record types; fixed metadata-key order, sorted zone/alias inventory, strict lexical rules, and canonical byte representation as specified in Section 19. |
 | DG-O07 | Digest/signature policy | **OWNER-APPROVED:** SHA-256 mandatory for source/config/data integrity; detached Ed25519 signature mandatory over exact canonical manifest bytes for bundled and synchronized releases; pinned trusted public-key registry, explicit key IDs and fail-closed verification as specified in Section 20. |
-| DG-O08 | Dataset versioning | Define immutable version naming and compatibility/upgrade rules |
+| DG-O08 | Dataset versioning | **PROPOSED — PENDING OWNER DECISION:** immutable dataset IDs `tzds1-<tzdb-release>-<coverage-start>-<coverage-end>-r<revision>`; version-scoped directories with fixed schema filenames; no in-place mutation; explicit schema compatibility and Strategy Tester pinning as specified in Section 21. |
 | DG-O09 | Build integration | Select repository paths, command entry point, CI/release stages and artifact retention |
 | DG-O10 | Golden corpus governance | Approve fixture locations, update procedure and Owner baseline authority |
 | DG-O11 | Validity/expiry policy | Define how data coverage/expiry interacts with profile validity and offline cache |
@@ -971,3 +971,171 @@ Before DG-O07 can be marked accepted:
 **Owner note:** Tidak ada.
 
 The Owner approval settles the v1 digest and signature policy only. Implementation acceptance still requires all evidence in Section 20.8, including proof that Ed25519 verification works on the exact supported runtime platform/build using a reviewed implementation. Signing/verifying tools, trust-registry deployment, key generation, generator implementation, MQL5 runtime implementation, and broker dataset deployment are not authorized by this decision.
+
+
+## 21. Proposed dataset versioning and artifact naming policy — DG-O08
+
+**Status:** TECHNICAL RECOMMENDATION — PENDING OWNER DECISION  
+**Recorded:** 2026-12-26
+
+### 21.1 Recommendation summary
+
+Give every generated timezone dataset an immutable, globally unique `dataset_version`. Store its manifest, transition data and detached signature together in a version-scoped directory. Keep the physical filenames fixed by schema version; the containing dataset directory identifies the immutable release.
+
+This separates four different identities:
+
+- **Dataset version:** identifies one immutable generated dataset release.
+- **Dataset schema version:** identifies the physical record and manifest contract (DG-O05/DG-O06).
+- **Upstream tzdb release:** identifies the IANA source snapshot (DG-O03).
+- **Generator version/source revision:** identifies the tool that produced the artifacts.
+
+These identities MUST NOT be conflated. A generator patch does not silently change a schema version, and a tzdb update does not overwrite an earlier dataset.
+
+### 21.2 Dataset version identifier
+
+Use the following exact ASCII identifier grammar for v1:
+
+`tzds1-<tzdb-release>-<coverage-start>-<coverage-end>-r<revision>`
+
+Where:
+
+- `tzds1` identifies the dataset-version naming family for the v1 dataset contract.
+- `<tzdb-release>` is the exact pinned IANA release identifier, for example `2026f`.
+- `<coverage-start>` and `<coverage-end>` are UTC calendar dates in `YYYYMMDD` form representing the half-open coverage interval boundaries.
+- `<revision>` is a positive, zero-padded, three-digit decimal revision beginning at `001`.
+
+Example for the currently approved DG-O03/DG-O04 baseline:
+
+`tzds1-2026f-19700101-20510101-r001`
+
+The example is a proposed identifier, not an assertion that a dataset has already been generated or accepted.
+
+Validation rules:
+
+- The complete identifier MUST match the exact grammar; no uppercase variation, whitespace, path separators, extra suffixes, or omitted components are accepted.
+- The release token MUST match the pinned source archive's internally verified release identity.
+- The dates MUST match the manifest coverage interval exactly and MUST represent the approved half-open UTC interval.
+- The revision is allocated by the controlled release process, not guessed by the generator from the current directory or wall-clock time.
+- A dataset version MUST be unique within the repository/release namespace. Once published, it MUST never be reassigned to different bytes or metadata.
+- Any new release candidate that differs in a release-significant field must receive a new revision, even if the tzdb release and coverage dates are unchanged.
+- Rebuilding the same pinned inputs with the same generator/build identity and identical deterministic output does not create a new revision; it reproduces the same candidate identity and bytes.
+
+### 21.3 Version-scoped directory and fixed filenames
+
+Use this proposed directory layout:
+
+```text
+timezone-datasets/
+  tzds1-2026f-19700101-20510101-r001/
+    timezone-transitions-v1.csv
+    timezone-manifest-v1.csv
+    timezone-manifest-v1.sig
+```
+
+The directory name MUST equal the manifest's `dataset_version` exactly. The three filenames are fixed for their respective schema/role and MUST match the manifest's `data_file_name`.
+
+Rules:
+
+- A dataset version directory is immutable after publication.
+- A directory for an existing dataset version MUST NOT be overwritten, edited in place, or populated with files from a different version.
+- A candidate is built in a separate staging directory, fully validated and signed, then published as a new immutable version directory.
+- Runtime resolves all three files only within the selected version directory. Manifest-controlled paths remain basename-only as required by DG-O06.
+- Relative path traversal, absolute paths, alternate directory roots, unexpected sibling files, and ambiguous duplicate artifacts are rejected.
+- No active pointer, current-version alias, or mutable `latest` filename is embedded inside the immutable dataset directory.
+- The exact packaging/archive format for distribution is not selected by DG-O08; if a package is used, its contents must preserve the three exact files and byte identities.
+
+### 21.4 Version allocation and release-significant changes
+
+A new dataset revision is required when any release-significant input or output changes, including:
+
+- upstream tzdb release or exact source archive identity;
+- included Zone/Link inventory or alias-to-target mapping;
+- coverage start/end;
+- transition data bytes, baseline offsets, transition count or semantics;
+- manifest schema or manifest metadata contract;
+- generation configuration or a semantic configuration value;
+- generator implementation/version where the resulting release metadata or accepted generation process changes;
+- digest/signature policy or signing identity when the published trust artifact is being reissued under a changed policy;
+- any correction to an already published artifact or its provenance.
+
+Revision allocation MUST be explicit and monotonic within a given `tzdb-release + coverage-start + coverage-end` family. A later revision does not replace the earlier one; it creates a new immutable dataset release.
+
+The release process MUST compare the candidate against the existing version inventory before publication. A collision with different bytes or metadata is a release error, not permission to overwrite.
+
+### 21.5 Schema and compatibility policy
+
+- The `v1` suffix in the transition-data and manifest filenames identifies their respective schema major version, not the dataset revision.
+- A v1 runtime loader may accept only the exact supported v1 manifest and data schema identifiers/versions.
+- Unknown major schema versions, unsupported minor/feature versions, unknown mandatory fields/record types, or incompatible semantics MUST be rejected. No best-effort parsing or silent downgrade is allowed.
+- A backward-compatible schema evolution still requires an explicit schema versioning rule and new acceptance fixtures before a loader may accept it. DG-O08 does not invent an unapproved minor-version policy.
+- A breaking record layout, encoding, canonicalization, signature-input, or interpretation change requires a new schema major version and a separately reviewed loader contract.
+- Dataset version changes do not automatically imply a schema change. Multiple immutable dataset versions may share the same v1 schema.
+- The manifest schema version and transition-data schema version must be validated independently; their supported pairing must be explicit in the runtime.
+
+### 21.6 Broker Profile and dataset binding
+
+Broker Profile versioning is a separate governance concern. A broker profile that selects an IANA timezone dataset MUST explicitly bind to a concrete immutable `dataset_version`, not to a mutable `latest` alias or an unqualified tzdb label.
+
+The profile must also identify its timezone/alias mapping and provenance. A dataset version alone does not prove that a broker uses that timezone or that its server timestamp has been correctly converted to UTC.
+
+A fixed-offset broker profile remains separately validated and must not be represented as an inferred IANA mapping. If a profile's referenced dataset version is unavailable, unsupported, invalid, or outside coverage, dependent time conversion remains UNKNOWN and dependent new exposure/pending fills remain fail-closed.
+
+A later dataset update does not silently rewrite a broker profile's dataset binding. Any binding change requires an explicit profile revision and its own validation.
+
+### 21.7 Strategy Tester and reproducibility pinning
+
+Every deterministic Strategy Tester fixture, optimization/replay dataset, or historical validation record that depends on timezone conversion MUST pin:
+
+- exact `dataset_version`;
+- manifest SHA-256 or another immutable manifest byte identity recorded in the test metadata;
+- transition-data SHA-256 and byte length;
+- signature key ID and signature-verification result;
+- supported manifest/data schema versions;
+- trust-registry version/snapshot used for verification;
+- relevant Broker Profile version and timezone mapping identity.
+
+A test MUST NOT resolve `latest`, a floating branch, or a mutable alias at runtime. If the pinned dataset is missing or fails verification, the test must fail with an explicit unavailable/invalid result rather than silently substituting a newer version.
+
+Old pinned datasets and their fixtures must remain available for reproducibility under the project's retention policy. A newer tzdb release creates a new dataset version and must not alter the bytes or results of an earlier pinned test baseline.
+
+### 21.8 Active-version selection and rollback boundary
+
+Dataset version directories remain immutable. Selection of which validated version is active is a separate mutable runtime/cache control record governed by the previously approved controlled synchronization and offline-cache architecture.
+
+Activation MUST be atomic: the runtime must finish signature, digest, schema, semantic, coverage and cross-artifact validation before changing the active-version reference. A failed candidate leaves the previous last-known-good version active and untouched.
+
+Rollback changes the active reference to a previously validated immutable version; it does not edit, rename, or rebuild either version directory. A rollback target must still satisfy current trust/revocation and compatibility policy. If the signing key has been revoked or the version is otherwise no longer trusted, rollback must not bypass that policy.
+
+The storage path, active-pointer representation, locking/concurrency mechanism, retention duration, garbage-collection policy and operator recovery procedure remain separate implementation decisions and are not selected here.
+
+### 21.9 Acceptance evidence required for DG-O08
+
+Before DG-O08 can be marked accepted:
+
+1. Validate positive and negative dataset-version identifier fixtures, including invalid release tokens, dates, revisions, case and path characters.
+2. Prove the identifier dates exactly match the manifest's half-open UTC coverage interval.
+3. Test directory-name/manifest-version mismatch rejection.
+4. Test collision handling and prove an existing immutable version cannot be overwritten or mixed with another release.
+5. Test a new revision for each release-significant change category.
+6. Verify fixed filenames and exact three-file membership for a published dataset directory.
+7. Test rejection of unknown schema versions and unsupported schema pairings.
+8. Test Broker Profile binding to an exact dataset version and rejection of missing/invalid versions.
+9. Demonstrate Strategy Tester fixtures pin exact dataset, schema, trust-registry and Broker Profile identities without floating aliases.
+10. Demonstrate that a newer dataset does not alter prior pinned test inputs or results.
+11. Test atomic activation and rollback to an eligible last-known-good immutable version.
+12. Verify all version, manifest, data, signature and trust identities are recorded without private-key material.
+
+### 21.10 Owner disposition required
+
+DG-O08 remains **OPEN** until the Project Owner explicitly approves or changes:
+
+- dataset-version grammar and example;
+- revision allocation and immutability rules;
+- version-scoped directory layout and fixed filenames;
+- release-significant change policy;
+- schema compatibility and fail-closed behavior;
+- explicit Broker Profile binding to a concrete dataset version;
+- Strategy Tester pinning requirements;
+- atomic active-version selection and rollback boundary.
+
+This is a versioning and artifact-governance proposal only. It does not authorize dataset generation, release packaging, signing/verifying implementation, active-pointer implementation, Broker Profile implementation, MQL5 runtime implementation, or broker dataset deployment.
