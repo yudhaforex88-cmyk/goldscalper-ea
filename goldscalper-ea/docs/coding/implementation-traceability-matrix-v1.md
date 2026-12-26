@@ -173,3 +173,12 @@ Any additional dependency or ownership change requires an explicit design reconc
 **Current implementation status:** B0 foundation exists; G0 telemetry/hash infrastructure is present; B1 runtime and strategy implementation remain incomplete. The main EA has no trading flow in `OnTick()`; the identified strategy modules and PivotFractal remain skeletons as recorded in Source of Truth Inventory v1.
 
 **No MQL5 source, strategy rule, parameter, CSV schema, Owner decision, PR #8 state, or merge state is changed by this document.**
+
+
+## 11. Module contract reconciliation companion
+
+The detailed engineering ownership, proposed shared data contracts, interface boundaries, dependency rules, and contract acceptance cases are recorded in [Module Contract Reconciliation v1](module-contract-reconciliation-v1.md).
+
+That companion is **PROPOSED ENGINEERING CONTRACT**, not Owner-approved strategy policy. It clarifies that B1 supplies account/symbol/broker-time/schedule/ownership facts, while B5 applies session/spread/margin guards and B6 performs trade execution. Its open engineering questions remain unresolved and no source implementation is authorized by the document.
+
+The source findings are tied to the baseline blob SHAs recorded in the companion. Any later source change requires a fresh exact-HEAD inspection before the matrix statuses are updated.
