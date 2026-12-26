@@ -347,7 +347,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O03 | tzdb baseline | **OWNER-APPROVED: IANA tzdb 2026f**, official complete distribution archive `tzdb-2026f.tar.lz` (2026-12-26). Exact archive SHA-256 and byte length must be measured from the acquired official archive and recorded in the source lock before use. |
 | DG-O04 | Timezone coverage | **OWNER-APPROVED** (2026-12-26): all named IANA Zone/Link identifiers from tzdb 2026f default build inputs, excluding `Factory`; explicit versioned Link alias-to-target map; UTC coverage `[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`. |
 | DG-O05 | Physical output format | **OWNER-APPROVED:** one UTF-8 (ASCII-only byte subset), no-BOM, semicolon-delimited CSV data file with CRLF records; typed `Z` baseline, `L` alias, and `T` transition records; baseline offsets stored as signed integer seconds. Apply this as the common format baseline, while each broker's validated profile and observed server-time behavior remain separately configured and validated. |
-| DG-O06 | Manifest format | Select canonical JSON/other serialization and canonicalization rules |
+| DG-O06 | Manifest format | **PROPOSED — PENDING OWNER DECISION:** separate UTF-8 ASCII-subset, no-BOM, semicolon-delimited CRLF manifest; fixed `V`, `M`, `Z`, and `L` record types; fixed metadata-key order, sorted zone/alias inventory, strict lexical rules, and canonical byte representation as specified in Section 19. |
 | DG-O07 | Digest/signature policy | Select mandatory digest algorithm and whether signed releases are required |
 | DG-O08 | Dataset versioning | Define immutable version naming and compatibility/upgrade rules |
 | DG-O09 | Build integration | Select repository paths, command entry point, CI/release stages and artifact retention |
@@ -685,3 +685,169 @@ Before DG-O05 can be marked accepted:
 **Broker-specific application constraint:** This format is the common dataset/serialization baseline, not a declaration that all brokers share one timezone, UTC offset, DST regime, server-time convention, or trading schedule. Each broker must have its own validated Broker Profile or explicit validated fixed-offset policy, with broker-specific identity matching, provenance, validity, and observed server-time behavior. Any broker-specific difference must be represented in the governed profile/configuration layer; it must not silently alter the canonical `Z`, `L`, and `T` file syntax or cause an inferred timezone mapping. If a broker cannot be mapped uniquely and validated, dependent time conversion remains UNKNOWN and dependent new exposure/pending fills remain fail-closed.
 
 The Owner approval settles the physical transition-data encoding and record structure only. Acceptance evidence in Section 18.8 remains mandatory before implementation/runtime acceptance. DG-O06 manifest serialization and DG-O07 digest/signature policy remain OPEN. This approval does not authorize generator or MQL5 implementation, nor does it approve any particular broker profile, timezone mapping, symbol mapping, schedule, or runtime integration.
+
+## 19. Proposed manifest serialization and canonicalization — DG-O06
+
+**Status:** TECHNICAL RECOMMENDATION — PENDING OWNER DECISION  
+**Recorded:** 2026-12-26
+
+### 19.1 Recommendation summary
+
+Use one separate, canonical, line-oriented manifest file named `timezone-manifest-v1.csv`. The manifest describes and validates the associated transition-data file defined by DG-O05. It does not contain the transition series themselves.
+
+Use the same conservative physical text rules as the DG-O05 data file: UTF-8 restricted to the ASCII byte subset, no BOM, semicolon delimiter, CRLF on every record including the final record, no blank/comment lines, no quoted fields, no embedded delimiters/newlines, and no surrounding whitespace. The manifest is independently parsed and validated; it must not be treated as trusted merely because it is syntactically readable.
+
+### 19.2 Record types and exact field layouts
+
+The manifest contains exactly four record types:
+
+| Record | Exact field count | Layout | Purpose |
+|---|---:|---|---|
+| `V` | 3 | `V;manifest_schema_id;manifest_schema_version` | Identifies the manifest schema |
+| `M` | 3 | `M;metadata_key;metadata_value` | One required scalar metadata item |
+| `Z` | 3 | `Z;zone_id;transition_count` | One canonical Zone target and its number of `T` records in the data file |
+| `L` | 3 | `L;alias_id;target_zone_id` | One Link alias and its terminal canonical Zone target |
+
+Illustrative syntax only; values are examples, not generated release metadata:
+
+```text
+V;goldscalper-timezone-manifest;1
+M;dataset_version;tzdb-2026f-coverage-1970-2051-v1
+M;upstream_tzdb_release;2026f
+M;coverage_start_epoch;0
+M;coverage_end_epoch;2556144000
+Z;Etc/UTC;0
+L;UTC;Etc/UTC
+```
+
+The illustrative sample is not a complete manifest and must not be used as a fixture or release artifact.
+
+### 19.3 Required metadata keys
+
+Exactly one `M` record MUST exist for each key below. No unknown, missing, or duplicate metadata key is allowed in schema version 1. The order in this list is the canonical order:
+
+1. `dataset_version`
+2. `dataset_schema_id`
+3. `dataset_schema_version`
+4. `upstream_tzdb_release`
+5. `source_archive_sha256`
+6. `source_archive_bytes`
+7. `generator_name`
+8. `generator_version`
+9. `generator_source_revision`
+10. `python_version`
+11. `python_build_identity`
+12. `build_platform_identity`
+13. `generation_config_sha256`
+14. `generated_at_utc`
+15. `coverage_start_epoch`
+16. `coverage_end_epoch`
+17. `offset_unit`
+18. `timestamp_unit`
+19. `data_file_name`
+20. `data_file_bytes`
+21. `data_file_digest`
+22. `zone_count`
+23. `alias_count`
+24. `transition_count`
+
+Rules:
+
+- `dataset_version` is an immutable, unique identifier for the generated dataset release; its final naming convention remains DG-O08/DG-O09.
+- `dataset_schema_id` and `dataset_schema_version` identify the DG-O05 transition-data schema.
+- `source_archive_sha256` is the measured SHA-256 of the exact pinned IANA source archive bytes; it is not a substitute for verifying the archive's internal release identity.
+- `source_archive_bytes` and `data_file_bytes` are canonical non-negative decimal integers.
+- `generator_source_revision` identifies an immutable source/build revision, not a moving branch name.
+- `python_version` must match the approved Python 3.14.11 baseline. `python_build_identity` and `build_platform_identity` record the exact interpreter build and platform context required by the build evidence.
+- `generation_config_sha256` identifies the exact generation configuration bytes used for the build.
+- `generated_at_utc` uses exactly `YYYY-MM-DDTHH:MM:SSZ`. It is provenance metadata; it MUST NOT affect the transition-data bytes.
+- `coverage_start_epoch` and `coverage_end_epoch` are signed 64-bit UTC Unix epoch seconds and define the half-open coverage interval. They must match DG-O04's approved interval for this baseline.
+- `offset_unit` must be the literal `seconds`; `timestamp_unit` must be the literal `unix-seconds`.
+- `data_file_name` is a basename only, with no directory separators, parent traversal, drive prefix, or absolute path. The runtime resolves it only within the designated dataset directory.
+- `data_file_digest` carries the algorithm and hexadecimal digest using the grammar `algorithm:hex-digest`. The exact algorithm and signature policy remain DG-O07; this field's grammar does not select an algorithm. The value cannot be accepted as valid until DG-O07 is approved and the algorithm-specific length/character checks are applied.
+- Counts must agree with the actual records in the transition-data file and the manifest's `Z`/`L` inventories.
+
+### 19.4 Canonical record order
+
+The complete manifest MUST be emitted and validated in this order:
+
+1. Exactly one `V` record.
+2. All 24 required `M` records, in the exact key order in Section 19.3.
+3. All `Z` records, sorted by `zone_id` in ascending bytewise ASCII order.
+4. All `L` records, sorted by `alias_id` in ascending bytewise ASCII order.
+
+No other record order is valid. A record group cannot reappear after a later group. Duplicate records, duplicate keys, duplicate zone IDs, duplicate alias IDs, unknown record types, unknown metadata keys, and trailing records are rejected.
+
+### 19.5 Lexical and canonical value rules
+
+- All bytes must be ASCII; the file remains valid UTF-8 but uses no non-ASCII code points.
+- Semicolon is the only field delimiter. Every record has exactly the specified number of fields.
+- Every record ends with CRLF, including the last record. LF-only, CR-only, mixed endings, missing final CRLF, and blank records are invalid.
+- No BOM, comments, quoted fields, escaped fields, tabs, spaces, or leading/trailing whitespace are allowed.
+- Metadata keys and enumerated values use the exact lowercase spelling specified by the schema. Record discriminators are uppercase single ASCII letters.
+- Integer values use canonical base-10 notation: no plus sign, no leading zeroes except `0`, and a minus sign only for negative values. Overflow and partial numeric parses are invalid.
+- Digests use lowercase hexadecimal characters. Algorithm-specific digest length validation is deferred to DG-O07.
+- Text values must be non-empty and must not contain semicolon, CR, LF, NUL, or control characters.
+- Zone and alias identifiers must match the pinned tzdb 2026f inventory and DG-O04 alias policy. The manifest must not introduce a new identifier or silently remap an alias.
+- No locale-sensitive formatting, Unicode normalization, automatic newline conversion, or field reordering is permitted.
+
+### 19.6 Cross-artifact consistency and validation
+
+Before a dataset can be considered valid, the generator and runtime validator MUST establish all of the following:
+
+1. The `V` schema identity/version is supported exactly.
+2. Every required `M` key appears once, in canonical order, with a valid value.
+3. The manifest coverage interval equals the approved generation configuration and the data file's expected coverage.
+4. The `Z` inventory exactly matches the canonical Zone targets represented by `Z` records in the DG-O05 data file.
+5. Each manifest `Z` transition count equals the number of corresponding `T` records in the data file.
+6. The `L` inventory and target mappings exactly match the data file's alias records and resolve to one included canonical Zone target.
+7. `zone_count`, `alias_count`, and `transition_count` equal independently counted records.
+8. `data_file_name` resolves only to the expected sibling data file; path traversal or an unexpected file is rejected.
+9. The data file byte length and digest match the manifest values under the DG-O07-approved digest policy.
+10. Both files are fully parsed and validated before any dataset is made available to conversion logic. Partial acceptance is prohibited.
+
+The manifest is metadata, not an authority to override the pinned source, generation configuration, Broker Profile, or Owner-approved coverage. Any conflict is INVALID or CONFLICT and must fail closed.
+
+### 19.7 Determinism and provenance timestamp
+
+Canonicalization fixes record order, field count, value grammar, byte encoding, and line endings. For identical pinned semantic inputs, all deterministic manifest fields and the complete transition-data file MUST be byte-identical.
+
+The `generated_at_utc` field is the sole explicitly time-varying provenance field in this proposal. Reproducibility checks compare the transition-data file byte-for-byte and compare the manifest after excluding only the exact `generated_at_utc` record. No other field may be excluded from the deterministic comparison. A changed timestamp must not change dataset version, data bytes, counts, source/configuration identities, or digest values.
+
+No manifest self-digest is defined here, to avoid recursive serialization. Whether the manifest itself is signed or covered by a release envelope is DG-O07.
+
+### 19.8 MQL5 parsing and path safety
+
+The runtime manifest reader must use strict field-by-field parsing and enforce exact record boundaries, field counts, key order, group order, and lexical rules before converting values. It must not accept permissive numeric parsing, unknown keys, partial files, duplicate metadata, or implicit defaults.
+
+The reader must validate the manifest and data file as a pair. It must not follow paths outside the designated dataset directory or load an arbitrary file name supplied by untrusted metadata. The supported MT5 build must be tested with golden manifest fixtures, including malformed encoding, line endings, missing/duplicate keys, wrong ordering, overflow, mismatched counts, alias mismatch, and data-file digest mismatch.
+
+### 19.9 Acceptance evidence required for DG-O06
+
+Before DG-O06 can be marked accepted:
+
+1. Commit complete golden manifest fixtures with exact expected bytes and record inventories.
+2. Test every required metadata key, missing/duplicate/unknown keys, wrong key order, and invalid values.
+3. Test canonical integer, timestamp, digest-hex, identifier, and filename/path validation.
+4. Test deterministic serialization, including the rule that only `generated_at_utc` is excluded from manifest byte comparison.
+5. Test manifest-to-data cross-validation for zone, alias, per-zone transition and total counts.
+6. Test mismatched source/configuration identities and unsupported schema versions.
+7. Test the MQL5 reader on the supported MT5 build, including CRLF and final-record behavior.
+8. Verify that malformed or incomplete manifests cannot activate or partially load a dataset.
+9. Keep digest/signature tests aligned with the separately approved DG-O07 policy.
+
+### 19.10 Owner disposition required
+
+DG-O06 remains **OPEN** until the Project Owner explicitly approves or changes:
+
+- separate manifest file and proposed filename pattern;
+- UTF-8 ASCII-subset, no-BOM, semicolon-delimited CRLF physical encoding;
+- exact `V`, `M`, `Z`, and `L` record layouts;
+- required metadata keys and their fixed order;
+- canonical Zone and Link inventory records and ordering;
+- lexical, timestamp, integer, digest-field and path rules;
+- cross-artifact consistency checks;
+- reproducibility treatment of `generated_at_utc`;
+- strict MQL5 validation and fail-closed requirements.
+
+This is a format proposal only. DG-O07 digest/signature policy remains OPEN. No generator, manifest writer, or MQL5 runtime implementation is authorized by this proposal.
