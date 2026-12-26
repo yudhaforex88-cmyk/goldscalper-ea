@@ -348,7 +348,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O04 | Timezone coverage | **OWNER-APPROVED** (2026-12-26): all named IANA Zone/Link identifiers from tzdb 2026f default build inputs, excluding `Factory`; explicit versioned Link alias-to-target map; UTC coverage `[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`. |
 | DG-O05 | Physical output format | **OWNER-APPROVED:** one UTF-8 (ASCII-only byte subset), no-BOM, semicolon-delimited CSV data file with CRLF records; typed `Z` baseline, `L` alias, and `T` transition records; baseline offsets stored as signed integer seconds. Apply this as the common format baseline, while each broker's validated profile and observed server-time behavior remain separately configured and validated. |
 | DG-O06 | Manifest format | **OWNER-APPROVED:** separate UTF-8 ASCII-subset, no-BOM, semicolon-delimited CRLF manifest; fixed `V`, `M`, `Z`, and `L` record types; fixed metadata-key order, sorted zone/alias inventory, strict lexical rules, and canonical byte representation as specified in Section 19. |
-| DG-O07 | Digest/signature policy | **PROPOSED — PENDING OWNER DECISION:** SHA-256 mandatory for source/config/data integrity; detached Ed25519 signature mandatory over exact canonical manifest bytes for bundled and synchronized releases; pinned trusted public-key registry, explicit key IDs and fail-closed verification as specified in Section 20. |
+| DG-O07 | Digest/signature policy | **OWNER-APPROVED:** SHA-256 mandatory for source/config/data integrity; detached Ed25519 signature mandatory over exact canonical manifest bytes for bundled and synchronized releases; pinned trusted public-key registry, explicit key IDs and fail-closed verification as specified in Section 20. |
 | DG-O08 | Dataset versioning | Define immutable version naming and compatibility/upgrade rules |
 | DG-O09 | Build integration | Select repository paths, command entry point, CI/release stages and artifact retention |
 | DG-O10 | Golden corpus governance | Approve fixture locations, update procedure and Owner baseline authority |
@@ -846,14 +846,14 @@ Before DG-O06 can be marked accepted:
 The Owner approval settles the manifest's proposed physical serialization and canonicalization rules. The approval does not settle the digest algorithm or signature policy, which remain DG-O07. The acceptance evidence in Section 19.9 remains mandatory before implementation/runtime acceptance. This decision does not authorize generator, manifest-writer, or MQL5 runtime implementation and does not approve any broker profile, timezone mapping, symbol mapping, schedule, or runtime integration.
 
 
-## 20. Proposed digest and digital-signature policy — DG-O07
+## 20. Owner-approved digest and digital-signature policy — DG-O07
 
-**Status:** TECHNICAL RECOMMENDATION — PENDING OWNER DECISION  
+**Status:** OWNER-APPROVED SECURITY POLICY BASELINE  
 **Recorded:** 2026-12-26
 
-### 20.1 Recommendation summary
+### 20.1 Approved security model
 
-Adopt a two-layer trust model:
+Adopt the two-layer trust model:
 
 1. **SHA-256 digests** detect accidental corruption and bind exact source/configuration/data bytes to their declared identities.
 2. **A detached Ed25519 digital signature** authenticates the canonical manifest and binds the manifest's declared data digest, dataset metadata, coverage, and inventories to a trusted release-signing key.
@@ -963,17 +963,11 @@ Before DG-O07 can be marked accepted:
 11. Record signer identity/key ID, signing operation provenance, artifact digests, verifier version, trust-registry version, and verification result without exposing private key material.
 12. Keep the Python generator dependency set standard-library-only; separately document and pin any signing/verifying component that is not part of the generator.
 
-### 20.9 Owner disposition required
+### 20.9 Formal Owner decision record
 
-DG-O07 remains **OPEN** until the Project Owner explicitly approves or changes:
+**Decision date:** 2026-12-26  
+**Authority:** Project Owner  
+**DG-O07:** **APPROVED** — adopt the complete digest and digital-signature policy in Sections 20.1–20.8: mandatory SHA-256 for the specified source/configuration/data byte scopes; mandatory detached Ed25519 signatures for bundled and synchronized releases; `timezone-manifest-v1.sig` with the exact `S` record layout; signature over the exact canonical manifest bytes including final CRLF; trusted public-key registry and strict key-ID validation; signing separated from the Python generator; verification before manifest acceptance/data activation; no unsigned fallback; and the specified security acceptance evidence.  
+**Owner note:** Tidak ada.
 
-- mandatory SHA-256 and its byte scopes;
-- mandatory detached Ed25519 signature for bundled and synchronized releases;
-- the `timezone-manifest-v1.sig` sidecar and exact `S` record layout;
-- signature over exact canonical manifest bytes including final CRLF;
-- trusted public-key registry and fail-closed key lookup;
-- signing operation separated from the Python generator;
-- verification-before-parse/activation sequence and no unsigned fallback;
-- algorithm compatibility and required security acceptance evidence.
-
-This is a security-policy proposal only. It does not authorize signing/verifying implementation, generator implementation, MQL5 runtime implementation, key generation, or deployment of any broker dataset.
+The Owner approval settles the v1 digest and signature policy only. Implementation acceptance still requires all evidence in Section 20.8, including proof that Ed25519 verification works on the exact supported runtime platform/build using a reviewed implementation. Signing/verifying tools, trust-registry deployment, key generation, generator implementation, MQL5 runtime implementation, and broker dataset deployment are not authorized by this decision.
