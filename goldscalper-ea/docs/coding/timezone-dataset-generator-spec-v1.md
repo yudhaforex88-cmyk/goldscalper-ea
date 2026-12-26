@@ -356,6 +356,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O12 | Runtime packaging boundary | **OWNER-APPROVED** (2026-12-26): adopt the immutable three-file directory package, exact-version Strategy Tester pinning, explicit runtime-loader handoff, package isolation, pre-use validation, and the implementation boundary in Section 25 |
 | DG-O13 | Runtime loader contract | **OWNER-APPROVED** (2026-12-26): adopt the MQL5 loader/conversion boundary, explicit caller pin, typed status taxonomy, validation sequence, immutable handle lifecycle, strict parser/lookup semantics, diagnostics, and platform-proof gates in Section 26. Approval does not authorize implementation or a verifier component. |
 | DG-O14 | Trusted UTC provider contract | **OWNER-APPROVED** (2026-12-26): adopt explicit provider/source identity, immutable UTC snapshots, precision and uncertainty evidence, monotonic freshness/discontinuity validation, source-conflict handling, conservative Profile/dataset/schedule boundary checks, offline/recovery rules, typed diagnostics, fail-closed behavior, and acceptance gates in Section 27. Approval does not select a production provider or authorize runtime implementation, network transport, or new dependencies. |
+| DG-O15 | Trusted UTC source and provider architecture | **OWNER-APPROVED** (2026-12-26): adopt the layered Trusted UTC Authority → replaceable Provider Adapter → Validation Engine → immutable Snapshot → GoldScalper Time Context → Trading Gate architecture; keep provider acquisition separate from order authorization; require explicit source selection, monotonic continuity, trust-boundary controls, broker-agnostic Profile mapping, and the acceptance gates in Section 28. Approval does not select a production provider/transport or authorize runtime implementation, deployment, or new dependencies. |
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -2239,3 +2240,120 @@ Any such capability requires a separate technical/security design, explicit Owne
 The Project Owner approves the complete DG-O14 Trusted UTC Provider Contract recommendation in Sections 27.1–27.15 without modification. This approval establishes policy and interface requirements only. It does not approve a production provider, source, transport, runtime dependency, implementation, Broker Profile, Strategy Tester baseline, or broker deployment.
 
 **Implementation boundary:** No provider selection/deployment, network transport, DLL/executable/shell/new runtime dependency, provider implementation, trading integration, trust-registry production change, Profile change, Strategy Tester baseline change, or broker deployment is authorized by DG-O14. DG-O01 through DG-O13 remain unchanged.
+
+
+## 28. Owner-approved Trusted UTC Source and Provider Architecture — DG-O15
+
+### 28.1 Purpose and scope
+
+DG-O15 establishes the logical architecture and trust boundaries for supplying Trusted UTC to GoldScalper EA. It connects the DG-O14 Trusted UTC Provider Contract to the DG-O13 timezone loader, DG-O11 Broker Profile and validity model, UTC schedule evaluation, and the final trading gates.
+
+This is an architecture decision only. It does not select a production time authority, provider, transport, service, or runtime dependency. It does not authorize implementation, deployment, or trading integration.
+
+### 28.2 Architecture principles
+
+The design MUST remain layered, replaceable, explicit, and fail-closed:
+
+1. **Trusted UTC Authority** — the externally governed authority or source from which time evidence is obtained. Its identity, trust basis, and operational status must be explicit.
+2. **Provider Adapter** — source-specific acquisition and normalization boundary. It exposes evidence to the validation layer and MUST NOT authorize orders or make trading decisions.
+3. **Trusted UTC Validation Engine** — applies DG-O14 authentication, integrity, freshness, uncertainty, monotonic-continuity, sequence, conflict, and boundary rules. It MUST NOT silently select a Broker Profile or infer a timezone from broker identity.
+4. **Immutable Trusted UTC Snapshot** — validated, immutable evidence carrying provider/source/trust-policy identity, UTC estimate, precision, uncertainty, monotonic reference and identity, sequence, authentication/integrity and health state. Consumers MUST NOT receive a bare unqualified wall-clock value as trusted time.
+5. **GoldScalper Time Context** — composes only independently validated inputs: the Trusted UTC snapshot, DG-O13 immutable timezone dataset handle, DG-O11 Broker Profile, and the relevant UTC schedule context. Each validity dimension remains independently observable.
+6. **Trading Gate** — consumes the validated time context as necessary evidence alongside all other applicable trading gates. A valid time context is not, by itself, an order authorization.
+
+The dependency direction is:
+
+`Trusted UTC Authority → Provider Adapter → Trusted UTC Validation Engine → Immutable Trusted UTC Snapshot → GoldScalper Time Context → Trading Gate`
+
+The timezone dataset loader and Broker Profile are separate validated inputs to GoldScalper Time Context; neither supplies or certifies current UTC.
+
+### 28.3 Provider architecture candidates
+
+The following are architecture candidates, not production selections:
+
+- **A — Host operating-system disciplined clock:** an adapter consumes UTC and health/synchronization evidence from a supported OS time service. A plain host wall-clock reading is insufficient. Authentication, source identity, precision, uncertainty, freshness, and monotonic continuity must be demonstrable.
+- **B — Direct network time provider:** a provider adapter obtains remote time evidence. Authentication, message integrity, replay protection, latency, uncertainty, source conflict, outage, and supported-platform behavior require explicit design and proof.
+- **C — Dedicated local Trusted UTC service:** a separately operated service obtains and validates UTC and exposes a local interface to the EA. Deployment, IPC authentication/integrity, service identity, availability, lifecycle, attack surface, and terminal/service version compatibility require explicit design and proof.
+- **D — Broker server time:** may be retained as broker-operational evidence for a separately defined purpose, but MUST NOT be treated as the primary Trusted UTC authority or used to infer UTC without an independently approved and validated mapping.
+
+No candidate is approved as a production source by DG-O15. Candidate selection requires a separate evidence-based Owner decision.
+
+### 28.4 Replaceable adapter and explicit source selection
+
+The provider adapter MUST be replaceable without changing the downstream validation, snapshot, Time Context, or Trading Gate contracts. Adapter-specific behavior MUST remain behind a versioned interface and explicit provider identity.
+
+Provider selection MUST be explicit in approved configuration/context. The architecture MUST NOT silently fail over to another provider, vote or average sources, choose the nearest value to the host clock, or infer trust from provider availability. Any multi-source policy requires a separately specified trust/conflict model consistent with DG-O14.
+
+An adapter MUST return source evidence and typed acquisition status. It MUST NOT turn missing, stale, unauthenticated, uncertain, or conflicting evidence into a plausible UTC value.
+
+### 28.5 Monotonic time and continuity
+
+Wall-clock UTC and monotonic elapsed time are distinct inputs. A previously validated snapshot may be advanced conceptually as `UTC(t) = UTC₀ + Δt_monotonic` only while the snapshot remains within the approved age/uncertainty policy and the monotonic clock identity and continuity are positively validated.
+
+This is bounded continuity from a validated snapshot, not an unlimited fallback clock. A monotonic reset, identity change, discontinuity, overflow, unexplained UTC progression, or loss of continuity makes freshness UNKNOWN or DISCONTINUOUS under DG-O14. Host wall-clock or broker server time MUST NOT silently replace the trusted source.
+
+### 28.6 Trust boundaries and security responsibilities
+
+The architecture MUST define and test the following boundaries:
+
+1. Authority/source → Provider Adapter: source identity, authentication, message integrity, replay/sequence handling, precision, uncertainty and availability.
+2. Provider Adapter → Validation Engine: typed status, provenance, normalized representation, immutable acquisition evidence, and rejection of malformed or incomplete samples.
+3. Validation Engine → Snapshot: only fully validated evidence may become an immutable VALID snapshot; validation failure MUST NOT produce a usable trusted-time value.
+4. Snapshot → GoldScalper Time Context: consumers receive the exact snapshot identity and validity dimensions; no raw-clock bypass is permitted.
+5. Time Context → Trading Gate: time validity is necessary evidence only and cannot bypass other trading/risk/ownership gates.
+6. Provider conflicts, stale evidence, revocation, service restart, terminal restart, and recovery: each requires explicit status and revalidation behavior; availability alone does not restore trust.
+7. Terminal ↔ broker: broker server timestamps remain distinct from Trusted UTC and are interpreted only through a separately validated Broker Profile and timestamp convention.
+
+Credentials, authentication tokens, private keys, and unrelated account data MUST NOT be exposed in logs or diagnostics.
+
+### 28.7 Broker-agnostic operation
+
+The Trusted UTC architecture is common across brokers. Broker-specific server-time interpretation, timezone mapping, DST behavior, timestamp convention, sessions, rollover, and weekly-close schedules remain explicit Broker Profile concerns under the applicable approved policies.
+
+The architecture MUST NOT infer timezone or UTC offset from broker name, server name, geographic location, symbol, current offset, host timezone, or a sample broker. Exness remains a development/test example only and is not a target-broker restriction.
+
+### 28.8 Failure and recovery behavior
+
+DG-O14 typed statuses and DG-O11 validity dimensions remain authoritative. If Trusted UTC or any required Time Context dimension is INVALID or UNKNOWN, dependent new-exposure decisions and affected pending fills MUST remain blocked.
+
+Provider or time-context failure MUST NOT cause unsafe close, modify, reverse, or aggregate operations on existing positions. Existing-position behavior remains governed by F-01, F-02, G-21, and ownership-safe protection requirements.
+
+Recovery requires a newly acquired and fully validated snapshot plus revalidation of the relevant dataset, Profile, trust, operational/revocation, and schedule dimensions. Reconnection, process restart, service restart, or file presence alone is not recovery.
+
+### 28.9 Acceptance evidence required for DG-O15
+
+Before DG-O15 can be marked implementation-accepted, provide at minimum:
+
+1. A versioned architecture diagram and component responsibility matrix matching Section 28.2.
+2. Frozen logical interfaces and versioned schemas between Authority, Adapter, Validation Engine, Snapshot, Time Context, and Trading Gate.
+3. Explicit provider identity, source identity, adapter identity/version, and trust-policy binding evidence.
+4. A candidate assessment for A/B/C with supported-platform proof, security model, operational dependencies, availability assumptions, precision, uncertainty, freshness, and failure behavior.
+5. Evidence that no production provider or transport is implicitly selected by defaults, broker labels, host settings, or environment discovery.
+6. Positive and negative authentication, integrity, replay, sequence, malformed-sample, and source-provenance tests for the selected future provider.
+7. Monotonic identity, reset, continuity, rollback/forward-jump, drift, age, and uncertainty-boundary tests consistent with DG-O14.
+8. Explicit multi-source conflict and failover tests, or proof that the approved single-source policy rejects unconfigured source substitution.
+9. Tests proving only a fully validated immutable snapshot can enter GoldScalper Time Context and that raw wall-clock bypasses are impossible.
+10. Integration tests proving dataset handle validity, Broker Profile validity, Trusted UTC validity, and schedule validity remain separate dimensions.
+11. Broker-agnostic tests covering distinct broker/server timestamp conventions and profiles without inferring timezone from broker identity.
+12. Fail-closed tests for new exposure and affected pending fills, plus tests proving no unsafe existing-position action and no violation of F-01/F-02/G-21.
+13. Restart, outage, reconnection, offline last-known-good, revocation, and full recovery/revalidation tests.
+14. Supported MT5 terminal/build/platform compatibility evidence for every claimed provider, adapter, monotonic-clock, and local-interface capability.
+15. Independent security review, deterministic Strategy Tester fixtures with explicit provider/trust-policy identities, diagnostics/privacy tests, and a scope/diff audit proving no unauthorized changes to strategy, parameters, parameter hash, CSV schema, Broker Profile production values, existing Strategy Tester baselines, or PR #8.
+
+### 28.10 Explicit implementation boundary
+
+DG-O15 approval does NOT authorize selection, procurement, deployment, or production approval of candidate A, B, or C; selection or activation of NTP, PTP, HTTPS/API, network sockets, IPC, or any other transport; a dedicated local service/sidecar; DLL, executable, shell process, or new runtime dependency; provider/adapter/validation/snapshot/Time Context source code or MQL5 integration; trading/order-execution integration; production trust registry or revocation transport changes; Broker Profile production values/mappings/schedules; Strategy Tester fixture or baseline mutation; timezone dataset generation, signing, publication, installation, activation, or rollback; or changes to strategy, parameters, parameter hash, CSV schema, EA source, or PR #8.
+
+Any such capability requires a separate technical and security design, explicit Owner authorization, and applicable acceptance evidence. DG-O14 numeric freshness, uncertainty, drift, conflict, and offline-age thresholds remain OPEN until separately specified and justified.
+
+### 28.11 Formal Owner decision record
+
+- **Decision ID:** DG-O15
+- **Decision date:** 2026-12-26
+- **Authority:** Project Owner
+- **Decision:** **APPROVED — entire recommendation**
+- **Owner note:** Tidak ada.
+
+The Project Owner approves the complete DG-O15 Trusted UTC Source and Provider Architecture recommendation in Sections 28.1–28.10 without modification. The approved direction is the layered architecture with a replaceable Provider Adapter and explicit separation of authority, acquisition, validation, immutable evidence, Time Context, and trading authorization. No production provider or transport is selected.
+
+**Implementation boundary:** DG-O15 establishes architecture/design direction only. It does not authorize provider selection/deployment, transport activation, service or runtime dependency deployment, source-code implementation, trading integration, Profile/Strategy Tester changes, dataset release/activation, or broker deployment. DG-O01 through DG-O14 remain unchanged.
