@@ -33,7 +33,7 @@ Gunakan [Project Roles and Workflow](docs/governance/project-roles-and-workflow.
 5. Implementasikan source dan regression tests sesuai coding plan.
 6. Sinkronkan dokumen turunan dan index yang relevan pada PR yang sama.
 7. Jalankan CI dan tes lokal; lakukan MetaEditor/MT5 bila gate memerlukannya.
-8. Minta audit independen pada exact HEAD setelah source/evidence siap.
+8. Minta ChatGPT Audit Chat melakukan technical audit pada exact HEAD setelah source/evidence siap; ikuti GOV-01 Revised.
 
 Jangan mengisi keputusan OPEN dengan default yang disimpulkan dari kode, fixture, dokumen lama, atau saran auditor.
 
@@ -48,7 +48,7 @@ Jangan mengisi keputusan OPEN dengan default yang disimpulkan dari kode, fixture
 - [ ] MetaEditor compile, MT5 parity, Strategy Tester, dan CI dipisahkan sebagai jenis evidence yang berbeda.
 - [ ] Evidence MT5 menyertakan source/commit hash, MetaEditor/terminal build, file/input yang diuji, logs, dan batasan.
 - [ ] Audit report/evidence lama tidak diedit atau dihapus; audit baru/addendum memakai path baru.
-- [ ] Independent Audit Team meninjau exact HEAD dan mencatat temuan beserta bukti.
+- [ ] ChatGPT Audit Chat meninjau exact HEAD dan mencatat temuan beserta bukti; hasilnya bukan GitHub human approval.
 - [ ] PR body menyatakan gate yang belum PASS/NOT VERIFIED; tidak ada klaim merge-ready bila mandatory gate masih terbuka.
 
 ## 6. Aturan commit dan dokumentasi
@@ -65,7 +65,7 @@ Perubahan switch mode, risk, execution, hash identity, parameter contract, atau 
 
 ## 7. Test dan evidence boundary
 
-CI, Python tests, source lint, MetaEditor compile, MT5 runtime parity, Strategy Tester, independent review, dan Owner acceptance adalah gate berbeda.
+CI, Python tests, source lint, MetaEditor compile, MT5 runtime parity, Strategy Tester, ChatGPT technical audit, dan Owner acceptance adalah jenis bukti/gate berbeda.
 
 - CI hijau tidak membuktikan MetaEditor compile atau MT5 runtime.
 - Python parity tidak membuktikan MQL5 parity tanpa menjalankan harness MT5.
@@ -83,3 +83,10 @@ CI, Python tests, source lint, MetaEditor compile, MT5 runtime parity, Strategy 
 ## 9. Rilis
 
 Tag rilis menggunakan `vX.Y.Z`. Perbarui VERSION dan CHANGELOG sesuai version contract yang berlaku. Simpan preset .set terpilih dengan nama yang mengandung versi dan param_hash hanya setelah kandidat lolos protokol seleksi serta forward validation. Merge/tag tidak boleh dianggap sebagai bukti EA siap live tanpa seluruh gate strategi dan risiko.
+
+
+## 10. Owner-Led Review (GOV-01 Revised)
+
+Ikuti [Owner-Led Review Policy](docs/governance/owner-led-review-policy.md). Proyek tidak mewajibkan reviewer manusia eksternal/non-author karena hanya memiliki satu Project Owner. Pengganti kontrol kualitas adalah exact-SHA diff/scope verification, applicable CI PASS pada Head SHA, ChatGPT technical audit, dokumentasi temuan/residual risk, dan explicit Owner acceptance.
+
+ChatGPT Audit Chat bukan GitHub human reviewer dan tidak boleh mengirim atau mengklaim formal `APPROVE` review. Project Owner adalah satu-satunya pihak yang menerima hasil dan memberikan instruksi merge secara eksplisit. Branch protection tidak boleh mewajibkan non-author approval atau Code Owner review; required CI checks tetap dipertahankan. Status pengaturan GitHub harus diverifikasi langsung dan tidak boleh diasumsikan dari teks kebijakan.
