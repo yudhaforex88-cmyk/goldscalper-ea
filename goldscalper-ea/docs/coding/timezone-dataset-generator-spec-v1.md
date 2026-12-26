@@ -101,7 +101,7 @@ A v1 release candidate SHOULD consist of two logically separate artifacts:
 1. **Transition data file** — compact UTF-8 text suitable for deterministic parsing in MQL5.
 2. **Manifest file** — machine-readable metadata and integrity information describing the data file and its provenance.
 
-The final file extension, delimiter, encoding details beyond UTF-8, and manifest serialization profile are OPEN pending Owner decision. The logical record model below is normative for v1.
+The DG-O05 Owner-approved physical transition-data format is specified in Section 18. The manifest serialization profile remains OPEN under DG-O06. The logical record model below is normative for v1.
 
 ### 4.1 Transition record model
 
@@ -346,7 +346,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O02 | Dependency strategy | **OWNER-APPROVED: Python standard library only** for generator runtime dependencies (2026-12-26). Any external tzdb compiler/tool remains separately pinned and governed. |
 | DG-O03 | tzdb baseline | **OWNER-APPROVED: IANA tzdb 2026f**, official complete distribution archive `tzdb-2026f.tar.lz` (2026-12-26). Exact archive SHA-256 and byte length must be measured from the acquired official archive and recorded in the source lock before use. |
 | DG-O04 | Timezone coverage | **OWNER-APPROVED** (2026-12-26): all named IANA Zone/Link identifiers from tzdb 2026f default build inputs, excluding `Factory`; explicit versioned Link alias-to-target map; UTC coverage `[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`. |
-| DG-O05 | Physical output format | **PROPOSED — PENDING OWNER DECISION:** one UTF-8 (ASCII-only byte subset), no-BOM, semicolon-delimited CSV data file with CRLF records; typed `Z` baseline, `L` alias, and `T` transition records; baseline offsets stored as signed integer seconds. |
+| DG-O05 | Physical output format | **OWNER-APPROVED:** one UTF-8 (ASCII-only byte subset), no-BOM, semicolon-delimited CSV data file with CRLF records; typed `Z` baseline, `L` alias, and `T` transition records; baseline offsets stored as signed integer seconds. Apply this as the common format baseline, while each broker's validated profile and observed server-time behavior remain separately configured and validated. |
 | DG-O06 | Manifest format | Select canonical JSON/other serialization and canonicalization rules |
 | DG-O07 | Digest/signature policy | Select mandatory digest algorithm and whether signed releases are required |
 | DG-O08 | Dataset versioning | Define immutable version naming and compatibility/upgrade rules |
@@ -571,16 +571,16 @@ The approval is limited to identifier scope, alias policy and UTC coverage inter
 
 No generator or MQL5 implementation is authorized by this decision.
 
-## 18. Proposed physical transition-data format — DG-O05 (pending Owner decision)
+## 18. Owner-approved physical transition-data format — DG-O05
 
-**Status:** TECHNICAL RECOMMENDATION — NOT YET OWNER-APPROVED  
+**Status:** OWNER-APPROVED FORMAT BASELINE  
 **Recorded:** 2026-12-26
 
-### 18.1 Recommendation summary
+### 18.1 Approved format summary
 
 Use one canonical, line-oriented, semicolon-delimited CSV file for all timezone baseline, alias, and transition records. Keep the manifest as a separate artifact; its serialization is DG-O06 and is not settled here.
 
-Proposed data filename pattern: `timezone-transitions-v1.csv` (final path and dataset-version naming remain DG-O08/DG-O09).
+Approved data filename pattern: `timezone-transitions-v1.csv` (final path and dataset-version naming remain DG-O08/DG-O09).
 
 ### 18.2 Encoding and lexical rules
 
@@ -675,14 +675,13 @@ Before DG-O05 can be marked accepted:
 7. Compare Python generator output bytes with the MQL5 reader's parsed semantic records.
 8. Verify the digest is computed over the exact final file bytes without newline conversion.
 
-### 18.9 Owner disposition required
+### 18.9 Formal Owner decision record
 
-DG-O05 remains **OPEN** until the Project Owner explicitly approves or changes:
-- UTF-8 ASCII-subset encoding with no BOM;
-- semicolon delimiter and CRLF record terminators;
-- typed `Z`, `L`, and `T` records with the exact field layouts;
-- canonical record ordering;
-- baseline offset as signed integer seconds in a `Z` record;
-- strict MQL5 CSV parsing and fail-closed validation requirements.
+**Decision date:** 2026-12-26  
+**Authority:** Project Owner  
+**DG-O05:** **APPROVED** — adopt the complete physical transition-data format in Sections 18.1–18.8: UTF-8 restricted to the ASCII byte subset with no BOM; semicolon delimiter; CRLF record terminators on every record; typed `Z`, `L`, and `T` records with the exact field layouts; canonical record ordering; baseline offset as signed integer seconds in a `Z` record; and strict MQL5 CSV parsing with fail-closed validation.  
+**Owner note:** “Ya ini sebagai dasar, akan disesuaikan pada setiap broker.”
 
-No generator or MQL5 implementation is authorized by this proposal.
+**Broker-specific application constraint:** This format is the common dataset/serialization baseline, not a declaration that all brokers share one timezone, UTC offset, DST regime, server-time convention, or trading schedule. Each broker must have its own validated Broker Profile or explicit validated fixed-offset policy, with broker-specific identity matching, provenance, validity, and observed server-time behavior. Any broker-specific difference must be represented in the governed profile/configuration layer; it must not silently alter the canonical `Z`, `L`, and `T` file syntax or cause an inferred timezone mapping. If a broker cannot be mapped uniquely and validated, dependent time conversion remains UNKNOWN and dependent new exposure/pending fills remain fail-closed.
+
+The Owner approval settles the physical transition-data encoding and record structure only. Acceptance evidence in Section 18.8 remains mandatory before implementation/runtime acceptance. DG-O06 manifest serialization and DG-O07 digest/signature policy remain OPEN. This approval does not authorize generator or MQL5 implementation, nor does it approve any particular broker profile, timezone mapping, symbol mapping, schedule, or runtime integration.
