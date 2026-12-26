@@ -365,6 +365,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O21 | IANA release-signing key trust and source-archive signature verification policy | **OWNER-APPROVED** (2026-12-26): adopt Candidate A — independently corroborated full-fingerprint pinning through two independent channels, explicit Project Owner acceptance before trust, a dedicated isolated verification keyring, mandatory detached OpenPGP signature verification plus published SHA-512 checksum verification for the DG-O20-pinned versioned IANA source archives, and fail-closed key lifecycle/failure handling as specified in Section 34. Approval is policy-only; no fingerprint/key selection or deployment, archive acquisition, verification execution, compiler build, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada. |
 | DG-O22 | Bootstrap toolchain and build environment policy | **OWNER-APPROVED** (2026-12-26): adopt Candidate A — minimal immutable Linux OCI build image; distribution-authenticated, version-pinned bootstrap packages and material toolchain inventory; unprivileged, offline controlled build; no host/system compiler or timezone fallback; and P1 same-environment repeatability under DG-O19. Exact distribution release, image digest, package/compiler versions, architecture, commands and flags remain unselected. Approval is policy-only; no image/package/compiler acquisition or installation, toolchain pinning, zic build, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada. |
 | DG-O23 | Exact toolchain version and compatibility matrix | **OWNER-APPROVED** (2026-12-26): adopt Candidate A — Debian 13.8 (Trixie) minimal official OCI image, native Linux `amd64`/x86_64 GNU target, GCC `14.2.0-19`, Binutils `2.44-3`, GNU Make `4.4.1-2`, and `libc6-dev` `2.41-12+deb13u6` as the proposed candidate baseline under Section 36. Immutable OCI image/index and platform digests, package snapshot, direct/transitive package digests and closure, container runtime version, exact build commands/flags, and actual compatibility/build evidence remain outstanding and require separately authorized evidence work. Approval selects the candidate baseline only; no acquisition, provisioning, installation, toolchain execution, `zic` build, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada.
+| DG-O24 | Immutable OCI image, Debian package snapshot and dependency-closure evidence plan | **PROPOSED — OWNER DECISION REQUIRED**: establish the evidence procedure and acceptance gates for OCI publisher/reference/index and `linux/amd64` manifest identity; immutable Debian snapshot and independently validated Debian archive metadata/signature trust; exact direct/transitive package closure with package identities, architectures and SHA-256 digests; and retained acquisition/evidence manifests. Plan-only; no registry/repository access, download, key import, package resolution, acquisition, installation, provisioning, or build execution is authorized.
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -3377,3 +3378,129 @@ Any image/package acquisition, digest verification, provisioning, build executio
 - **Owner note:** “Tidak ada.”
 - **Outstanding evidence:** immutable OCI image/index and platform-specific digest; immutable Debian package snapshot and signed metadata identity; direct and transitive package versions, architectures and digests; complete dependency closure; container engine/runtime version; exact build commands/flags; and actual tzcode 2026f compilation, functional qualification and DG-O19 P1 repeatability evidence. These remain NOT VERIFIED and must be established in a separately authorized evidence step.
 - **Implementation boundary:** candidate-baseline approval only. No OCI/package acquisition, key/trust-anchor selection, provisioning, installation, toolchain execution, `zic` build, Build A/Build B execution, build-script/CI/generator/parser implementation, dataset release, runtime integration, or EA/strategy changes are authorized.
+
+## 37. Proposed Immutable Image, Package Snapshot and Dependency Closure Evidence Plan — DG-O24
+
+**Status:** PROPOSED — Project Owner decision required. DG-O24 defines how future evidence will establish the identity, authenticity, immutability and completeness of the DG-O23-approved candidate build inputs. It is an evidence plan only; it does not acquire or verify any live artifact.
+
+### 37.1 Purpose and decision lineage
+
+DG-O24 operationalizes the outstanding evidence items from DG-O22 and DG-O23 without changing their approved scope:
+- DG-O22 requires an official immutable OCI build image, distribution-authenticated package inputs, complete material toolchain inventory, an unprivileged/offline controlled build, and P1 repeatability.
+- DG-O23 approves the candidate baseline: Debian 13.8 (Trixie) minimal official OCI image candidate, native Linux `amd64`/x86_64 GNU target, GCC `14.2.0-19`, Binutils `2.44-3`, GNU Make `4.4.1-2`, and `libc6-dev` `2.41-12+deb13u6`.
+- DG-O24 defines evidence collection, verification records, closure completeness and acceptance gates for those inputs. It does not silently promote candidate labels or package versions into verified immutable identities.
+
+### 37.2 Evidence domains — keep trust chains separate
+
+Three independent evidence domains MUST be maintained. A digest establishes byte identity, not by itself publisher authenticity or authorization.
+
+**A. OCI image identity and publisher evidence**
+- Record the official OCI registry hostname, namespace/repository, exact image reference/tag used only as a human-readable locator, requested platform (`linux/amd64`), retrieval timestamp, and registry response metadata.
+- Resolve and retain the OCI image index/manifest-list digest and the platform-specific `linux/amd64` image manifest digest. Record media types, manifest sizes, config digest, layer digests and sizes, and the relationship between index and selected platform manifest.
+- Recompute or independently verify content digests over the exact OCI manifest/config/layer bytes using the OCI digest algorithm; confirm the selected platform descriptor actually identifies `linux/amd64` and the expected OS/architecture.
+- Record the official publisher/source relationship and the method used to establish that the registry repository is the intended Debian-published image. TLS/registry endpoint identity, official Debian publication references, and any available publisher signature/provenance/attestation are separate evidence fields.
+- If no publisher signature or provenance attestation is available for the selected image, record that absence explicitly. Do not claim cryptographic publisher signing based only on a matching OCI digest, a familiar repository name, or HTTPS transport.
+- Pin the platform-specific manifest digest for execution; retain the index digest as provenance context. A mutable tag MUST NOT be used as the build input pin.
+
+**B. Debian package-repository trust and snapshot identity**
+- Identify the exact immutable Debian package snapshot timestamp/identifier and the official snapshot/repository endpoint from which package indexes and `.deb` files would be resolved.
+- Retain the exact `InRelease` bytes, or the exact `Release` plus detached `Release.gpg` bytes where that repository form is used; record retrieval URL, timestamp, byte length and SHA-256.
+- Verify the repository metadata signature using the Debian archive keyring/trust mechanism appropriate to the selected Debian release. Record keyring package/source identity, key fingerprints, verification tool/version, exact verification procedure, signature result and relevant validity/revocation status.
+- Verify the signed Release metadata's checksums for the exact `Packages` index files used for the selected architecture and repository components. Retain the exact index bytes and their SHA-256/size.
+- For each `.deb`, verify its exact byte length and SHA-256 against the corresponding authenticated package index entry. Retain package filename, package name, version, architecture, repository component, index identity, download URI, size and digest.
+- Debian archive signing keys and trust anchors are a distinct trust domain from IANA release-signing keys governed by DG-O20/DG-O21, and distinct from DG-O07's runtime Ed25519 dataset-signing registry. No keyring or fingerprint may be reused or conflated without a separately approved basis.
+- Snapshot immutability and signed metadata validity are separate checks: a fixed timestamp alone does not prove authenticity; a valid signature alone does not make a moving repository reference immutable.
+
+**C. Complete package closure and dependency identity**
+- Resolve the package closure only against the selected immutable Debian snapshot and the approved `linux/amd64` architecture. Record the package solver/tool identity and version, exact resolution inputs, repository configuration, architecture settings, and relevant package preferences.
+- Include the direct packages approved in DG-O23 and every required transitive dependency, including compiler subpackages, GCC runtime/development components, binutils components/libraries, libc development/runtime components, Make, and any additional utility proven necessary by the future build procedure.
+- Record for every package: package name, exact version/revision, architecture, source repository/component, package filename, authenticated Packages-index identity, byte length, SHA-256, dependency relationships, and whether it is direct or transitive.
+- Capture both the resolved dependency graph and a deterministic, machine-readable package lock/inventory. Preserve the original authenticated package index separately; the derived lock does not replace its source evidence.
+- Reject unresolved, virtual, unversioned, architecture-ambiguous, unavailable, or repository-fallback dependencies unless explicitly resolved and justified in an Owner-reviewed change.
+- No dependency may be fetched from testing, unstable, a third-party repository, an unpinned URL, or the host system to fill a gap silently.
+- Include all material build inputs, not merely packages labelled compiler. If an input can affect compiler output or build behavior, it must be pinned or explicitly excluded with a reason and evidence.
+
+### 37.3 Required evidence bundle
+
+The future evidence package MUST be versioned and immutable after acceptance. It SHOULD contain:
+
+1. `oci-image-identity.json`: registry/repository identity, reference/tag locator, index digest, selected platform manifest digest, platform descriptor, config/layer digests and sizes, media types, retrieval metadata and publisher/provenance evidence.
+2. `oci-image-verification.txt`: exact digest verification method/tool/version, verification output and result; separate record of signature/attestation availability or absence.
+3. `debian-snapshot-identity.json`: snapshot identifier/timestamp, official endpoint, suite/codename, components, architecture, retrieval time and immutable source references.
+4. `debian-inrelease` or `debian-release` plus `debian-release.gpg`: exact authenticated repository metadata bytes as applicable, with recorded byte lengths and SHA-256 values.
+5. `debian-key-trust.json`: Debian archive keyring identity, key fingerprints, trust source, verification tool/version, verification procedure and signature-validation result. No private keys are included.
+6. `packages-index/`: exact authenticated `Packages` index files and metadata linking each index to the signed Release checksums.
+7. `package-lock.json`: complete direct/transitive package inventory, exact versions, architecture, repository component, dependency edges, `.deb` filenames, byte lengths and SHA-256 digests.
+8. `package-digests.txt`: deterministic digest list for every acquired package artifact, including the filename and SHA-256.
+9. `resolver-record.json`: package resolver identity/version, exact resolution command/options, architecture, package source configuration, selected snapshot and dependency-resolution output.
+10. `toolchain-inventory.json`: material installed toolchain/runtime/build packages and versions, compiler identity output, target triple, architecture/ABI, and explicit mapping to package-lock entries.
+11. `evidence-index.json`: schema/version, evidence bundle ID, creation timestamp, source revision, file list, byte lengths, SHA-256 digests, verification status and cross-references.
+12. `exceptions-and-gaps.md`: any unavailable provenance, missing attestation, unsupported metadata, package omission or unresolved dependency. An unresolved material gap prevents acceptance; it must not be hidden as a warning.
+
+Evidence files must not contain credentials, private signing keys, access tokens, broker account data, or unrelated host/user files. Evidence records should be reproducible from retained bytes and exact procedure, without embedding secrets.
+
+### 37.4 Verification sequence
+
+The future authorized evidence activity MUST follow this order:
+
+1. Confirm the approved DG-O23 candidate identity and scope before contacting any registry or package repository.
+2. Resolve the official OCI reference to an index digest and platform-specific `linux/amd64` manifest digest; verify manifest relationships and content digests; record publisher/provenance evidence separately.
+3. Identify one immutable Debian package snapshot suitable for the approved Debian 13.8 package versions and target architecture. If no single snapshot contains the approved direct package versions and a coherent dependency closure, stop and return a version/snapshot compatibility proposal to the Project Owner.
+4. Validate the Debian repository metadata signature under the Debian archive trust chain. Fail closed if the keyring identity, trust path, signature validity or required metadata cannot be established.
+5. Validate authenticated Release-to-Packages index checksums and preserve the exact index bytes.
+6. Resolve the full direct/transitive package closure using only the selected snapshot and architecture. Produce a deterministic lock and dependency graph.
+7. Validate every package artifact's filename, package metadata, version, architecture, byte length and SHA-256 against the authenticated index.
+8. Reconcile the resolved package inventory against DG-O23's direct pins and DG-O22's material-toolchain closure. Explain every additional package and every non-package input.
+9. Recompute the evidence-bundle file digests and verify internal cross-references; independently review that all recorded hashes correspond to retained bytes.
+10. Report every DG24 gate PASS, FAIL or NOT VERIFIED, and preserve failures, warnings, missing evidence and exact source bytes without silently refreshing or replacing them.
+
+After evidence acceptance, the immutable OCI and package inputs may be considered candidates for a separately authorized provisioning/build stage. This evidence plan does not itself authorize that later stage.
+
+### 37.5 Acceptance gates
+
+- **DG24-G01 OCI source identity:** official Debian image repository/source relationship is evidenced; registry endpoint and exact reference are recorded.
+- **DG24-G02 OCI immutable identity:** OCI index and `linux/amd64` platform manifest digests, media types, config/layer identities and sizes are recorded and content-verified.
+- **DG24-G03 OCI publisher evidence:** available publisher signature/provenance is verified; if none exists, absence and compensating source-identity evidence are explicitly recorded without overstating assurance.
+- **DG24-G04 Snapshot immutability:** one immutable Debian snapshot identity is fixed and all package indexes resolve only from that snapshot.
+- **DG24-G05 Debian repository authenticity:** exact Release/InRelease metadata signature validates under the correct Debian archive trust chain; trust material and verification evidence are retained.
+- **DG24-G06 Package-index integrity:** signed Release metadata authenticates the exact Packages index bytes used for the selected architecture/components.
+- **DG24-G07 Direct package pins:** all DG-O23 direct package names, exact versions and architecture match the approved candidate baseline, or a separately approved revision exists.
+- **DG24-G08 Complete dependency closure:** all direct/transitive package dependencies and material build inputs are identified, pinned and resolved without floating or untrusted fallback sources.
+- **DG24-G09 Package byte integrity:** each `.deb` byte length and SHA-256 matches its authenticated package-index entry; exact bytes and verification outputs are retained.
+- **DG24-G10 Trust-domain separation:** Debian archive trust, OCI publisher/provenance evidence, IANA source-archive OpenPGP trust, and DG-O07 runtime Ed25519 trust are kept distinct.
+- **DG24-G11 Evidence completeness:** required bundle artifacts, cross-references, deterministic inventory and evidence-index digests are complete and independently checkable from retained bytes.
+- **DG24-G12 Scope integrity:** no compiler/toolchain installation, package provisioning, `zic` execution/build, generator/parser/CI implementation, dataset release, runtime integration, EA/strategy or PR #8 change occurs as part of DG-O24.
+
+Every gate MUST be marked PASS, FAIL or NOT VERIFIED. A proposed procedure, Owner approval, URL, package version, OCI tag, or unverified checksum is not execution evidence. Missing material evidence means NOT VERIFIED and blocks acceptance.
+
+### 37.6 Failure handling and change control
+
+- If the OCI tag no longer resolves, resolves to a different digest, or has an unexpected platform descriptor, do not silently follow the new image. Preserve the observed evidence and request Owner review.
+- If the Debian snapshot is unavailable, incomplete, or cannot supply the approved package versions and full closure, do not mix snapshots or use a current repository as a fallback. Return a version/snapshot compatibility impact proposal.
+- If Release/InRelease signature validation fails, key trust is ambiguous, metadata expires or is revoked/invalid under the applicable policy, or a Packages checksum mismatches, stop and fail closed.
+- If any `.deb` digest or byte length mismatches authenticated metadata, quarantine the evidence set; do not install or use the package.
+- If the dependency solver selects a different version, architecture, repository, or dependency edge than the recorded lock, regenerate only under a separately controlled evidence revision and explain the change; never overwrite the accepted evidence bundle.
+- Any change to the OCI digest, snapshot identity, direct package version, transitive package version, architecture, ABI, toolchain input or repository trust anchor requires a new evidence revision and documented compatibility impact assessment. Owner approval is required before adopting a changed baseline.
+- Historical evidence remains immutable. Corrections are append-only with a superseding evidence revision and explicit linkage to the superseded record.
+
+### 37.7 Explicit boundary
+
+Even if DG-O24 is approved, it approves only this evidence plan and its verification gates. It does NOT:
+- authorize contacting OCI registries or Debian repositories, resolving live tags, retrieving metadata, downloading image layers, package indexes, `.deb` archives, keys or signatures;
+- authorize importing, trusting, deploying, rotating or revoking any key, keyring, trust anchor, registry credential or signing identity;
+- authorize selecting a live OCI digest, Debian snapshot timestamp, package digest or dependency revision as the final locked input without a separately reviewed evidence result and explicit Owner decision;
+- authorize installing/provisioning packages or images, invoking a container engine, running a compiler, executing `zic`, or conducting Build A/Build B;
+- authorize build scripts, package resolver automation, acquisition scripts, CI, generator, TZif parser, signature verifier, runtime loader, Trusted UTC provider or release automation implementation;
+- authorize timezone dataset generation, signing, publication, installation, activation or rollback;
+- change DG-O01 through DG-O23, the approved DG-O23 candidate package versions, DG-O20/DG-O21 IANA source trust policy, DG-O07 Ed25519 runtime trust policy, CSV/Manifest schema, Broker Profile, Strategy Tester, EA source, trading strategy, parameters, risk controls or PR #8.
+
+Actual registry/repository access, artifact acquisition, verification execution, provisioning, installation or build requires a separate, explicit, narrowly scoped Project Owner authorization after DG-O24 is approved.
+
+### 37.8 Project Owner decision record
+
+- **Decision ID:** DG-O24
+- **Status:** PROPOSED — awaiting explicit Project Owner decision.
+- **Recommended decision:** approve the complete evidence plan and gates DG24-G01 through DG24-G12 in Sections 37.1–37.7.
+- **Owner statement:** pending.
+- **Owner note:** pending.
+- **Implementation boundary:** plan-only; no registry/repository access, download, key import, package resolution/acquisition, installation, provisioning, toolchain execution, `zic` build, implementation, dataset release, runtime integration or EA/strategy changes are authorized.
