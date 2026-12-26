@@ -362,6 +362,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O18 | Pinned TZif compilation and extraction pipeline | **OWNER-APPROVED** (2026-12-26): select Candidate A — compile the pinned IANA tzdb 2026f source with a separately pinned `zic` build-time compiler, then extract and validate TZif output using a narrowly scoped Python standard-library parser. Pin compiler/source/toolchain/configuration and binary identity; enforce full DG-O04 coverage, recurring-rule expansion, alias integrity, TZif structural/semantic validation, independent golden tests, deterministic canonical output, and fail-closed behavior in Section 31. Approval establishes method only; it does not authorize generator implementation, dataset release, runtime integration, or EA/strategy changes. |
 | DG-O19 | zic build provenance and reproducibility evidence plan | **OWNER-APPROVED** (2026-12-26): adopt the DG-O19 provenance chain, controlled-input inventory, evidence bundle, digest verification, compiler qualification, and acceptance controls in Section 32, with **P1 same-environment repeatability as the required reproducibility target**. Build A and Build B use the same pinned inputs and materially identical environment but separate clean work/output directories; Audit Chat may independently review/recompute retained evidence but must not claim an independent rebuild. P2 independent rebuild and P3 byte-identical binary reproducibility are optional future enhancements, not current acceptance blockers. Approval is plan-only and does not authorize compiler acquisition/build/installation, generator/parser/build-script/CI implementation, dataset release, runtime integration, or EA/strategy changes. |
 | DG-O20 | zic source identity and release pinning policy | **OWNER-APPROVED** (2026-12-26): select Candidate A — official IANA tzcode2026f.tar.gz as the source distribution for building zic, paired with the DG-O03-approved tzdb-2026f.tar.lz data/source archive. Adopt the source identity, signature/checksum evidence, separate archive identities, and qualification controls in Section 33. Approval is policy-only; no archive acquisition, signing-key deployment, compiler build, toolchain/build-command selection, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada. |
+| DG-O21 | IANA release-signing key trust and source-archive signature verification policy | **PROPOSED — Project Owner decision required** (2026-12-26): establish an out-of-band trust bootstrap and fingerprint-pinning procedure for verifying the detached OpenPGP signatures of the DG-O20-pinned IANA source archives. No signing-key fingerprint/keyring is selected and no archive acquisition or verification execution is authorized. |
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -3016,3 +3017,110 @@ Any acquisition, trust-key validation, compiler build, toolchain choice, exact b
 - **Owner statement:** “Setuju seluruh rekomendasi DG-O20 — Candidate A.”
 - **Owner note:** “Tidak ada.”
 - **Implementation boundary:** policy approval only; no archive acquisition, signature-key deployment, compiler build/installation, toolchain or build-command selection, generator/parser/CI implementation, dataset release, runtime integration, or EA/strategy changes.
+
+## 34. Proposed IANA Release-Signing Key Trust and Source-Archive Signature Verification Policy — DG-O21
+
+**Status:** PROPOSED — Project Owner decision required. This section defines a source-authenticity trust policy only.
+
+### 34.1 Purpose and separation from approved decisions
+
+DG-O21 addresses the trust-bootstrap question explicitly left open by DG-O20: how the project establishes that the OpenPGP public key used to verify IANA release-archive signatures is genuinely an authorized IANA/tzdb release-signing key.
+
+This decision concerns upstream source acquisition authenticity only. It MUST remain separate from:
+- DG-O07's Ed25519 trust registry for GoldScalper's own signed timezone dataset releases;
+- DG-O14/DG-O15 Trusted UTC provider trust and runtime authority;
+- DG-O19 compiler build provenance and P1 repeatability;
+- the MQL5 runtime verifier or any EA runtime key store.
+
+An IANA OpenPGP key MUST NOT be inserted into, treated as, or substituted for the DG-O07 Ed25519 runtime trust registry.
+
+### 34.2 Proposed trust-bootstrap policy
+
+**Recommended Candidate A — independently corroborated fingerprint pinning, then explicit local trust.**
+
+Before any source archive signature is accepted, a future authorized acquisition procedure MUST:
+
+1. Obtain the candidate public key from an authoritative IANA/tz project-maintainer publication or another explicitly identified upstream-controlled distribution channel.
+2. Obtain the complete primary-key fingerprint and relevant signing-subkey relationship from a second channel that is operationally and administratively independent of the archive/signature download path.
+3. Compare the full fingerprint character-for-character. A short key ID, user ID/email, keyserver search result, HTTPS transport alone, or signature packet's issuer key ID is not sufficient identity evidence.
+4. Record the exact fingerprint, primary-key and signing-subkey fingerprints/IDs, key algorithm/size, user IDs as descriptive metadata only, source URLs/channels, retrieval timestamps, and the evidence used to establish channel independence.
+5. Require explicit Project Owner acceptance of the fingerprint evidence before importing the key into a dedicated, project-controlled verification keyring.
+6. Pin the accepted fingerprint in a version-controlled source-acquisition lock/evidence record. The trust decision MUST NOT be inferred automatically from a key downloaded alongside the archive or signature.
+
+The second channel is a corroboration path, not an automatic trust vote. If two channels disagree, cannot be shown independent, or do not publish the full fingerprint, verification status is UNKNOWN and acquisition MUST remain blocked.
+
+No specific fingerprint, key ID, keyserver, keyring product, GnuPG version, key-storage location, or operator procedure is selected by this proposal.
+
+### 34.3 Signature verification requirements
+
+After the trust anchor is explicitly accepted, a separately authorized acquisition procedure MUST:
+
+- use the exact versioned IANA archive URLs selected by DG-O20, never a moving `latest` alias;
+- retrieve each archive's detached `.asc` signature from the corresponding versioned IANA release path;
+- verify each archive against its detached signature using the accepted pinned public key and an isolated verification keyring containing only the explicitly approved trust material and necessary certification chain;
+- establish that the signing key or signing subkey is bound to the pinned primary-key fingerprint and is valid for the signature's creation time under the documented policy;
+- reject bad, missing, ambiguous, malformed, or unverifiable signatures; no checksum-only or unsigned fallback is permitted;
+- independently compare the archive's SHA-512 digest with the checksum published in the corresponding official release notice, then calculate local SHA-256 and byte length as required by DG-O20;
+- retain the exact archive, detached signature, public-key certificate bytes, fingerprint evidence, verifier output, checksum source snapshot, and computed digest record as immutable acquisition evidence.
+
+A valid signature establishes integrity/authenticity relative to the accepted key; it does not prove the archive is correct for the project's use, complete, safe to extract, or compatible with the selected compiler. DG-O19/DG-O20 qualification requirements remain mandatory.
+
+### 34.4 Key lifecycle, compromise, and failure handling
+
+The acquisition policy MUST fail closed when:
+- the full fingerprint cannot be independently corroborated;
+- the key or signing subkey is revoked, disabled, expired under the accepted policy, or not valid at the signature creation time;
+- the signature was made by an unapproved key or an unbound signing subkey;
+- signature verification and the published checksum disagree;
+- the release notice, archive, detached signature, or key material cannot be tied to the same pinned release identity;
+- key status or revocation evidence is unavailable where the policy requires it.
+
+A key rotation, replacement, additional signing key, or emergency trust change requires a new explicit Owner decision and immutable evidence. A newly downloaded key MUST NOT silently replace the pinned key. Historical acquisition records MUST preserve the exact key certificate and trust evidence used at the time; later revocation must be recorded as a trust-status event and must not rewrite historical evidence.
+
+If upstream key status cannot be established reliably, the disposition is NOT VERIFIED; the project MUST defer acquisition/use rather than downgrade to checksum-only acceptance.
+
+### 34.5 Alternatives and decision framing
+
+- **Candidate A — independently corroborated fingerprint pinning (recommended):** establish the complete fingerprint through two independent channels, obtain explicit Owner acceptance, pin it, and verify versioned archive signatures in a dedicated keyring. This avoids treating the archive host or release announcement as its own trust anchor.
+- **Candidate B — trust-on-first-use from the IANA release announcement or archive host:** reject. It makes the same delivery channel the source of both the artifact and the trust identity, so it does not independently establish signer identity.
+- **Candidate C — generic public keyserver/key-directory lookup without independent fingerprint confirmation:** reject as a sole trust basis. Key discovery may assist retrieval but does not establish that the retrieved key is the intended upstream signer.
+
+Candidate A is recommended. It is deliberately conservative and does not require a new always-on service, remote attestation provider, runtime dependency, or separate build environment.
+
+### 34.6 Required evidence record
+
+A future, separately authorized verification record MUST include at minimum:
+- acquisition record ID and exact DG-O20 release/archive identities;
+- versioned archive and detached-signature URLs and exact retained bytes;
+- official release-notice snapshot and published SHA-512 value;
+- public-key certificate bytes and full primary/signing-subkey fingerprints;
+- both fingerprint corroboration sources, timestamps, and independence rationale;
+- Owner acceptance reference for the pinned fingerprint;
+- verification tool identity/version and exact verification command/options;
+- signature verification result, signature creation time, key validity/revocation assessment, and any warnings;
+- locally computed SHA-512, SHA-256, byte length, and comparison results;
+- immutable evidence digests and exact source-control revision for the acquisition procedure.
+
+No evidence record may claim authenticity solely from a matching checksum or a short key ID.
+
+### 34.7 Explicit boundary
+
+Even if DG-O21 is approved, it approves only the trust-bootstrap and source-signature verification policy. It does NOT:
+- select or approve an actual IANA signing-key fingerprint, key ID, public-key certificate, keyserver, keyring, verifier version, or exact command;
+- authorize retrieving, importing, trusting, or deploying any signing key;
+- authorize downloading/acquiring either DG-O20 archive or its detached signature;
+- authorize signature/checksum verification execution or creation of a source lock based on measured bytes;
+- authorize compiling/installing zic, selecting bootstrap/compiler toolchains, or running build commands;
+- authorize generator, parser, acquisition-script, CI, release automation, dataset generation/publication, or runtime implementation;
+- change DG-O03 through DG-O20, DG-O07's Ed25519 policy, any CSV/Manifest schema, MQL5 loader, Trusted UTC provider, Broker Profile, Strategy Tester, EA source, strategy, parameters, risk controls, or PR #8.
+
+Any actual fingerprint acceptance, key import, archive acquisition, verification execution, tool selection, or implementation requires a separately authorized evidence-backed step and explicit Project Owner authorization.
+
+### 34.8 Proposed Owner decision record
+
+- **Decision ID:** DG-O21
+- **Decision:** PROPOSED — Project Owner decision required.
+- **Recommended proposal:** Candidate A — independently corroborated full-fingerprint pinning, explicit Owner acceptance, dedicated isolated verification keyring, and mandatory detached-signature plus published-checksum verification for the DG-O20 versioned source archives.
+- **Owner statement:** Pending.
+- **Owner note:** Pending.
+- **Implementation boundary:** policy proposal only; no fingerprint/key approval, key retrieval/import, archive acquisition, verification execution, compiler/toolchain build, implementation, dataset release, runtime integration, or EA/strategy changes.
