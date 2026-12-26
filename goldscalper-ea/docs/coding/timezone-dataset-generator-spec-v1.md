@@ -354,6 +354,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O10 | Golden corpus governance | **OWNER-APPROVED** (2026-12-26): adopt the complete golden corpus taxonomy, independent expected-result provenance, immutable baseline/update controls, CI controls, Owner authority, and acceptance evidence in Section 23. |
 | DG-O11 | Validity/expiry policy | **OWNER-APPROVED** (2026-12-26): adopt the complete dataset/Profile validity separation, no automatic dataset wall-clock expiry, explicit Profile validity intervals, trusted-UTC evidence requirements, offline last-known-good/revocation controls, fail-closed exposure handling, recovery sequence, and acceptance evidence in Section 24. |
 | DG-O12 | Runtime packaging boundary | **OWNER-APPROVED** (2026-12-26): adopt the immutable three-file directory package, exact-version Strategy Tester pinning, explicit runtime-loader handoff, package isolation, pre-use validation, and the implementation boundary in Section 25 |
+| DG-O13 | Runtime loader contract | **PROPOSED — OWNER DECISION REQUIRED:** define the MQL5 loader/conversion boundary, explicit caller pin, typed status taxonomy, validation sequence, immutable handle lifecycle, strict parser/lookup semantics, diagnostics, and platform-proof gates in Section 26. No implementation or verifier-component authorization is implied. |
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -1831,3 +1832,249 @@ The Project Owner approves the complete runtime packaging boundary policy in Sec
 The acceptance evidence in Section 25.10 remains mandatory. This policy approval does not itself establish package implementation acceptance, runtime-loader acceptance, Strategy Tester acceptance, release eligibility, Broker Profile acceptance, or B1 acceptance. Each required evidence item must be produced and reviewed at its applicable implementation gate.
 
 **Implementation boundary:** DG-O12 approval establishes the runtime packaging and loader-handoff policy only. It does not authorize package generation, signing, release publication, installation, runtime-loader implementation, Strategy Tester baseline changes, activation/rollback implementation, Broker Profile changes, or broker deployment. Those activities remain subject to separate implementation authorization and their applicable acceptance gates. DG-O01 through DG-O11 remain unchanged.
+
+## 26. Proposed runtime loader contract — DG-O13
+
+**Status:** PROPOSED — OWNER DECISION REQUIRED  
+**Recorded:** 2026-12-26  
+**Decision authority:** Project Owner
+
+### 26.1 Purpose and boundary
+
+DG-O13 defines the contract between the caller that selects a timezone package, the MQL5 runtime loader, the validated immutable dataset handle, and timezone conversion consumers.
+
+The contract MUST preserve DG-O05 through DG-O12. It MUST NOT change dataset bytes, manifest/signature serialization, dataset-version grammar, coverage, broker mapping, timestamp convention, trading schedules, strategy, parameters, parameter hash, CSV schema, or F-01/F-02/G-21 safeguards.
+
+The loader validates and loads one explicitly selected package. It does not discover a broker timezone, decide whether a broker timestamp represents UTC, resolve a Broker Profile from a broker label, obtain trusted UTC, manage revocation distribution, or activate/roll back a dataset. Those remain separate governed inputs/services under DG-O11/DG-O12.
+
+A successfully loaded dataset is necessary but not sufficient for a timezone-dependent trading decision. Profile validity, trusted UTC, revocation/operational status, timestamp convention and trading gates remain separate.
+
+### 26.2 Contract participants
+
+1. **Selection caller:** supplies the explicit package-selection context and exact expected identities from an approved runtime selection or Strategy Tester fixture. It never asks the loader to guess a version.
+2. **Package loader:** validates package structure, manifest, signature-verification evidence, transition data, cross-artifact consistency, coverage metadata and caller pins before constructing a usable handle.
+3. **Signature-verification provider:** verifies the detached Ed25519 signature over exact canonical manifest bytes against the supplied trusted-key registry snapshot. Its implementation/platform support is a separate security gate; native MQL5 Ed25519 support MUST NOT be assumed.
+4. **Conversion consumer:** accepts only a successfully validated immutable handle and explicit conversion inputs. It MUST NOT reopen files, resolve another version or use an unvalidated offset cache.
+
+The loader MUST NOT absorb Broker Profile resolution, trusted-UTC acquisition, revocation distribution, active-version selection or strategy/risk decisions.
+
+### 26.3 Public interface shape
+
+The following are logical interface operations, not approved source code or frozen compiler-level signatures. Exact declarations, parameter passing, ownership syntax and supported-build compatibility require a reviewed implementation design.
+
+The public contract SHOULD provide operations equivalent to:
+
+- TimezoneLoadPackage(selection_context, trust_context, out_handle, out_status)
+- TimezoneReleaseHandle(handle)
+- TimezoneGetDatasetIdentity(handle, out_identity, out_status)
+- TimezoneGetOffsetAtUtc(handle, zone_id, utc_epoch, out_offset_seconds, out_status)
+- TimezoneUtcToLocal(handle, zone_id, utc_epoch, out_local_epoch, out_offset_seconds, out_status)
+- TimezoneLocalToUtcCandidates(handle, zone_id, local_epoch, out_candidates, out_count, out_status)
+
+Requirements:
+
+- Load is all-or-nothing. On failure, no usable handle is returned.
+- Every dataset-consuming operation receives the validated handle explicitly. An implicit global default/current timezone is prohibited.
+- The handle binds to one exact dataset version, manifest identity, transition-data identity, schema pairing, coverage interval and verified trust result.
+- Release frees resources owned by that handle only. It MUST NOT delete/rewrite package files or mutate global selection state.
+- Identity inspection returns the identity bound into the handle, not a fresh read of mutable external files.
+- Numeric outputs are valid only when the returned status explicitly indicates success.
+- Consumers cannot mutate internal transition arrays or bypass validation.
+- If MQL5 cannot safely enforce opaque immutable handles, the implementation design must document and test an equivalent encapsulation.
+
+### 26.4 Explicit selection context and exact pin
+
+Before loading, the caller MUST supply:
+
+- explicit application-controlled package root;
+- exact dataset_version;
+- expected manifest SHA-256;
+- expected transition-data SHA-256 and byte length;
+- expected signature-file byte identity (SHA-256 or equivalent exact immutable identity);
+- expected manifest and transition-data schema identifiers/versions;
+- trust-registry snapshot/version identity;
+- selection source: STRATEGY_TESTER_PIN or APPROVED_RUNTIME_SELECTION;
+- relevant Profile ID/revision and expected dataset-binding identity when loading for a Profile-bound operation.
+
+The trust context MUST provide the exact approved public-key registry snapshot or immutable registry identity, applicable revocation status/evidence, and verifier-provider identity/version. The loader MUST NOT substitute a different trust snapshot.
+
+The loader independently compares every supplied expected identity with the package and verified artifacts. A caller pin is a value to check, not proof of authenticity. Missing or malformed selection context is rejected.
+
+The loader MUST NOT infer a dataset from broker/server name, symbol, account number, current offset, host timezone, modification time, directory enumeration order, a latest alias, or whichever package happens to exist.
+
+### 26.5 Typed status and error taxonomy
+
+The interface MUST distinguish successful loading from failures in each DG-O11 validity dimension. Proposed loader status families:
+
+| Status family | Meaning | Required handling |
+|---|---|---|
+| TZL_VALID | Exact package and all loader-owned checks passed | Handle may be used subject to separate Profile/UTC/operational checks |
+| TZL_UNKNOWN_SELECTION | Selection or required evidence absent/indeterminate | No handle; fail closed |
+| TZL_INVALID_SELECTION | Malformed/inconsistent selection context | No handle; configuration fault |
+| TZL_PACKAGE_IO_ERROR | File unavailable, unreadable, truncated or read failure | No handle; no fallback |
+| TZL_PACKAGE_LAYOUT_ERROR | Missing, extra, duplicate, redirected or escaping content | Reject package |
+| TZL_MANIFEST_INVALID | Manifest encoding, records, canonicalization, schema or semantics invalid | No handle |
+| TZL_SIGNATURE_INVALID | Signature malformed or cryptographically invalid | No handle |
+| TZL_TRUST_UNKNOWN | Registry, verifier, revocation or trust evidence unavailable/indeterminate | No handle |
+| TZL_TRUST_REJECTED | Unknown, revoked, disallowed or untrusted key/signature | No handle |
+| TZL_IDENTITY_MISMATCH | Version, digest, length, schema or caller pin mismatch | No handle |
+| TZL_DATA_INVALID | Transition lexical, structural, ordering, range or semantic failure | No handle |
+| TZL_COVERAGE_INVALID | Coverage metadata or consistency invalid | No handle |
+| TZL_RESOURCE_LIMIT | File, record, count or memory bound exceeded | No handle |
+| TZL_INTERNAL_ERROR | Unexpected failure without a safe classification | No handle; fail closed |
+
+Conversion status MUST separately distinguish valid result, out-of-coverage, unsupported zone/alias, invalid input, skipped local time (zero candidates), ambiguous local time (multiple candidates), and handle/internal error.
+
+Exact numeric enum values and final symbols remain implementation details. They MUST be stable within the declared interface version and covered by exhaustive tests. A generic false return or zero offset MUST NOT erase the failure category. Output parameters MUST have documented safe sentinel values on failure and MUST NOT be consumed as valid data.
+
+The loader reports only dimensions it can establish. It MUST NOT report Profile or trusted-UTC validity merely because package loading succeeded.
+
+### 26.6 Mandatory validation order
+
+Validation MUST be deterministic. Parsed transition data MUST NOT be exposed before all checks succeed:
+
+1. Validate caller context, required fields, digest syntax, selection source and supported schema pairing.
+2. Resolve explicit package root/version directory using path-safe operations; enforce containment and reject traversal, absolute escapes, redirection/symlink escape, ambiguous duplicates and missing files.
+3. Enforce DG-O12 exact three-file membership, canonical filenames and directory/manifest dataset_version equality.
+4. Read manifest raw bytes with bounded I/O. Validate ASCII-subset UTF-8, no BOM, exact CRLF termination, no blank records, forbidden whitespace/quoting, exact field counts, canonical order and schema grammar.
+5. Verify exact canonical manifest bytes against caller's expected manifest identity.
+6. Invoke the approved signature-verification provider on those exact bytes and exact trust-registry snapshot. Require verified, trusted and non-revoked result. No normalization, reserialization, or digest-only fallback.
+7. Parse/validate manifest metadata, version, schema pairing, coverage, counts, filenames, byte lengths and declared digests. Reject unsupported schemas without downgrade.
+8. Read transition bytes with bounded I/O; verify exact byte length and SHA-256 before accepting parsed records.
+9. Strictly parse all Z/L/T records under DG-O05, including encoding, CRLF, field counts, canonical integers, group/order, uniqueness and integer ranges.
+10. Validate cross-artifact identities and semantics: one baseline per canonical zone; aliases resolve to included canonical targets; transitions reference canonical zones; epochs strictly increase; before-offset continuity holds; counts match; records fit coverage.
+11. Recheck caller pins against fully parsed identity and construct the immutable handle only after every check succeeds.
+12. Return TZL_VALID with completed handle, or a typed failure with no handle.
+
+Checks requiring trusted UTC or current revocation evidence MUST receive that evidence from the relevant provider. The loader MUST NOT manufacture it from host/broker clocks, file timestamps or network state. Freshness/uncertainty thresholds remain governed by DG-O11 and must be specified before implementation.
+
+### 26.7 Strict parser, bounds and memory safety
+
+Package files are untrusted input even when local.
+
+- Validate raw bytes before permissive text/numeric conversion.
+- Reject BOM, non-ASCII bytes, LF-only/mixed endings, missing final CRLF, blank/comment records, quoted fields, embedded delimiters/newlines, extra fields, surrounding whitespace, malformed integers, overflow and truncation.
+- Prove complete numeric-token consumption and range validity before assigning MQL5 integer values.
+- Enforce explicit upper bounds for manifest/data bytes, zones, aliases, transitions, per-zone transitions, path/token lengths and total parsed memory before allocation.
+- Define limits in a versioned runtime-limits contract and demonstrate they accommodate the complete DG-O04 inventory and all generated transitions across approved coverage. Do not guess limits from small fixtures.
+- Check arithmetic/allocation multiplication, epoch arithmetic and offset addition for overflow.
+- Parsing is all-or-nothing. Discard partial arrays on failure; never expose them through a handle.
+- Reject duplicate/noncanonical ordering rather than silently sorting, deduplicating or repairing.
+- Never normalize line endings, re-encode bytes, trim fields or rewrite package files.
+
+Exact file-read strategy and numeric bounds remain OPEN implementation-design items. They require measured inventory sizes, target-terminal memory evidence and adversarial fixture tests before coding.
+
+### 26.8 Immutable handle lifecycle and resource ownership
+
+A successfully created handle MUST remain immutable. Bound identity and parsed records cannot change during its lifetime.
+
+Lifecycle:
+
+1. Caller constructs explicit selection and trust contexts.
+2. Loader creates private candidate state and validates package bytes.
+3. Loader destroys candidate on failure or publishes one fully validated handle on success.
+4. Consumers use the handle for identity queries and conversion.
+5. Caller stops issuing operations and releases the handle when no longer needed.
+6. A new dataset selection creates a separate handle; it MUST NOT mutate an existing handle in place.
+
+No operation may replace data behind a handle while a consumer is using it. Dataset switching must be coordinated outside this loader contract. DG-O13 does not authorize activation/rollback or define the active-pointer mechanism.
+
+The implementation MUST document whether handles are value objects, class instances, reference-counted resources or another MQL5-safe representation. Tests must cover double release, use-after-release, stale references, alias mutation, resource leaks and repeated load/release/failure cycles.
+
+### 26.9 UTC lookup and local-time conversion
+
+Lookup MUST enforce the DG-O05/DG-O11 half-open interval:
+
+coverage_start_utc <= utc_epoch < coverage_end_utc
+
+The baseline Z offset applies from coverage start until the first transition. A transition at epoch T applies its after-offset for all utc_epoch >= T. At the exact transition instant, return the after-offset. At or after coverage_end_utc, return out-of-coverage/UNKNOWN; never extrapolate or reuse the final offset.
+
+Lookup SHOULD use deterministic binary search over each zone's strictly increasing transition sequence after zone and coverage checks. Tests MUST prove behavior at coverage boundaries and immediately before/at/after transitions. Host timezone APIs are prohibited.
+
+UTC-to-local computes local_epoch = utc_epoch + offset_seconds only after checked arithmetic. It is valid only for an in-coverage UTC instant and an identifier resolved through the explicit alias map.
+
+Local-to-UTC MUST identify every candidate u satisfying local_epoch = u + offset(u) within coverage:
+- zero candidates: skipped/nonexistent local wall time;
+- exactly one: unique conversion;
+- more than one: ambiguous/repeated local wall time.
+
+Never select earlier/later occurrence by default, infer a DST fold or prefer standard/daylight time. Return all candidates within explicitly bounded capacity or a typed capacity/ambiguity error. Any event-evidence disambiguation belongs to a separately approved consuming policy, not the loader.
+
+Alias lookup MUST preserve the caller's original identifier for diagnostics while resolving only through exact alias records. Unknown IDs return unsupported-zone status. No geographic, abbreviation, Windows-ID, broker-label or host-timezone fallback is permitted.
+
+### 26.10 Diagnostics and auditability
+
+Diagnostics MUST be deterministic, actionable and safe. They SHOULD include loader/interface version, requested dataset version and selection source, expected/observed artifact identities, schema pairing, coverage, typed status/error code, failing validation stage and relevant zone/record/transition epoch, plus trust-registry/verifier identity and outcome without exposing private material.
+
+Do not log credentials, private keys, authentication tokens or unrelated personal/account information. Do not imply that a dataset is authentic, current, Profile-valid or safe for exposure when the corresponding dimension is UNKNOWN/INVALID.
+
+Distinguish package read/parse failure from Profile mismatch, trusted-UTC failure and revocation failure. Never collapse these into a plausible offset or generic success.
+
+### 26.11 Fail-closed trading integration
+
+If loading or a required loader-owned validation returns INVALID, UNKNOWN or CONFLICT, timezone-dependent new exposure MUST be blocked and affected pending fills remain blocked under DG-O11/G-21. The loader itself MUST NOT authorize an order or cancel/close/modify a position.
+
+A valid handle alone does not authorize exposure. The caller must also establish valid Profile binding, trusted UTC, operational/revocation status, timestamp convention, schedule and all other applicable gates.
+
+Loader failure MUST NOT trigger unsafe close, modify, reverse or aggregate actions on open positions. Existing-position management remains under F-01/F-02/G-21 and ownership-safe protections.
+
+Recovery requires revalidation of the exact package and all separate DG-O11/Profile/trusted-UTC conditions. File presence, restart, reconnection or parsing another dataset does not restore eligibility.
+
+### 26.12 Concurrency, reload and Strategy Tester determinism
+
+Load MUST be deterministic for identical package bytes, caller pins, trust snapshot, verifier identity and runtime implementation version. It MUST NOT depend on directory enumeration order, modification time, active-pointer races, host timezone, broker label or prior in-memory state.
+
+The implementation MUST document MQL5 event/callback assumptions and prove safe behavior around initialization, timer, tick, deinitialization and Strategy Tester callbacks. If the target runtime does not support parallel access, re-entrant or stale-handle use across callbacks must still be prevented.
+
+Strategy Tester MUST use the exact fixture pin under DG-O12, never the live active selection or another package. Identical pins and bytes must produce identical identity/conversion results on the same supported runtime build.
+
+Reload creates a new candidate handle and MUST NOT mutate the existing handle or silently change the version observed by an in-flight consumer. Atomic activation/rollback remains outside DG-O13.
+
+### 26.13 Ed25519 verifier and MT5 platform proof gate
+
+DG-O07 requires detached Ed25519 verification. Native MQL5 support MUST NOT be assumed.
+
+Before loader implementation acceptance, provide a reviewed verifier design identifying exact supported MT5 terminal/MetaEditor builds, platform/runtime assumptions, verifier implementation and immutable source/version identity, key/signature byte representation, test-vector conventions, valid/invalid/malformed/unknown/revoked/rotated-key behavior, trust snapshot binding, error propagation, memory/performance/failure behavior, security review and independent vectors.
+
+DG-O13 authorizes no DLL, external executable, shell process, network verifier or other external runtime component. If native supported capabilities cannot provide a proven verifier, stop at the design gate and submit a separate Owner decision covering the component, attack surface, deployment, trust/signing, platform support and acceptance tests. Never weaken signature requirements or fall back to digest-only acceptance.
+
+### 26.14 Required implementation and platform evidence
+
+Before DG-O13 can be marked accepted, provide at minimum:
+
+1. Frozen public MQL5 interface declarations and documented interface/version compatibility.
+2. Complete selection-context schema and missing/malformed/mismatched/unsupported-pin tests.
+3. Typed loader/conversion statuses and exhaustive status-path tests.
+4. Validation-order tests proving no parsed data/handle is exposed before all checks pass.
+5. Package membership, path containment, traversal, redirection, missing/extra/duplicate file and version-directory mismatch tests.
+6. Raw-byte parser tests for BOM, non-ASCII, CRLF/LF/mixed endings, missing final CRLF, blank records, malformed/extra fields, whitespace, integer overflow, truncation and noncanonical order.
+7. Cross-artifact tests for manifest/data/signature digests, lengths, schemas, counts, alias targets, baselines, transition continuity and coverage.
+8. Signature-verifier tests for valid, invalid, malformed, unknown, revoked and rotated keys using exact DG-O07 semantics and pinned trust snapshot.
+9. Explicit runtime resource limits with measured full-inventory size, peak-memory evidence, overflow and oversized-input tests.
+10. Handle lifecycle tests for repeated load/release, partial failures, double release, stale handle, re-entrant callbacks, leaks and immutable identity.
+11. UTC lookup boundary tests at coverage start/end and immediately before/at/after transitions, including non-hour and historical second-level offsets.
+12. Local-time tests proving zero/one/multiple candidates are classified without default fold selection.
+13. Alias/unsupported-zone tests proving explicit mapping and original-identifier diagnostics.
+14. Strategy Tester tests proving exact fixture pinning, deterministic repeats and no active-pointer/latest/host-timezone fallback.
+15. MT5 terminal and Strategy Tester evidence on every declared supported build/platform.
+16. Fail-closed integration tests blocking timezone-dependent new exposure and affected pending fills without unsafe open-position actions or F-01/F-02/G-21 violations.
+17. Diagnostics/security tests proving dimension-specific statuses and no credential/private-key leakage.
+18. Independent verifier/loader attack-surface review and scope/diff audit proving no changes to DG-O01–DG-O12, G-01…G-30, strategy, parameters, parameter hash, CSV schema, Broker Profile production values or existing Strategy Tester baselines.
+
+### 26.15 Explicitly excluded capabilities
+
+This proposal does not authorize loader source/compilation, conversion implementation, selection/deployment of an Ed25519 verifier, DLL/executable/shell/network/new runtime dependency, dataset generation/signing/publication/installation/activation/rollback/update, trust-registry or revocation transport, Broker Profile production values/mappings/schedules, Strategy Tester fixture/baseline mutation, strategy/parameter/hash/CSV/EA source changes, or PR #8 changes.
+
+Each excluded capability requires its own design, security review, authorization and acceptance evidence.
+
+### 26.16 Formal Owner decision record
+
+- **Decision ID:** DG-O13
+- **Decision date:** 2026-12-26
+- **Authority:** Project Owner
+- **Decision:** **PENDING — OWNER DECISION REQUIRED**
+- **Owner note:** Belum diberikan.
+
+The Project Owner is asked to review the complete proposed runtime-loader contract in Sections 26.1–26.15. Approval, if granted, establishes policy and interface requirements only. It does not establish runtime implementation acceptance, verifier approval, package release eligibility, Broker Profile acceptance, Strategy Tester acceptance or B1 acceptance.
+
+**Implementation boundary:** No loader source code, conversion implementation, verifier component, DLL/executable, dataset release, signing, publication, installation, activation/rollback, Profile change, Strategy Tester baseline change or broker deployment is authorized by this proposal. DG-O01 through DG-O12 remain unchanged.
