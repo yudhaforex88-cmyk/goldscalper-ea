@@ -361,3 +361,21 @@ Any excluded implementation or deployment requires a separate technical/security
 - **Next step:** prepare a separately scoped request for the exact evidence-execution activity and its permitted boundaries; do not access registries/repositories or acquire artifacts without that authorization.
 
 **Checkpoint update record:** DG-O24 approval and exact verified specification commit/blob recorded on 2026-12-26. Immutable audit/evidence files remain append-only.
+
+
+### 10.12 DG-O25 proposal — Evidence Execution Authorization and Acquisition Procedure — 2026-12-26
+
+- **Decision:** DG-O25 is PROPOSED; Project Owner decision is pending.
+- **Canonical specification:** `goldscalper-ea/docs/coding/timezone-dataset-generator-spec-v1.md`, branch `docs/implementation-traceability-v1`.
+- **Proposal scope:** Section 38 defines a two-stage governance model: (1) approval of the evidence-execution procedure, and (2) a separate, explicit, per-run Evidence Run Authorization (ERA) identifying exact OCI and Debian targets, platform/snapshot/components, permitted retrieval/resolution/download/verification operations, trust preconditions, evidence destination, time boundary, expected outputs and stop conditions.
+- **Critical separation:** approval of DG-O25 does not itself create an ERA or authorize external access. A complete explicit ERA is required before any registry/repository access, metadata retrieval, package resolution, key-material retrieval, or artifact download.
+- **Trust boundary:** an ordinary ERA may use only an already approved Debian archive trust configuration. Retrieval of public trust material does not make it trusted. Importing/accepting/deploying a new trust anchor requires a separate Owner decision and trust-bootstrap procedure. Debian trust remains separate from IANA OpenPGP and DG-O07 Ed25519 trust.
+- **Permitted activity if specifically allowlisted in an ERA:** bounded OCI metadata/image-byte retrieval, Debian snapshot metadata/index retrieval, dependency resolution against one immutable snapshot, optional `.deb`/OCI layer acquisition, local digest/signature/index verification, evidence packaging and gate reporting.
+- **Prohibited under DG-O25:** package/image installation or provisioning; package unpack/configuration; container execution; compiler/toolchain/`zic` execution; Build A/Build B; build/acquisition automation, CI, generator/parser/runtime implementation; dataset release; runtime integration; EA/strategy/parameter/CSV/PR #8 changes.
+- **Stop conditions:** scope mismatch, redirects/fallback repositories, unexpected OCI digest/platform, unavailable/incoherent snapshot, signature/index/package integrity failure, incomplete dependency closure, trust ambiguity, evidence-custody failure, or attempted prohibited operation.
+- **Current authorization state:** no ERA exists. No registry/repository access, key/trust action, metadata/artifact download, package resolution/acquisition, verification execution, provisioning, installation, container/toolchain execution, `zic` build, or Build A/Build B is authorized by the DG-O25 proposal.
+- **Engineering Foundation Status:** DG-O01–DG-O24 remain approved to their recorded policy/design scope. DG-O25 is pending Owner decision. OCI/package evidence acquisition and verification have not been executed under this proposal; toolchain provisioning/build, generator, TZif parser, loader, verifier and Trusted UTC implementation remain NOT IMPLEMENTED / NOT ACCEPTED.
+- **Trading Strategy Implementation Status:** remains **INCOMPLETE / SKELETON**. DG-O25 does not specify, implement, or validate trading strategy behavior.
+- **Next step:** Project Owner reviews DG-O25 and either approves/revises/rejects the procedure. If approved, a separate ERA must be prepared and explicitly approved before any evidence acquisition starts.
+
+**Checkpoint update record:** DG-O25 proposal and its no-implicit-authorization boundary recorded on 2026-12-26. Immutable audit/evidence files remain append-only.
