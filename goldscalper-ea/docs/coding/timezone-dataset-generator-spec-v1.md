@@ -351,7 +351,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O07 | Digest/signature policy | **OWNER-APPROVED:** SHA-256 mandatory for source/config/data integrity; detached Ed25519 signature mandatory over exact canonical manifest bytes for bundled and synchronized releases; pinned trusted public-key registry, explicit key IDs and fail-closed verification as specified in Section 20. |
 | DG-O08 | Dataset versioning | **OWNER-APPROVED:** immutable dataset IDs, version-scoped artifact directories, schema compatibility, Broker Profile/Strategy Tester pinning, and atomic activation/eligible rollback policy in Section 21. |
 | DG-O09 | Build integration | **OWNER-APPROVED** (2026-12-26): repository paths, stable CLI entry point, isolated Python 3.14.11 CI validation, manually authorized release-validation/publication boundary, and immutable artifact/CI evidence retention as specified in Section 22. |
-| DG-O10 | Golden corpus governance | Approve fixture locations, update procedure and Owner baseline authority |
+| DG-O10 | Golden corpus governance | **PROPOSED — PENDING OWNER DECISION**; see Section 23 for fixture taxonomy, independent oracle/provenance, immutable baseline/update controls, and acceptance evidence. |
 | DG-O11 | Validity/expiry policy | Define how data coverage/expiry interacts with profile validity and offline cache |
 | DG-O12 | Runtime packaging boundary | Define how dataset artifact is bundled, pinned by Strategy Tester and handed to the runtime loader |
 
@@ -1319,3 +1319,177 @@ The Project Owner approves the complete build-integration and artifact-retention
 The acceptance evidence in Section 22.9 remains mandatory. This policy approval does not itself establish implementation acceptance, generator acceptance, release eligibility, runtime compatibility, or B1 acceptance. Each required evidence item must be produced and reviewed at its applicable implementation gate.
 
 **Implementation boundary:** DG-O09 approval establishes the policy baseline but does not, by itself, authorize implementation or publication. Generator code, source archive acquisition/commit, configuration, fixtures, CI/release workflow changes, signing/verifying components, release artifacts, runtime integration, dataset activation, Broker Profile changes, Strategy Tester baseline changes, and broker deployment remain subject to their applicable implementation authorization and acceptance gates.
+
+## 23. Proposed golden corpus governance — DG-O10
+
+**Status:** PROPOSED — PENDING OWNER DECISION  
+**Recorded:** 2026-12-26  
+**Decision authority:** Project Owner
+
+### 23.1 Purpose and governance boundary
+
+Establish a controlled, reviewable golden corpus for the timezone dataset generator. The corpus is the fixed expected-result baseline used to detect semantic, serialization, boundary, provenance, and regression defects across generator revisions and tzdb dataset releases.
+
+The golden corpus is test evidence, not a production timezone dataset and not a substitute for the pinned IANA source archive, the generator's independent validation path, or later MQL5/runtime cross-implementation tests.
+
+This proposal MUST NOT change:
+- the DG-O03 pinned tzdb release or source identity;
+- the DG-O04 timezone inventory or UTC coverage;
+- the DG-O05 transition-data serialization;
+- the DG-O06 manifest serialization;
+- the DG-O07 digest/signature policy;
+- the DG-O08 dataset-versioning policy;
+- the DG-O09 build/CI/release boundaries;
+- any Broker Profile, Strategy Tester baseline, EA runtime, strategy, parameter, or CSV schema.
+
+### 23.2 Corpus classes and repository location
+
+Adopt two distinct fixture classes under the DG-O09 repository layout:
+
+1. **Golden semantic fixtures** under `tests/fixtures/timezone_dataset/<tzdb-release>/golden/`. These contain compact, deterministic test inputs and independently established expected semantic results for selected zones and UTC/local-time boundary cases.
+2. **Negative and robustness fixtures** under `tests/fixtures/timezone_dataset/<tzdb-release>/negative/`. These contain deliberately malformed, incomplete, contradictory, unsupported, truncated, digest-mismatched, or otherwise invalid test inputs and the exact expected rejection classification.
+
+The test suite and fixture index remain under `tests/timezone_dataset/`. Fixtures MUST NOT be stored inside `timezone-datasets/<dataset_version>/`, because production dataset directories are reserved for the exact three DG-O08 release artifacts.
+
+Use a version-controlled corpus index at:
+
+`tests/fixtures/timezone_dataset/<tzdb-release>/corpus-index-v1.csv`
+
+The index MUST identify each case by a stable, unique ASCII case ID and record at least:
+- fixture class and relative fixture path;
+- source tzdb release and source archive SHA-256 identity;
+- relevant generation configuration identity;
+- applicable data/manifest schema versions;
+- expected outcome (VALID, INVALID, CONFLICT, or UNKNOWN, as applicable);
+- semantic category and boundary classification;
+- expected-result provenance/reference;
+- corpus baseline identifier and case revision.
+
+The index is a test-governance artifact, not a replacement for DG-O06 production manifest and MUST NOT be consumed as a runtime dataset manifest.
+
+### 23.3 Required golden semantic coverage
+
+The v1 corpus MUST contain explicit cases for, at minimum:
+
+1. A zone with no transition in the tested interval.
+2. A forward offset transition and the exact skipped local-time interval.
+3. A backward offset transition and the exact repeated local-time interval, with both UTC candidates.
+4. A non-one-hour offset change.
+5. A historical second-level offset where present in the pinned tzdb source.
+6. Multiple transitions in one zone and correct chaining of before/after offsets.
+7. A transition exactly at coverage start and the initial baseline-offset rule.
+8. A transition exactly at coverage end and the half-open interval exclusion rule.
+9. UTC instants immediately before, exactly at, and immediately after selected transition boundaries, at the dataset's one-second precision.
+10. Alias/Link resolution preserving the requested alias identity and resolving only through the approved DG-O04 mapping.
+11. At least one zone with a negative UTC offset and one with a positive UTC offset.
+12. A no-DST/fixed-offset-like IANA zone, without treating it as authorization for a broker fixed-offset profile.
+13. Local-time conversion classification for unique, skipped, and repeated wall-clock values.
+14. Exact baseline and transition continuity across adjacent periods.
+
+Every boundary case MUST state its exact UTC epoch and expected offset/result. Broad descriptions such as “around DST change” are not sufficient expected results.
+
+### 23.4 Required negative and robustness coverage
+
+The negative corpus MUST include cases for:
+- unknown or unsupported zone IDs and unknown aliases;
+- invalid alias targets, alias cycles, duplicate aliases, and alias/Zone identity conflicts where representable;
+- missing baseline records and incomplete coverage;
+- out-of-range transitions and invalid coverage boundaries;
+- duplicate identical transition records and conflicting records at the same zone/instant;
+- non-monotonic transitions and offset-before chaining mismatch;
+- integer overflow, malformed integer syntax, invalid signs, and unsupported precision;
+- malformed encoding, BOM, LF-only or mixed line endings, missing final CRLF, blank records, extra fields, whitespace, invalid ordering, and unknown record types;
+- incorrect record counts, data byte length, SHA-256, manifest cross-reference, dataset-version/directory mismatch, and schema mismatch;
+- malformed/truncated signature sidecars, invalid signature encoding, unknown key IDs, and invalid signatures, using public test keys/vectors only;
+- output-directory collision, path escape, pre-existing published-version target, and failure-path isolation;
+- source archive release mismatch, source digest mismatch, malformed archive, and unavailable required source data.
+
+Each negative case MUST assert the precise expected failure class and, where stable and useful, the validation rule/error code. Tests MUST NOT depend on brittle full diagnostic prose when a stable machine-readable classification is available.
+
+### 23.5 Independent expected-result provenance
+
+Golden expected results MUST NOT be generated solely by the production generator under test and then accepted as their own oracle.
+
+For every golden semantic case, record the provenance method and reference evidence. The preferred process is:
+1. derive the case's source facts from the exact pinned IANA tzdb 2026f source bytes;
+2. establish expected transition instants and offsets using an independently reviewed extraction/reference path that is not the production generator implementation;
+3. independently calculate UTC/local-time candidate expectations from those offsets;
+4. cross-check representative cases against a second independent reference or published authoritative source where feasible; and
+5. record the exact source revision, tool/version, commands or procedure, and resulting evidence in the fixture provenance record.
+
+Any external compiler, parser, library, or reference utility used to establish expected results MUST be separately identified and version-pinned in the provenance evidence. It MUST NOT become an unrecorded runtime dependency of the Python generator, whose standard-library-only constraint remains unchanged.
+
+Where an independent tool is not available or cannot be pinned, the fixture MUST be marked as lacking independent corroboration and MUST NOT be the sole evidence for a critical transition/boundary rule. The limitation must be explicit; do not imply independence that has not been demonstrated.
+
+Synthetic fixtures MAY be used to test parser and semantic edge cases that are difficult to obtain from the pinned real-world source. They MUST be labelled synthetic and MUST NOT be presented as historical IANA facts.
+
+### 23.6 Immutability, baseline identity, and update policy
+
+Adopt an explicit corpus baseline identity, proposed as `tzgc1-<tzdb-release>-r<revision>`, with a positive zero-padded three-digit revision. This identifier is separate from DG-O08 `dataset_version`; a corpus revision MUST NOT be treated as a dataset release revision.
+
+Once a corpus baseline is accepted:
+- existing fixture bytes, case IDs, expected results, provenance records, and index entries MUST NOT be silently rewritten or deleted;
+- a correction or changed expected result MUST be proposed as a new corpus revision with a documented reason, old/new digest comparison, and impact analysis;
+- new cases SHOULD be additive and retain stable case IDs;
+- an invalidated case MUST be marked superseded in a new index/baseline record rather than erased from history;
+- any change to a golden expected result MUST have independent evidence and explicit Owner approval;
+- routine generator refactoring MUST NOT automatically refresh golden outputs.
+
+A new tzdb release requires a new release-scoped fixture set and corpus baseline. It MUST NOT overwrite or silently reinterpret the prior tzdb release's fixtures. The previous corpus remains available for historical reproducibility under DG-O09 retention rules.
+
+The proposed initial baseline identifier is `tzgc1-2026f-r001`. This is a naming proposal only; it does not claim that the corpus exists or has passed validation.
+
+### 23.7 Test execution and CI controls
+
+The dedicated DG-O09 timezone CI job MUST:
+- discover and execute every case listed in the applicable corpus index;
+- fail if an indexed fixture is missing, unindexed fixture files are present where prohibited, a case ID is duplicated, or a fixture digest differs from its recorded identity;
+- report pass/fail by stable case ID and corpus baseline;
+- run deterministic property tests with recorded seeds in addition to fixed golden cases;
+- keep golden expected-result comparisons separate from generator self-validation;
+- prohibit CI from rewriting, regenerating, auto-accepting, or committing fixture baselines;
+- emit a machine-readable summary with corpus baseline ID, index digest, fixture count by class, passed/failed case IDs, source/config/schema identities, and test commit SHA.
+
+CI may upload diagnostic test outputs under the DG-O09 non-canonical 30-day artifact retention proposal. Canonical fixture bytes, index, provenance and accepted baseline history MUST remain in repository history and MUST NOT depend on CI artifact retention.
+
+The later MQL5/runtime cross-implementation gate in Section 9.3 MUST consume the same pinned golden semantic vectors or an explicitly versioned compatible export. It MUST NOT regenerate expected values from the MQL5 implementation being tested.
+
+### 23.8 Change control and Owner authority
+
+The Project Owner is the authority for:
+- accepting the initial golden corpus baseline;
+- accepting any change to a previously accepted expected result;
+- accepting a new corpus baseline revision that changes semantic expectations or the scope of required coverage;
+- approving any exception to the required golden coverage or independent-provenance standard.
+
+Ordinary additive negative cases or additional non-conflicting diagnostic cases may be proposed through a reviewed change, but they MUST preserve prior accepted fixtures and MUST pass the existing CI gates. A change that alters expected semantics, weakens a required test, removes a case, or changes the provenance basis requires explicit Owner approval.
+
+No generator, CI workflow, or release workflow may auto-approve a corpus update. No fixture update may be bundled as an incidental side effect of a generator code change.
+
+### 23.9 Acceptance evidence required for DG-O10
+
+Before DG-O10 can be marked accepted, provide:
+
+1. A complete corpus index with unique stable case IDs and exact fixture paths.
+2. A fixture inventory proving all Section 23.3 semantic categories are covered.
+3. A negative-fixture inventory proving all applicable Section 23.4 rejection categories are covered.
+4. Provenance records tying each real-world golden case to exact tzdb source identity and independent expected-result evidence.
+5. Evidence that production-generator output was not used as the sole oracle for any golden expected result.
+6. Pinned identities for any external independent reference tools and documented procedures/commands.
+7. Exact UTC epochs, offsets, and expected candidate classifications for all transition-boundary fixtures.
+8. A test proving every indexed fixture is discovered and missing, duplicate, altered, or prohibited unindexed fixtures fail CI.
+9. A test proving fixture baselines cannot be silently rewritten or deleted by generation or CI.
+10. A reproducible corpus digest/index-digest report and deterministic property-test seed record.
+11. Evidence that the same pinned golden vectors are available for the later independent MQL5/runtime comparison gate.
+12. An immutable-history and update-procedure demonstration, including a proposed corpus revision and explicit Owner approval path.
+13. A scope/diff audit confirming DG-O10 changes do not alter production dataset artifacts, source archive, generator behavior, Broker Profiles, Strategy Tester baselines, EA runtime, strategy, parameters, or CSV schema.
+
+### 23.10 Owner decision record
+
+- **Decision ID:** DG-O10
+- **Decision date:** PENDING
+- **Authority:** Project Owner
+- **Decision:** **PENDING OWNER DECISION**
+- **Owner note:** PENDING
+
+No Owner approval is implied by recording this proposal. Until the Project Owner explicitly decides, Section 23 is a proposed policy only. The existing approved decisions DG-O01 through DG-O09 remain unchanged. This proposal does not authorize implementation, fixture generation, golden-baseline publication, runtime integration, dataset release, activation, or broker deployment.
