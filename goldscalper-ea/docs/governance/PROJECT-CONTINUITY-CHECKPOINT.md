@@ -98,6 +98,7 @@ At the start of every new conversation about this project:
 **Continuity rule:** This file is the canonical project handoff. Update it whenever a material decision, exact HEAD, CI result, audit disposition, or gate status changes. Historical audit/evidence files remain immutable; this continuity file is a living governance document.
 
 ## 7. Trading strategy implementation — separate critical workstream
+
 **Project Owner confirmation (2026-12-23): The trading-strategy layer is still skeleton code.** The existence of the B0 engineering foundation, parameter identity/hash controls, CSV telemetry, documentation, CI, or successful compile checks must not be represented as a completed trading strategy or a trade-ready EA.
 
 Track two independent workstreams and report their status separately:
