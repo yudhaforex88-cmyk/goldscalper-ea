@@ -66,7 +66,7 @@ The GitHub integration may not have administrative permission to configure branc
 
 This policy supersedes conflicting non-author-review requirements in older governance documents. Historical audit reports and historical decisions remain immutable and must not be rewritten.
 
-For already-open PRs, apply this policy prospectively after the policy change is incorporated into the governance base branch and the relevant GitHub settings are verified. It does not automatically approve, merge, or close any PR. Existing PR-specific technical findings and evidence requirements remain in force.
+PR #10 incorporated this policy into the governance base branch on 2026-12-26 (merge commit `1c210dcbc0613b675a144d70f3c09fd5fd38e55797ae1792bac946ff7f720fb2`). Apply this policy prospectively to subsequent PR acceptance and review decisions. GitHub administrative settings are a separate operational control and remain UNVERIFIED until inspected directly; their unverified status does not reinstate the superseded non-author approval requirement. This policy does not automatically approve, merge, or close any other PR. Existing PR-specific technical findings and evidence requirements remain in force.
 
 ## 8. Owner approval record
 

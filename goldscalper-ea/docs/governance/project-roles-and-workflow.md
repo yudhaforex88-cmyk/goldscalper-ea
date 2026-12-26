@@ -101,7 +101,7 @@ Current assignment: the Project Owner performs this role unless a specific opera
 Current assignment: Project Owner.
 
 Responsibilities:
-- Confirm required reviews and exact-HEAD checks are complete.
+- Confirm applicable exact-HEAD CI and technical-audit controls are complete; do not require a non-author human review solely under superseded governance.
 - Confirm all mandatory owner decisions are approved/incorporated.
 - Confirm no unverified gate is represented as PASS.
 - Merge only the intended PR and record release metadata.
@@ -176,7 +176,7 @@ No compile, hash-parity, or documentation pass implies strategy completeness, ba
 
 ## 8. Governing principle
 
-**The Owner decides. The Coordinator keeps the approved design and documents synchronized. Build Chat implements the code. ChatGPT Audit Chat performs the separate exact-SHA technical audit. The MT5 Operator supplies environment-specific evidence. The Project Owner, acting as Release Maintainer, merges only after gates are accepted and explicit authorization is given.**
+**The Owner decides. The Coordinator keeps the approved design and documents synchronized. Build Chat implements the code. ChatGPT Audit Chat performs the separate exact-SHA technical audit. The MT5 Operator supplies environment-specific evidence. The Project Owner, acting as Release Maintainer, merges only after applicable gates are accepted and explicit authorization is given. A non-author human GitHub approval is not a mandatory universal gate under GOV-01 Revised.**
 
 ## 9. Owner approval record
 

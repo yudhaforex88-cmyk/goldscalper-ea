@@ -14,7 +14,7 @@
 5. **Evidence dan audit historis tidak ditimpa.** Tambahkan file baru dengan tanggal dan exact commit SHA; koreksi dibuat sebagai addendum yang merujuk file/versi asal.
 6. **Status selalu terikat baseline.** Status build, test, audit, dan acceptance hanya berlaku untuk exact commit SHA yang diuji.
 7. **Tidak ada klaim lintas jenis bukti.** CI Python/include lint tidak membuktikan MetaEditor compile, MT5 runtime, Strategy Tester, atau ChatGPT technical audit.
-8. **Tidak ada self-approval.** Penulis perubahan tidak bertindak sebagai auditor independen untuk perubahan yang sama.
+8. **Tidak ada self-certification.** Penulis perubahan tidak boleh mengklaim telah melakukan technical audit independen atas pekerjaannya sendiri. Pemisahan Build Chat dan Audit Chat tetap wajib; Audit Chat adalah kontrol teknis internal, bukan GitHub human reviewer atau sertifikasi eksternal. Persetujuan reviewer non-author tidak diwajibkan secara universal berdasarkan GOV-01 Revised.
 
 ## 2. Sumber kebenaran per domain
 
@@ -124,7 +124,7 @@ Gunakan PASS, FAIL, PARTIAL, atau NOT VERIFIED sesuai pekerjaan yang dijalankan.
 3. Setiap koreksi bukti menggunakan correction/addendum baru yang menyebut path asli, SHA/blob lama, alasan koreksi, dan SHA/blob pengganti bila ada.
 4. Evidence wajib menyebut commit/source hashes, environment/build, command/cara menjalankan, hasil mentah atau artefak, dan batasan.
 5. Evidence owner-supplied harus dilabeli owner-supplied. Evidence auditor hanya dapat disebut independent reproduction jika auditor benar-benar menjalankan ulang proses tersebut.
-6. CI membandingkan perubahan terhadap base commit tepercaya. Allowlist dibaca dari base, bukan working tree kandidat; saat allowlist belum ada di base, bootstrap memakai hash restorasi yang dipatok di linter dan file allowlist baru wajib identik dengan pin tersebut. Semua file yang sudah ada di `docs/audit/` append-only, termasuk log/evidence non-Markdown. Perubahan linter, workflow, CODEOWNERS, dan allowlist memerlukan Owner review yang ditegakkan melalui branch protection.
+6. CI membandingkan perubahan terhadap base commit tepercaya. Allowlist dibaca dari base, bukan working tree kandidat; saat allowlist belum ada di base, bootstrap memakai hash restorasi yang dipatok di linter dan file allowlist baru wajib identik dengan pin tersebut. Semua file yang sudah ada di `docs/audit/` append-only, termasuk log/evidence non-Markdown. Perubahan linter, workflow, CODEOWNERS, dan allowlist memerlukan pemeriksaan scope/evidence dan acceptance Project Owner sesuai GOV-01 Revised. Jangan menyatakan branch protection atau required checks aktif sebelum pengaturan GitHub diverifikasi langsung; jangan mewajibkan non-author approval sebagai required check.
 
 ## 7. Pencegahan konflik dan sinkronisasi berulang
 

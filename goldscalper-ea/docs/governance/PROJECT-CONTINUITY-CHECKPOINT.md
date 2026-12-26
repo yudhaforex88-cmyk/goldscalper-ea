@@ -143,6 +143,53 @@ The strategy section must identify what is specified, approved, implemented, tes
 
 Mandatory controls remain exact Base/Head SHA review, complete diff/scope verification, applicable exact-Head CI success, ChatGPT technical audit against approved requirements, documented blocking/residual findings, explicit Owner acceptance, and separate explicit Owner merge authorization. ChatGPT is not a GitHub human reviewer and must not submit or represent a human APPROVE review.
 
-This decision supersedes the non-author approval requirement in the historical T7/branch-protection text in §3 and the earlier startup/acceptance sequence wherever they conflict. Historical statements remain preserved as checkpoint history; apply the current policy prospectively after incorporation and GitHub settings verification. Do not infer that branch protection has been configured. Current GitHub administrative settings remain UNVERIFIED until inspected directly.
+This decision supersedes the non-author approval requirement in the historical T7/branch-protection text in §3 and the earlier startup/acceptance sequence wherever they conflict. Historical statements remain preserved as checkpoint history. GOV-01 Revised became incorporated into the governance base when PR #10 merged on 2026-12-26. Apply the Owner-Led Review Policy to subsequent PR decisions; GitHub administrative settings are a separate control and remain UNVERIFIED until inspected directly.
 
 No existing PR is automatically accepted or merged by this policy. PR-specific technical findings and evidence requirements remain active. The engineering foundation and trading strategy implementation must continue to be reported separately.
+
+
+## 9. Current continuity overlay — post GOV-01 merge (2026-12-26)
+
+**This section is the current operational overlay and takes precedence over older snapshot statuses above wherever they conflict.** Older sections remain as historical context; do not interpret their PR #7-era status or old mandatory-review language as current.
+
+### 9.1 Governance baseline
+
+- GOV-01 Revised / Owner-Led Review Policy was merged into `docs/g22-document-control` through PR #10.
+- PR #10: CLOSED / MERGED on 2026-12-26.
+- PR #10 head reviewed by CI: `f15422348f35ca33d5c8e7a04045dd540752f358fbf5f7fd451e745132a45374`.
+- Merge commit: `1c210dcbc0613b675a144d70f3c09fd5fd38e55797ae1792bac946ff7f720fb2`.
+- The non-author human approval is no longer a mandatory universal merge gate. Do not request it solely to satisfy the superseded policy.
+- Mandatory controls remain exact Base/Head SHA and full-diff review, applicable exact-Head CI, ChatGPT technical audit, explicit Owner acceptance, and separate explicit Owner merge authorization.
+- ChatGPT Audit Chat is not a GitHub human reviewer and must not submit or claim a formal APPROVE review.
+- Branch protection/ruleset settings, including required CI checks and force-push/deletion restrictions, remain **UNVERIFIED**. The policy's incorporation does not prove administrative settings were configured.
+
+### 9.2 Current PR register — last verified 2026-12-26
+
+| PR | Purpose | Verified state | Current handling |
+|---|---|---|---|
+| #8 | B1 Account & Clock design / Owner decision pack | OPEN / NOT MERGED; latest audit disposition INCONCLUSIVE; mergeable=false at last check | DO NOT MERGE. Resolve exact-Head CI/audit and residual governance gates; retain PR-specific findings. |
+| #9 | GitHub Linguist MQL5 classification | OPEN / NOT MERGED; head `f03550db41cc98ee2768c178d1a0076383e78c126b93c4209216688d4fb6ecf9`; exact-Head PR CI run #460 SUCCESS | Recheck against the current base after PR #10 merge; bot comments are not human approvals, and no human approval is required solely under GOV-01 Revised. |
+| #10 | GOV-01 Revised — Owner-Led Review Policy | CLOSED / MERGED | Incorporated in merge commit `1c210dcbc0613b675a144d70f3c09fd5fd38e55797ae1792bac946ff7f720fb2`. |
+
+PR status and CI are volatile. At every new session, fetch the live PR, exact Base/Head SHA, complete changed-file list, and exact-Head CI before acting. This table is a dated checkpoint, not a substitute for live verification.
+
+### 9.3 Workflow rules now in force
+
+1. **Build Chat:** implementation, tests, PR coordination, and repository-wide documentation synchronization.
+2. **Audit Chat:** exact-SHA technical audit; may publish append-only audit-report documentation only. It remains prohibited from changing source, strategy, parameters, ADR/spec/governance decisions, branches, PR state, or merge status.
+3. **Project Owner:** sole authority for strategy decisions, risk acceptance, final PR acceptance, and explicit merge authorization.
+4. Do not equate CI success or GitHub's "Ready to merge" status with Owner acceptance.
+5. Do not equate CI/static checks with MetaEditor compilation, MT5 runtime, Strategy Tester, forward/demo validation, or strategy correctness.
+6. Preserve all historical audit reports and evidence under `docs/audit/**` as append-only.
+
+### 9.4 Required startup protocol
+
+1. Read this checkpoint and the controlling [Owner-Led Review Policy](owner-led-review-policy.md).
+2. Fetch live status and exact Base/Head SHA for all active PRs, currently #8 and #9.
+3. Inspect complete changed-file lists/diffs and applicable exact-Head CI.
+4. Check current audit report/disposition for the exact HEAD; re-audit material changes.
+5. Treat GitHub administrative branch protection as UNVERIFIED until directly inspected.
+6. State Engineering Foundation Status and Trading Strategy Implementation Status separately.
+7. Do not merge or change strategy without explicit Project Owner authorization.
+
+**Checkpoint update record:** PR #10 merge and current PR register recorded 2026-12-26. This continuity file is living governance documentation; historical audit/evidence files remain immutable.
