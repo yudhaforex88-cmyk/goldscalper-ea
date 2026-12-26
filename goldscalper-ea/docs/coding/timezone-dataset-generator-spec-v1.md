@@ -345,7 +345,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O01 | Exact Python version | **OWNER-APPROVED: Python 3.14.11** (2026-12-26). Exact build/platform identity remains to be recorded in the implementation plan. |
 | DG-O02 | Dependency strategy | **OWNER-APPROVED: Python standard library only** for generator runtime dependencies (2026-12-26). Any external tzdb compiler/tool remains separately pinned and governed. |
 | DG-O03 | tzdb baseline | **OWNER-APPROVED: IANA tzdb 2026f**, official complete distribution archive `tzdb-2026f.tar.lz` (2026-12-26). Exact archive SHA-256 and byte length must be measured from the acquired official archive and recorded in the source lock before use. |
-| DG-O04 | Timezone coverage | Approve exact zone identifier list, aliases policy and UTC coverage interval |
+| DG-O04 | Timezone coverage | **PROPOSED — PENDING OWNER DECISION:** include all named IANA Zone and Link identifiers in the tzdb 2026f default distribution (excluding the `Factory` unknown-time placeholder); preserve Link aliases through an explicit versioned alias-to-target map; UTC coverage `[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`. |
 | DG-O05 | Physical output format | Select MQL5-compatible encoding/delimiter and baseline-offset representation |
 | DG-O06 | Manifest format | Select canonical JSON/other serialization and canonicalization rules |
 | DG-O07 | Digest/signature policy | Select mandatory digest algorithm and whether signed releases are required |
@@ -486,3 +486,85 @@ The source archive and any compiler derived from it remain separate, explicitly 
 The Owner approval selects the upstream release and archive family only. It does not approve timezone identifier coverage, alias policy, UTC coverage interval, TZif extraction method, output schema/encoding, manifest serialization, digest/signature policy, generator implementation, or runtime integration.
 
 **Integrity gate remains mandatory:** no SHA-256 value is recorded or assumed until the exact official archive bytes are acquired and hashed. The measured digest and byte length must be committed in the source-lock record and verified against the archive's internal `version` file before any build consumes it. No generator implementation is authorized by this decision.
+
+
+## 17. Proposed timezone identifier and UTC coverage baseline — DG-O04 (pending Owner decision)
+
+**Status:** TECHNICAL RECOMMENDATION — NOT YET OWNER-APPROVED  
+**Recorded:** 2026-12-26
+
+### 17.1 Supported IANA identifier set
+
+**Recommendation:** Include every named IANA `Zone` and `Link` identifier supplied by the standard/default build inputs of the pinned tzdb 2026f complete distribution. Do not limit the dataset to `zone1970.tab` alone: IANA describes that file as an exhaustive geographic-name list but also explicitly as a subset of the timezone data. The tzdb `backward` source provides compatibility links; the `etcetera` source provides names including `Etc/UTC` and fixed-offset `Etc/GMT...` identifiers.
+
+The release-time generator must derive the exact identifier inventory from the pinned 2026f source inputs and write the sorted result into the generation configuration and manifest. No hand-maintained guessed list of broker jurisdictions is required.
+
+**Include:**
+- All named `Zone` identifiers from the standard/default tzdb build input set.
+- All named `Link` identifiers included by the standard/default build, including compatibility names from `backward`.
+- `Etc/UTC` and the named `Etc/GMT...` fixed-offset identifiers defined by the pinned release.
+- Any other named zone/link present in the default build inputs, provided it has a valid, deterministic offset definition over the declared coverage.
+
+**Exclude:**
+- `Factory`, because it is an unknown-time placeholder rather than a usable geographic or fixed-offset timezone.
+- POSIX TZ rule strings, abbreviations such as `EST`/ `CET` when not defined as a named IANA Zone/Link in the pinned source, arbitrary numeric offsets, and operating-system-specific identifiers not present in tzdb 2026f.
+- The optional `backzone` historical compilation data for this v1 coverage baseline, which begins in 1970. If later requirements demand pre-1970 historical fidelity, that is a separate coverage/source-policy decision and requires a new dataset version.
+
+This recommendation deliberately favors cross-broker identifier compatibility over a small handpicked set. It does **not** imply that every broker uses an IANA timezone or that a broker's server clock has been validated against any included identifier.
+
+### 17.2 Alias and Link policy
+
+- Preserve every configured identifier exactly as requested by the Broker Profile.
+- For every tzdb `Link`, emit an explicit alias record containing the alias identifier and its target identifier as resolved from the pinned 2026f source.
+- Alias records must be sorted, unique, versioned with the dataset, included in the manifest digest scope, and validated for cycles, missing targets, conflicting definitions, and chains that do not resolve to exactly one Zone.
+- Resolve aliases deterministically to the terminal target for transition lookup, while retaining the original configured identifier in profile provenance and diagnostics.
+- Do not silently replace an unsupported or removed identifier with a similarly named zone. A profile identifier absent from the pinned dataset returns UNKNOWN/unsupported and blocks dependent new exposure and pending fills.
+- Do not treat abbreviations, Windows timezone IDs, CLDR mappings, broker labels, or operating-system names as IANA aliases unless a separate explicit, versioned mapping policy is approved.
+- An alias mapping change in a later tzdb release creates a new immutable dataset version; it must not mutate a previously pinned Strategy Tester fixture.
+
+### 17.3 UTC coverage interval
+
+**Recommendation:** Use the half-open UTC interval:
+
+`[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`
+
+Rationale:
+- The 1970 start provides broad historical coverage for MT5 backtests and aligns with the post-1970 geographic equivalence convention used by `zone1970.tab`, without claiming complete pre-1970 local-mean-time history.
+- The end at 2051 provides a 25-year forward horizon from the 2026 baseline, sufficient for planned deterministic test fixtures while avoiding an unbounded extrapolation promise.
+- The interval is explicit and immutable for a dataset version. A later extension or changed start requires a new dataset version and updated fixtures.
+
+Coverage rules:
+- Every included Zone target must have a valid baseline offset at the exact start instant and complete offset coverage through the end-exclusive boundary.
+- The generator must expand recurring future rules as needed to cover the full interval; it must not stop at a compiler's 32-bit timestamp boundary or assume that the last explicit transition is the final transition.
+- The build must reject any zone for which the selected extraction/compiler path cannot prove full coverage through 2051.
+- Runtime timestamps before 1970-01-01T00:00:00Z or at/after 2051-01-01T00:00:00Z return UNKNOWN/out-of-coverage. No nearest-offset fallback or silent extrapolation is allowed.
+- Future legal changes are handled by a later pinned tzdb release and a new immutable dataset version. Previously pinned Strategy Tester artifacts remain unchanged.
+
+### 17.4 Fixed-offset broker profiles
+
+The IANA dataset does not replace the separately approved Broker Profile policy:
+- A broker profile may explicitly declare a validated fixed-offset policy where that is the observed broker behavior.
+- Fixed offsets must not be inferred from a broker name, server label, current offset, or a nearby IANA zone.
+- A fixed-offset profile must carry its own validity period, provenance, and validation evidence. It is not an alias to an IANA zone unless the source explicitly defines that Link.
+- If a broker's historical offset/DST behavior is unknown or cannot be uniquely resolved, dependent time conversion remains UNKNOWN.
+
+### 17.5 Acceptance evidence required for DG-O04
+
+Before DG-O04 can be marked accepted:
+1. Generate the exact sorted Zone/Link identifier inventory from the pinned tzdb 2026f archive and review it against the source files used by the default build.
+2. Verify `Factory` and all excluded non-zone identifiers are absent.
+3. Verify every Link resolves to exactly one included Zone and preserve the explicit alias map.
+4. Verify `Etc/UTC` and all included `Etc/GMT...` definitions.
+5. Verify baseline offsets and complete transitions at the start, end, and representative interior instants for every zone.
+6. Include tests for removed/unknown IDs, alias chains, alias cycles, duplicate aliases, missing targets, and changed alias targets between dataset versions.
+7. Include tests proving out-of-coverage timestamps fail closed.
+8. Record exact zone count, alias count, source file inventory, coverage interval, and source digest in the generation manifest.
+
+### 17.6 Owner disposition required
+
+DG-O04 remains **OPEN** until the Project Owner explicitly approves or changes:
+- the all-default-build Zone/Link inclusion rule and `Factory` exclusion;
+- the explicit alias-to-target policy;
+- the UTC coverage interval `[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`.
+
+No generator or MQL5 implementation is authorized by this proposal.
