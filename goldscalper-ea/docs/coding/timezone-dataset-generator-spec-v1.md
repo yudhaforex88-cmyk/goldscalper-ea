@@ -346,7 +346,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O02 | Dependency strategy | **OWNER-APPROVED: Python standard library only** for generator runtime dependencies (2026-12-26). Any external tzdb compiler/tool remains separately pinned and governed. |
 | DG-O03 | tzdb baseline | **OWNER-APPROVED: IANA tzdb 2026f**, official complete distribution archive `tzdb-2026f.tar.lz` (2026-12-26). Exact archive SHA-256 and byte length must be measured from the acquired official archive and recorded in the source lock before use. |
 | DG-O04 | Timezone coverage | **OWNER-APPROVED** (2026-12-26): all named IANA Zone/Link identifiers from tzdb 2026f default build inputs, excluding `Factory`; explicit versioned Link alias-to-target map; UTC coverage `[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`. |
-| DG-O05 | Physical output format | Select MQL5-compatible encoding/delimiter and baseline-offset representation |
+| DG-O05 | Physical output format | **PROPOSED — PENDING OWNER DECISION:** one UTF-8 (ASCII-only byte subset), no-BOM, semicolon-delimited CSV data file with CRLF records; typed `Z` baseline, `L` alias, and `T` transition records; baseline offsets stored as signed integer seconds. |
 | DG-O06 | Manifest format | Select canonical JSON/other serialization and canonicalization rules |
 | DG-O07 | Digest/signature policy | Select mandatory digest algorithm and whether signed releases are required |
 | DG-O08 | Dataset versioning | Define immutable version naming and compatibility/upgrade rules |
@@ -570,3 +570,119 @@ Before DG-O04 can be marked accepted:
 The approval is limited to identifier scope, alias policy and UTC coverage interval. The exact generated inventory/counts, alias map and coverage evidence must still be produced and validated from the pinned tzdb 2026f source artifact. It does not approve the TZif extraction/compiler method, physical output encoding, manifest serialization, digest/signature policy, generator implementation, or runtime integration.
 
 No generator or MQL5 implementation is authorized by this decision.
+
+## 18. Proposed physical transition-data format — DG-O05 (pending Owner decision)
+
+**Status:** TECHNICAL RECOMMENDATION — NOT YET OWNER-APPROVED  
+**Recorded:** 2026-12-26
+
+### 18.1 Recommendation summary
+
+Use one canonical, line-oriented, semicolon-delimited CSV file for all timezone baseline, alias, and transition records. Keep the manifest as a separate artifact; its serialization is DG-O06 and is not settled here.
+
+Proposed data filename pattern: `timezone-transitions-v1.csv` (final path and dataset-version naming remain DG-O08/DG-O09).
+
+### 18.2 Encoding and lexical rules
+
+- Encoding: UTF-8, restricted to the ASCII byte subset for v1.
+- BOM: prohibited.
+- Field delimiter: semicolon (`;`).
+- Record terminator: CRLF (`\r\n`) on every record, including the final record.
+- Blank records, comment lines, quoted fields, embedded delimiters, embedded newlines, and trailing extra fields are prohibited.
+- No whitespace is permitted before or after fields.
+- All identifiers must be valid ASCII IANA identifiers from the pinned tzdb 2026f inventory; the format must not rely on locale-dependent text.
+- Numeric fields use canonical base-10 integer notation: no leading plus sign, no leading zeroes except the value zero itself, and a minus sign only for negative values.
+- File records are sorted deterministically as defined in Section 18.4.
+
+ASCII-only UTF-8 is intentional: timezone identifiers and all record syntax are ASCII. It avoids Unicode normalization and locale issues while remaining valid UTF-8.
+
+### 18.3 Record types and field layouts
+
+The file contains exactly three record types. The first field is a one-character record discriminator.
+
+| Record | Exact field count | Layout | Meaning |
+|---|---:|---|---|
+| `Z` | 3 | `Z;zone_id;baseline_offset_seconds` | Offset active at `coverage_start_utc` for a canonical Zone target |
+| `L` | 3 | `L;alias_id;target_zone_id` | Explicit tzdb Link alias to its resolved terminal Zone target |
+| `T` | 5 | `T;zone_id;transition_utc_epoch;offset_before_seconds;offset_after_seconds` | UTC transition and its before/after offsets |
+
+Illustrative syntax only (values are not an approved or generated inventory):
+```text
+Z;Etc/UTC;0
+Z;Europe/London;3600
+L;GB;Europe/London
+T;Europe/London;1792890000;3600;0
+```
+
+Rules:
+- Exactly one `Z` record MUST exist for every canonical Zone target included in the dataset.
+- Every `Z` baseline offset is a signed 32-bit integer number of seconds and applies at the exact coverage start instant.
+- Exactly one `L` record MUST exist for every included Link alias. Each target must resolve to exactly one canonical Zone target; aliases must not receive duplicate transition series.
+- Every `T` record references a canonical Zone target and contains a signed 64-bit UTC Unix epoch in whole seconds plus signed 32-bit before/after offsets in seconds.
+- A transition at epoch `T` applies the after-offset at and after that instant.
+- No explicit header row is used. The record discriminator and schema version in the separately validated manifest identify the format. Unknown record discriminators fail closed.
+- The file contains no broker-specific fixed-offset profile records. Those remain in the separately governed Broker Profile data.
+
+### 18.4 Canonical record order
+
+Records MUST be emitted in these contiguous groups:
+1. All `Z` records, sorted by `zone_id` in ascending bytewise ASCII order.
+2. All `L` records, sorted by `alias_id` in ascending bytewise ASCII order.
+3. All `T` records, sorted first by `zone_id` in ascending bytewise ASCII order, then by `transition_utc_epoch` ascending.
+
+Duplicate baseline records, duplicate aliases, duplicate zone/epoch transitions, out-of-order records, or a record group appearing after a later group MUST be rejected by independent validation and the runtime loader.
+
+### 18.5 MQL5 reader compatibility
+
+The format is designed for the documented MQL5 CSV file APIs:
+- Open with `FileOpen(filename, FILE_READ|FILE_CSV|FILE_ANSI, ';', CP_UTF8)`.
+- Read individual fields with `FileReadString`.
+- Validate record boundaries and exact field counts using `FileIsLineEnding` and `FileIsEnding`.
+- Parse numeric fields with strict lexical validation before converting to MQL5 `long` (epoch) or `int` (offset).
+- Do not rely on permissive numeric conversion to accept malformed values, extra whitespace, overflow, or partial numbers.
+- Reject BOM, unsupported encoding, invalid UTF-8/ASCII bytes, unexpected line endings, truncated final records, blank lines, and any unexpected fields.
+
+The MQL5 documentation states that `FileOpen` supports CSV mode, a caller-selected delimiter and code page; `FileReadString` reads through the next delimiter or line end; and `FileIsLineEnding`/`FileIsEnding` expose record/file boundaries. The exact reader behavior still requires executable fixture tests on the supported MetaTrader 5 build before runtime acceptance.
+
+### 18.6 Baseline offset representation
+
+The baseline is a `Z` record with offset seconds active at `coverage_start_utc`. It is not represented as a synthetic transition at the coverage start.
+
+This ensures:
+- a deterministic starting offset for every canonical Zone target;
+- transitions are strictly later than coverage start as already required in Section 4.2;
+- no ambiguity about whether a transition at the coverage start should be applied before or after the baseline;
+- second-level historical offsets remain representable even though this v1 coverage begins in 1970.
+
+### 18.7 Integrity and parsing boundary
+
+- The exact data-file bytes, including CRLF terminators, are the bytes whose length and digest are recorded in the manifest.
+- No newline conversion, re-encoding, whitespace normalization, or line-ending rewrite is allowed after digest calculation.
+- The runtime must validate the manifest and data-file integrity before using parsed records.
+- The runtime must reject malformed or partially loaded datasets; it must not use a partially parsed zone table.
+- DG-O07 will settle the digest algorithm/signature policy. This proposal does not decide whether release signatures are required.
+- DG-O06 will settle the manifest's physical serialization and canonicalization.
+
+### 18.8 Acceptance evidence required for DG-O05
+
+Before DG-O05 can be marked accepted:
+1. Commit golden files demonstrating all three record types and canonical ordering.
+2. Verify exact field counts and CRLF handling, including the final record terminator.
+3. Verify MQL5 UTF-8 CSV opening and token reads using the exact delimiter/codepage flags.
+4. Test `FileIsLineEnding` and `FileIsEnding` behavior against valid, truncated, blank-line, and extra-field fixtures on the supported MT5 build.
+5. Test signed integer boundaries, overflow, leading zeros, plus signs, negative offsets, and epoch parsing.
+6. Test duplicate/out-of-order baselines, aliases and transitions.
+7. Compare Python generator output bytes with the MQL5 reader's parsed semantic records.
+8. Verify the digest is computed over the exact final file bytes without newline conversion.
+
+### 18.9 Owner disposition required
+
+DG-O05 remains **OPEN** until the Project Owner explicitly approves or changes:
+- UTF-8 ASCII-subset encoding with no BOM;
+- semicolon delimiter and CRLF record terminators;
+- typed `Z`, `L`, and `T` records with the exact field layouts;
+- canonical record ordering;
+- baseline offset as signed integer seconds in a `Z` record;
+- strict MQL5 CSV parsing and fail-closed validation requirements.
+
+No generator or MQL5 implementation is authorized by this proposal.
