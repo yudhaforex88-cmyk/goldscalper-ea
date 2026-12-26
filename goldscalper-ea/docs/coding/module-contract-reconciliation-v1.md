@@ -400,3 +400,15 @@ The approved direction is:
 **Not yet decided:** exact Python version, dependency/package selection, tzdb release baseline, output encoding/schema, supported timezone list and coverage window, build command/integration, artifact signing or checksum policy, and the detailed golden/property test corpus. These remain implementation-plan decisions.
 
 **Implementation boundary:** This approval authorizes specification and build-tool planning only. It does not authorize B1 source implementation before the PR #8 acceptance/merge gate and B1 implementation-plan gate are satisfied.
+
+
+## 15. Dataset Generator Specification v1
+
+A dedicated **PROPOSED ENGINEERING SPECIFICATION v1** has been created:
+
+- `goldscalper-ea/docs/coding/timezone-dataset-generator-spec-v1.md`
+- [Timezone Dataset Generator Specification v1](https://github.com/yudhaforex88-cmyk/goldscalper-ea/blob/docs/implementation-traceability-v1/goldscalper-ea/docs/coding/timezone-dataset-generator-spec-v1.md)
+
+The specification defines the generator's input contract, logical transition record model, manifest metadata, UTC coverage semantics, deterministic output requirements, validation rules, Python build constraints, local-time ambiguity semantics, golden/property tests, build integration, acceptance criteria, and unresolved Owner decisions.
+
+The specification does not freeze the physical output encoding, exact Python version/dependencies, tzdb release, timezone/coverage list, digest/signature policy, or CI integration. Those remain OPEN and must be resolved before implementation. It does not authorize MQL5 source implementation or bypass the PR #8 acceptance/merge and B1 implementation-plan gates.
