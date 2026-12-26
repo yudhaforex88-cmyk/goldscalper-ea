@@ -13,7 +13,7 @@
 4. **Dokumen turunan ikut diperbarui pada PR yang sama.** Perubahan satu dokumen tidak boleh meninggalkan README, index, summary, atau register dengan status lama.
 5. **Evidence dan audit historis tidak ditimpa.** Tambahkan file baru dengan tanggal dan exact commit SHA; koreksi dibuat sebagai addendum yang merujuk file/versi asal.
 6. **Status selalu terikat baseline.** Status build, test, audit, dan acceptance hanya berlaku untuk exact commit SHA yang diuji.
-7. **Tidak ada klaim lintas jenis bukti.** CI Python/include lint tidak membuktikan MetaEditor compile, MT5 runtime, Strategy Tester, atau independent review.
+7. **Tidak ada klaim lintas jenis bukti.** CI Python/include lint tidak membuktikan MetaEditor compile, MT5 runtime, Strategy Tester, atau ChatGPT technical audit.
 8. **Tidak ada self-approval.** Penulis perubahan tidak bertindak sebagai auditor independen untuk perubahan yang sama.
 
 ## 2. Sumber kebenaran per domain
@@ -31,7 +31,7 @@
 | Urutan batch dan prerequisites | ADR-002 §9 dan `docs/coding/implementation-roadmap.md` sesuai status dokumennya | `docs/roadmap.md` adalah ringkasan | Coordinator | Owner untuk scope/decision gate |
 | Prinsip dan aturan CSV | ADR-002 §7 | `docs/csv-schema.md` merinci kontrak skema; implementasi writer/consumer harus sesuai | Coordinator / Implementer | Owner untuk arti/versi skema |
 | Perilaku kode yang benar-benar berjalan | Source code pada exact commit yang diperiksa | README dan dokumen implementasi tidak boleh mengklaim perilaku yang belum ada di source | Implementer | Owner menerima; auditor memverifikasi |
-| Status audit/temuan | Setiap audit report pada exact SHA; status remediasi aktif harus ditautkan ke report/PR terkini | Remediation addendum/register baru; register bertanggal lama adalah snapshot historis | Independent Auditor untuk temuan; Coordinator untuk indeks | Owner untuk disposition owner-controlled |
+| Status audit/temuan | Setiap audit report pada exact SHA; status remediasi aktif harus ditautkan ke report/PR terkini | Remediation addendum/register baru; register bertanggal lama adalah snapshot historis | ChatGPT Audit Chat untuk temuan teknis; Coordinator untuk indeks | Owner untuk disposition owner-controlled |
 | Bukti build, test, MT5 | File baru di `docs/audit/evidence/` yang mencatat exact SHA dan environment | Link dari audit report / remediation addendum | Eksekutor tes; Coordinator mengindeks | Owner untuk bukti MT5/acceptance |
 | Tata kelola dokumen | Dokumen ini dan `project-roles-and-workflow.md` | `CONTRIBUTING.md` menerjemahkan proses ke checklist PR | Coordinator | Owner |
 | Gambaran umum proyek | `README.md` | Tautan ke dokumen otoritatif | Coordinator | Owner untuk perubahan arah/claim penting |
@@ -97,7 +97,7 @@ Matriks RACI tunggal berada di [Project Roles and Workflow, §3](project-roles-a
 - Tidak ada duplicate numbered section, broken local link, atau dua file yang mengklaim sebagai sumber normatif untuk keputusan sama.
 - Status dokumen, keputusan, audit finding, dan evidence memakai vocabulary yang sesuai; APPROVED tidak disamakan dengan INCORPORATED.
 - PR mencantumkan base SHA, head SHA, file yang diubah, tes yang benar-benar dijalankan, evidence yang terkait, temuan yang masih OPEN, dan gate yang belum diverifikasi.
-- Independent review dilakukan pada exact HEAD, bukan pada nama branch saja.
+- ChatGPT technical audit dilakukan pada exact HEAD, bukan pada nama branch saja.
 
 ## 5. Status dokumen, keputusan, dan evidence
 
@@ -142,3 +142,11 @@ Kebijakan ini hanya mengatur kepemilikan, urutan perubahan, sinkronisasi, histor
 ## 9. Catatan persetujuan Owner
 
 Pada 2026-12-22, Project Owner menyetujui kebijakan pengendalian dokumen dan sumber kebenaran ini, termasuk matriks otoritas, kewajiban sinkronisasi dalam PR yang sama, dan perlindungan histori audit/evidence. Persetujuan ini terbatas pada tata kelola dokumentasi; tidak mengubah atau menyetujui aturan strategi, parameter, atau perilaku runtime EA.
+
+## 10. Review and acceptance policy — GOV-01 Revised (2026-12-26)
+
+The controlling review policy is [Owner-Led Review Policy](owner-led-review-policy.md). The Project Owner has approved a single-owner workflow without a mandatory external non-author reviewer. Accordingly, clauses in earlier process text that prohibit self-approval by requiring an independent human reviewer are superseded for routine PR acceptance.
+
+This does not permit an author to claim that their own work received an independent audit. Build Chat and Audit Chat remain separate workflow roles; ChatGPT Audit Chat provides exact-SHA technical audit but is not a GitHub human reviewer or Code Owner approval. The Project Owner alone records acceptance and authorizes merge.
+
+Mandatory evidence remains exact-SHA diff/scope review, applicable CI success, technical audit, documented findings/residual risks, and Owner acceptance. Environment-specific evidence remains distinct and mandatory where applicable. Branch protection must not require non-author approval or Code Owner review under this policy. Administrative settings are UNVERIFIED until inspected in GitHub; this document alone does not change them.

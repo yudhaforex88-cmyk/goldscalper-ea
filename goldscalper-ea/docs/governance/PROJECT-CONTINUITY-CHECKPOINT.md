@@ -25,7 +25,7 @@ The PR #6 HEAD is an ancestor of the PR #7 checkpoint HEAD (`behind_by = 0`). Re
 2. No trading strategy, strategy default, parameter value, optimizer range/step, GS-PARAM-HASH-V2 contract, or OPEN strategy decision may be changed without explicit Project Owner approval.
 3. Audit reports and evidence under `docs/audit/**` are append-only. Never overwrite historical reports/evidence. Record corrections as new dated files.
 4. The `docs/parameter-inventory.md` v0.1 baseline is a reference/audit snapshot, not approval of strategy values, precision, tolerances, or step-grid decisions.
-5. Keep architecture/ADR/coding remediation work separate from independent audit. The independent audit team reports findings; implementation changes follow approved disposition.
+5. Keep architecture/ADR/coding remediation work separate from technical audit. ChatGPT Audit Chat reports exact-SHA findings; implementation changes follow approved Owner disposition.
 
 ## 3. F-02 — audit-history integrity
 
@@ -76,7 +76,7 @@ CI does not run MetaEditor and does not prove MT5 runtime behavior.
 ## 5. Remaining gates and required sequence
 
 1. **Owner:** Enable and verify branch protection on `fix/g22-independent-review-remediation` using the requirements in section 3.
-2. **Independent audit:** Re-audit exact current PR #7 HEAD, initially `976f828b...`. Review all DOC-01 through DOC-10 findings, especially T5 and T7. Do not reuse prior audit acceptance for a different HEAD.
+2. **Technical audit:** ChatGPT Audit Chat re-audits exact current PR #7 HEAD, initially `976f828b...`. Review all DOC-01 through DOC-10 findings, especially T5 and T7. Do not reuse prior audit disposition for a different HEAD.
 3. **MT5 validation:** Project Owner compiles exact current source/include set in MetaEditor and validates PR #6 CsvWriter / CSV schema 1.1 lifecycle, recording exact commit, SHA-256 hashes, terminal Include target, compile result, and runtime evidence.
 4. **F-09 disposition:** F-09 excess-precision clarification remains PROPOSED. Obtain explicit Project Owner decision. If accepted, incorporate it into the canonical ADR/inventory documents through a separately reviewed change; implementation details do not automatically constitute normative approval.
 5. **Final acceptance:** Reconcile all independent findings against exact HEAD, verify CI and repository protection, then merge only in the approved sequence.
@@ -137,3 +137,12 @@ The strategy section must identify what is specified, approved, implemented, tes
 
 **Current disposition:** Trading Strategy Implementation = **INCOMPLETE / SKELETON** per Project Owner confirmation. Detailed per-module inventory and implementation plan remain to be verified against the current repository and approved strategy decisions.
 
+## 8. Governance update — GOV-01 Revised (2026-12-26)
+
+**Current review model:** Owner-Led Review. The Project Owner confirmed that the project operates without an external review team. A non-author human approval is therefore not a mandatory merge gate. The controlling policy is [Owner-Led Review Policy](owner-led-review-policy.md).
+
+Mandatory controls remain exact Base/Head SHA review, complete diff/scope verification, applicable exact-Head CI success, ChatGPT technical audit against approved requirements, documented blocking/residual findings, explicit Owner acceptance, and separate explicit Owner merge authorization. ChatGPT is not a GitHub human reviewer and must not submit or represent a human APPROVE review.
+
+This decision supersedes the non-author approval requirement in the historical T7/branch-protection text in §3 and the earlier startup/acceptance sequence wherever they conflict. Historical statements remain preserved as checkpoint history; apply the current policy prospectively after incorporation and GitHub settings verification. Do not infer that branch protection has been configured. Current GitHub administrative settings remain UNVERIFIED until inspected directly.
+
+No existing PR is automatically accepted or merged by this policy. PR-specific technical findings and evidence requirements remain active. The engineering foundation and trading strategy implementation must continue to be reported separately.
