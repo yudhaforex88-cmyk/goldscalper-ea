@@ -363,6 +363,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O19 | zic build provenance and reproducibility evidence plan | **OWNER-APPROVED** (2026-12-26): adopt the DG-O19 provenance chain, controlled-input inventory, evidence bundle, digest verification, compiler qualification, and acceptance controls in Section 32, with **P1 same-environment repeatability as the required reproducibility target**. Build A and Build B use the same pinned inputs and materially identical environment but separate clean work/output directories; Audit Chat may independently review/recompute retained evidence but must not claim an independent rebuild. P2 independent rebuild and P3 byte-identical binary reproducibility are optional future enhancements, not current acceptance blockers. Approval is plan-only and does not authorize compiler acquisition/build/installation, generator/parser/build-script/CI implementation, dataset release, runtime integration, or EA/strategy changes. |
 | DG-O20 | zic source identity and release pinning policy | **OWNER-APPROVED** (2026-12-26): select Candidate A — official IANA tzcode2026f.tar.gz as the source distribution for building zic, paired with the DG-O03-approved tzdb-2026f.tar.lz data/source archive. Adopt the source identity, signature/checksum evidence, separate archive identities, and qualification controls in Section 33. Approval is policy-only; no archive acquisition, signing-key deployment, compiler build, toolchain/build-command selection, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada. |
 | DG-O21 | IANA release-signing key trust and source-archive signature verification policy | **OWNER-APPROVED** (2026-12-26): adopt Candidate A — independently corroborated full-fingerprint pinning through two independent channels, explicit Project Owner acceptance before trust, a dedicated isolated verification keyring, mandatory detached OpenPGP signature verification plus published SHA-512 checksum verification for the DG-O20-pinned versioned IANA source archives, and fail-closed key lifecycle/failure handling as specified in Section 34. Approval is policy-only; no fingerprint/key selection or deployment, archive acquisition, verification execution, compiler build, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada. |
+| DG-O22 | Bootstrap toolchain and build environment policy | **PROPOSED — Project Owner decision required** (2026-12-26): recommend a minimal, immutable Linux OCI build environment with a distribution-authenticated, version-pinned bootstrap toolchain and package snapshot; no host/system compiler or zic fallback; offline unprivileged build; P1 repeatability in the same controlled environment. Exact distribution release, image digest, package/compiler versions, architecture, commands and flags remain unselected. |
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -3124,3 +3125,151 @@ Any actual fingerprint acceptance, key import, archive acquisition, verification
 - **Owner statement:** “Setuju seluruh rekomendasi DG-O21 — Candidate A.”
 - **Owner note:** “Tidak ada.”
 - **Implementation boundary:** policy approval only; no fingerprint/key selection, retrieval/import/deployment, archive acquisition, verification execution, compiler/toolchain build, acquisition or CI implementation, dataset release, runtime integration, or EA/strategy changes.
+
+## 35. Proposed Bootstrap Toolchain and Build Environment Policy — DG-O22
+
+**Status:** PROPOSED — Project Owner decision required. This section defines the bootstrap/toolchain and build-environment policy for the future DG-O18 Candidate A compiler build. It does not select exact tool versions or authorize a build.
+
+### 35.1 Purpose and relationship to approved decisions
+
+DG-O22 addresses the remaining DG-O19 questions concerning bootstrap compiler/toolchain trust, build-environment isolation, and material toolchain input closure.
+
+It preserves the approved decisions:
+- DG-O18: Candidate A — pinned IANA tzdb source compiled by pinned build-time `zic`, followed by the Python standard-library TZif parser.
+- DG-O19: P1 same-environment repeatability is required; P2/P3 remain optional.
+- DG-O20: official `tzcode2026f.tar.gz` is the zic source distribution, paired with `tzdb-2026f.tar.lz`.
+- DG-O21: source archive signatures require independently corroborated, Owner-accepted IANA signing-key trust and fail-closed verification.
+
+The bootstrap compiler is a build-time tool used to produce the pinned `zic` executable. Neither the bootstrap compiler nor `zic` becomes an EA runtime dependency.
+
+### 35.2 Recommended environment policy — Candidate A
+
+**Candidate A (recommended): a minimal, immutable Linux OCI build image with a distribution-authenticated and version-pinned bootstrap toolchain.**
+
+The future controlled build environment SHOULD:
+1. Use a minimal Linux OCI image published by an identified official operating-system distribution.
+2. Pin the image by immutable content digest, not by a floating tag such as `latest` or a moving release alias.
+3. Provision the bootstrap compiler and required build tools from the same distribution's authenticated package ecosystem, using an immutable repository snapshot or equivalent immutable package source.
+4. Pin every material package to an exact version and package digest where available; retain repository metadata, signature-verification evidence, package identities and the complete installed-package inventory.
+5. Treat the bootstrap compiler and toolchain as explicit, trusted binary inputs. Their source, publisher, package-signing trust chain, version, architecture and digests MUST be recorded. DG-O22 does not require recursively rebuilding the bootstrap compiler from source.
+6. Build `zic` from the exact DG-O20-pinned `tzcode2026f.tar.gz` source bytes, with the DG-O03-pinned `tzdb-2026f.tar.lz` as the paired timezone data/source input.
+7. Use a clean, unprivileged build process with declared read-only source inputs and separate writable work/output directories. The build MUST NOT require privileged container mode, host compiler access, host timezone files, or host package-manager state.
+8. Provision all pinned inputs before the controlled build. The actual compiler build and P1 repeatability executions SHOULD run with network access disabled.
+9. Record the OCI image identity, container engine/runtime identity, host kernel/architecture information and all environment details material to the build. The container boundary MUST NOT be described as a fully independent machine or as proof of host independence.
+
+A container is the selected isolation class under this proposal, not a guarantee of hermeticity by itself. Input closure and host-influence checks remain mandatory under DG-O19.
+
+### 35.3 Bootstrap trust and toolchain closure
+
+The future implementation plan MUST establish a verifiable trust chain for the bootstrap environment:
+
+- **Base image:** identify the official publisher and immutable image digest; retain the publisher's available authenticity/provenance evidence and the method used to establish that the digest belongs to the intended distribution image.
+- **Package source:** use a fixed, immutable package-repository snapshot. Validate repository metadata and package signatures using the distribution's documented trust mechanism; record the trust-anchor/keyring identity and verification result.
+- **Bootstrap compiler:** record package name, exact version/revision, architecture, package digest, compiler identity output, publisher and trust evidence. A version string alone is not sufficient identity.
+- **Build tools:** inventory all material compiler, linker, assembler, make/build-system, SDK, header/library and system package inputs. Any tool that can affect the output is material and must be pinned or explicitly justified as non-material with evidence.
+- **Runtime libraries:** record relevant libc/header and ABI inputs used to build the executable; do not assume the host's libraries are equivalent to those in the image.
+- **Environment:** explicitly control and record locale, timezone, environment variables, path, umask/permissions, working directory assumptions, filesystem behavior and architecture. Build behavior MUST NOT depend on the host's local timezone or ambient tzdb.
+- **Network:** no unrecorded downloads, package resolution, source checkout, remote scripts, or network-based version discovery may occur during the controlled build.
+
+If the base image or package-signing trust chain cannot be established, the bootstrap environment is NOT VERIFIED and the build MUST NOT proceed.
+
+### 35.4 Build isolation and host boundary
+
+The controlled build MUST:
+- run as a non-root/unprivileged user where technically feasible;
+- use a clean image and separate clean work/output directories for Build A and Build B;
+- mount or stage pinned source/tool inputs read-only and keep generated outputs outside the source tree;
+- avoid mounting host compiler binaries, host system include/library directories, host timezone databases, user home configuration, credentials, or unrelated writable host paths;
+- use no secrets or signing credentials during compiler construction;
+- disable network access during build execution after inputs have been provisioned;
+- retain the exact image digest and container runtime/host details for both Build A and Build B;
+- detect and reject undeclared inputs or unexpected source modifications;
+- preserve all failed build outputs and logs for diagnosis rather than silently replacing them.
+
+The container runtime, host kernel, host architecture, and any unavoidable host interfaces are part of the recorded environment. DG-O19 P1 requires two materially identical executions in the same controlled environment; it does not require a second host, operator, VM, or independent build service.
+
+### 35.5 Reproducibility and environment policy
+
+DG-O22 adopts DG-O19's existing reproducibility levels without changing their meaning:
+- P0 provenance recording is mandatory.
+- P1 same-environment repeatability using separate clean work/output directories is REQUIRED.
+- P2 independent rebuild and P3 byte-identical binary reproducibility remain OPTIONAL future enhancements and are not current acceptance blockers.
+- A container image digest does not by itself prove that all host inputs are controlled or that a build is hermetic.
+- The build report MUST identify any shared host/runtime dependencies and MUST NOT claim P2/P3 or full hermeticity unless separately demonstrated.
+
+Build A and Build B MUST use the same pinned image, bootstrap packages, source archives, build configuration and materially identical environment. Neither execution may consume the other's compiler binary or outputs. Output comparison and mismatch handling remain exactly as required by DG-O19 Section 32.6.
+
+### 35.6 Alternatives and decision framing
+
+- **Candidate A — minimal pinned Linux OCI image and distribution-authenticated bootstrap packages (recommended):** use an immutable official distribution image, fixed signed package snapshot, exact package pins and offline unprivileged build. This offers a compact, inspectable trust chain and supports P1 repeatability without requiring a separate machine.
+- **Candidate B — host-native compiler/toolchain:** reject for the controlled build. Host installations, PATH resolution, system libraries, local timezone data and package updates create ambient inputs that are difficult to close and reproduce.
+- **Candidate C — build the bootstrap compiler from source as part of this same procedure:** defer. This creates a recursive bootstrap/trust problem and expands scope without a demonstrated need. It may be proposed separately if Candidate A cannot satisfy documented requirements.
+- **Candidate D — arbitrary prebuilt compiler binary downloaded from an unverified third-party source:** reject. A version string or checksum supplied by the same untrusted delivery channel is not sufficient publisher authenticity or provenance.
+
+Candidate A is recommended as the simplest policy that satisfies DG-O19's controlled-input and P1 requirements while keeping bootstrap trust explicit.
+
+### 35.7 Exact selections deliberately deferred
+
+DG-O22 does NOT select:
+- a named Linux distribution or release;
+- a specific OCI image, image digest, registry namespace, or container engine/version;
+- a bootstrap compiler family/version/package build;
+- exact linker, assembler, make/build-system, SDK, libc, header or library versions;
+- target architecture, ABI, or cross-compilation configuration;
+- exact package snapshot date/URL or repository signing-key fingerprint;
+- exact build commands, compiler flags, environment-variable values, timestamp/path normalization mechanisms, or build scripts;
+- a CI provider, runner class, evidence storage location, or release-signing tool.
+
+Those values require a later evidence-backed toolchain lock/build-procedure proposal. They MUST be selected together as a compatible, closed set, not independently guessed or copied from a host machine.
+
+### 35.8 Required evidence and acceptance gates
+
+A future implementation/build proposal MUST provide:
+1. Official base-image publisher identity, immutable digest and provenance/authenticity evidence.
+2. Immutable package snapshot identity, repository metadata/signature evidence and package inventory.
+3. Bootstrap compiler and complete material toolchain package identities, versions, architectures and digests.
+4. Trust-anchor/keyring identity and evidence that package signatures were validated under the distribution's documented trust mechanism.
+5. Environment manifest covering image, container runtime, host kernel/architecture, ABI, locale, timezone, filesystem/path assumptions and relevant environment variables.
+6. Exact source archive identities and DG-O21 signature-verification evidence for the IANA source inputs.
+7. Exact build configuration, commands, flags, scripts and their digests, once separately selected.
+8. Evidence that the build ran unprivileged, without network access and without undeclared host compiler/timezone/package inputs.
+9. Separate Build A/Build B clean workspace and output inventories, logs, exit codes, compiler output lengths and digests, and P1 comparison.
+10. Functional compiler qualification and downstream TZif evidence required by DG-O19 and DG-O18.
+11. Exact diff/scope evidence showing no EA source, strategy, parameters, parameter hash, CSV/Manifest schema, runtime loader, Trusted UTC provider, Broker Profile, Strategy Tester baseline, or PR #8 changes.
+
+Acceptance gates:
+- **DG22-G01 Base image identity:** official publisher and immutable digest are verified.
+- **DG22-G02 Package trust:** immutable package source and signature-validation evidence are complete.
+- **DG22-G03 Bootstrap compiler identity:** exact compiler package, architecture, version and digest are verified.
+- **DG22-G04 Toolchain closure:** every material build input is pinned or explicitly justified.
+- **DG22-G05 Environment control:** material host/container inputs are inventoried and controlled.
+- **DG22-G06 Isolation:** unprivileged, clean, offline build with no undeclared host compiler/timezone/package inputs is evidenced.
+- **DG22-G07 Source binding:** DG-O20 archive identities and DG-O21 signature-trust evidence are satisfied.
+- **DG22-G08 P1 repeatability:** Build A/B satisfy DG-O19 using separate clean work/output directories in the same controlled environment.
+- **DG22-G09 Compiler qualification:** compiler outputs pass DG-O19/DG-O18 functional and TZif fixture requirements.
+- **DG22-G10 Scope integrity:** exact diff proves no prohibited runtime, EA, strategy, or unrelated PR changes.
+
+Each gate MUST be reported PASS, FAIL, or NOT VERIFIED. A planning document or Owner approval is not build evidence; all gates remain NOT VERIFIED until supported by retained execution artifacts.
+
+### 35.9 Explicit boundary
+
+Even if DG-O22 is approved, it approves only the bootstrap-toolchain and build-environment policy. It does NOT:
+- acquire, download, install, or provision a base image, package, compiler, toolchain, container engine, or other build input;
+- select actual distribution/image/package/compiler versions, digests, key fingerprints, architecture, build commands, or compiler flags;
+- authorize building, installing, distributing, or executing `zic`;
+- authorize generator, TZif parser, build-script, CI, package-provisioning, acquisition, or release-automation implementation;
+- authorize timezone dataset generation, signing, publication, installation, activation, or rollback;
+- select or deploy a production signing/verifying tool, key, trust service, registry, or network transport;
+- authorize MQL5 loader, Trusted UTC provider, Broker Profile, Strategy Tester, trading integration, EA source, strategy, parameter, risk-control, or PR #8 changes;
+- change DG-O01 through DG-O21, DG-O03's source archive, DG-O04 coverage/inventory, DG-O05 CSV, DG-O06 Manifest, DG-O07 signature policy, DG-O18 pipeline, or DG-O19 P1/P2/P3 requirements.
+
+Any actual provisioning, toolchain pinning, build command selection, compiler build, implementation, or dataset release requires a separately scoped evidence-backed proposal and explicit Project Owner authorization.
+
+### 35.10 Proposed Owner decision record
+
+- **Decision ID:** DG-O22
+- **Decision:** PROPOSED — Project Owner decision required.
+- **Recommended proposal:** Candidate A — minimal immutable Linux OCI build image, distribution-authenticated and version-pinned bootstrap packages, complete material toolchain inventory, unprivileged/offline controlled build, and P1 same-environment repeatability under DG-O19.
+- **Owner statement:** Pending.
+- **Owner note:** Pending.
+- **Implementation boundary:** policy proposal only; no image/package/compiler acquisition or installation, toolchain/version/architecture/command selection, zic build, implementation, dataset release, runtime integration, or EA/strategy changes.
