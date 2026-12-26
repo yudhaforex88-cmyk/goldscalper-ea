@@ -382,20 +382,22 @@ Any excluded implementation or deployment requires a separate technical/security
 
 **Checkpoint update record:** DG-O25 Owner approval and its no-implicit-authorization boundary recorded on 2026-12-26. Immutable audit/evidence files remain append-only.
 
-### 10.13 DG-O26A Debian archive trust bootstrap policy proposal — 2026-12-27
+### 10.13 DG-O26A Debian archive trust bootstrap policy — OWNER-APPROVED, Candidate A — 2026-12-27
 
 - **Decision ID:** DG-O26A — Debian Archive Trust Bootstrap Policy.
-- **Status:** PROPOSED — Project Owner decision required. No approval is inferred.
+- **Decision:** **OWNER-APPROVED — Candidate A** (2026-12-27).
+- **Owner statement:** “Setuju rekomendasi DG-O26A — Candidate A.”
+- **Owner note:** Not provided.
 - **Canonical specification:** `goldscalper-ea/docs/coding/timezone-dataset-generator-spec-v1.md`, branch `docs/implementation-traceability-v1`.
-- **Specification commit:** `07a040781da1807896f0bc954fc2a5bdcdfe3c01326460f161505858692d6ff3`.
-- **Verified specification blob SHA:** `6593d988b42d0ff84fe5689cb2996c02bf0d2f83e0a2a6317e19b59d6899aecd`.
-- **Formal proposal:** Section 39.1–39.11; decision matrix row DG-O26A = PROPOSED.
-- **Recommended direction:** Candidate A — independently corroborated full-fingerprint pinning through at least two demonstrably independent channels; explicit Owner acceptance of exact fingerprint(s) and Debian archive role; dedicated project-scoped verification keyring; no ambient/global trust fallback; fail-closed key lifecycle and repository-signature verification.
-- **Owner-confirmed prerequisite:** the intended Windows acquisition environment does not currently have an already approved Debian archive trust configuration. The project state is TRUST NOT ESTABLISHED.
-- **Current trust state:** no accepted Debian archive fingerprint; no dedicated project keyring; no Debian repository signature verification authorized or executed.
-- **Governance sequence:** policy approval does not authorize external access. Candidate fingerprint evidence retrieval requires a separate exact-scope authorization. Trust-anchor acceptance requires a separate explicit Owner decision identifying exact fingerprints, role and evidence revision. Keyring creation and signature verification require their own scoped authorization.
-- **Explicit boundary:** DG-O26A proposal/approval does not authorize Debian/OCI access, key-material retrieval, fingerprint acceptance, key import, keyring creation, repository signature verification, package resolution/acquisition, ERA-01, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes.
-- **Engineering Foundation Status:** DG-O01–DG-O25 remain approved to their recorded policy scope. DG-O26A is only proposed. Debian archive trust bootstrap and all OCI/Debian evidence acquisition remain unexecuted; toolchain provisioning/build and generator/runtime implementation remain NOT IMPLEMENTED / NOT ACCEPTED.
+- **Verified specification commit:** `1af2b41ce93a15c62028a48f9c3caeef0b9d10f65768b8e94bb653ecca67b871`.
+- **Verified specification blob SHA:** `b93ad0bb2e1de247d461140bbbbf508e9938df29ab0821cc7534a3d15793bc7a`.
+- **Formal record:** Section 39.11; decision matrix row DG-O26A = OWNER-APPROVED — Candidate A.
+- **Approved scope:** adopt the complete policy in Sections 39.1–39.10: independently corroborated full-fingerprint pinning through at least two demonstrably independent channels; explicit Owner acceptance of exact fingerprint(s) and Debian archive role; dedicated project-scoped verification keyring; no ambient/global trust fallback; fail-closed key lifecycle and repository-signature verification.
+- **Owner-confirmed prerequisite:** the intended Windows acquisition environment does not currently have an already approved Debian archive trust configuration. Project state remains TRUST NOT ESTABLISHED.
+- **Current trust state:** no accepted Debian archive fingerprint; no dedicated project keyring; Debian repository signature verification not authorized or executed.
+- **Governance sequence:** policy approval does not authorize external access. Candidate fingerprint evidence retrieval requires a separate exact-scope authorization. Trust-anchor acceptance requires a separate explicit Owner decision identifying exact fingerprint(s), role and evidence revision. Keyring creation and signature verification require their own scoped authorization.
+- **Explicit boundary:** DG-O26A approval does NOT authorize Debian/OCI access, key-material retrieval, fingerprint acceptance, key import, keyring creation, repository signature verification, package resolution/acquisition, ERA-01, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes.
+- **Engineering Foundation Status:** DG-O01–DG-O25 remain approved to their recorded policy scope; DG-O26A policy is approved. Debian archive trust anchor is not yet established; trust-material retrieval and all OCI/Debian evidence acquisition remain unexecuted. Toolchain provisioning/build and generator/runtime implementation remain NOT IMPLEMENTED / NOT ACCEPTED.
 - **Trading Strategy Implementation Status:** remains **INCOMPLETE / SKELETON**.
 
-**Checkpoint update record:** DG-O26A proposal and the confirmed absence of an approved Debian archive trust configuration recorded on 2026-12-27. No trust or evidence execution is authorized by this checkpoint entry.
+**Checkpoint update record:** DG-O26A Candidate A policy approval and its no-implicit-authorization boundary recorded on 2026-12-27. No trust-material retrieval, key acceptance/import, keyring creation, repository signature verification, or evidence execution is authorized by this checkpoint entry.
