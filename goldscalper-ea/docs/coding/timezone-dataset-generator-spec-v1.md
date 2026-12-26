@@ -349,7 +349,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O05 | Physical output format | **OWNER-APPROVED:** one UTF-8 (ASCII-only byte subset), no-BOM, semicolon-delimited CSV data file with CRLF records; typed `Z` baseline, `L` alias, and `T` transition records; baseline offsets stored as signed integer seconds. Apply this as the common format baseline, while each broker's validated profile and observed server-time behavior remain separately configured and validated. |
 | DG-O06 | Manifest format | **OWNER-APPROVED:** separate UTF-8 ASCII-subset, no-BOM, semicolon-delimited CRLF manifest; fixed `V`, `M`, `Z`, and `L` record types; fixed metadata-key order, sorted zone/alias inventory, strict lexical rules, and canonical byte representation as specified in Section 19. |
 | DG-O07 | Digest/signature policy | **OWNER-APPROVED:** SHA-256 mandatory for source/config/data integrity; detached Ed25519 signature mandatory over exact canonical manifest bytes for bundled and synchronized releases; pinned trusted public-key registry, explicit key IDs and fail-closed verification as specified in Section 20. |
-| DG-O08 | Dataset versioning | **PROPOSED — PENDING OWNER DECISION:** immutable dataset IDs `tzds1-<tzdb-release>-<coverage-start>-<coverage-end>-r<revision>`; version-scoped directories with fixed schema filenames; no in-place mutation; explicit schema compatibility and Strategy Tester pinning as specified in Section 21. |
+| DG-O08 | Dataset versioning | **OWNER-APPROVED:** immutable dataset IDs, version-scoped artifact directories, schema compatibility, Broker Profile/Strategy Tester pinning, and atomic activation/eligible rollback policy in Section 21. |
 | DG-O09 | Build integration | Select repository paths, command entry point, CI/release stages and artifact retention |
 | DG-O10 | Golden corpus governance | Approve fixture locations, update procedure and Owner baseline authority |
 | DG-O11 | Validity/expiry policy | Define how data coverage/expiry interacts with profile validity and offline cache |
@@ -973,12 +973,12 @@ Before DG-O07 can be marked accepted:
 The Owner approval settles the v1 digest and signature policy only. Implementation acceptance still requires all evidence in Section 20.8, including proof that Ed25519 verification works on the exact supported runtime platform/build using a reviewed implementation. Signing/verifying tools, trust-registry deployment, key generation, generator implementation, MQL5 runtime implementation, and broker dataset deployment are not authorized by this decision.
 
 
-## 21. Proposed dataset versioning and artifact naming policy — DG-O08
+## 21. Owner-approved dataset versioning and artifact naming policy — DG-O08
 
-**Status:** TECHNICAL RECOMMENDATION — PENDING OWNER DECISION  
+**Status:** OWNER-APPROVED  
 **Recorded:** 2026-12-26
 
-### 21.1 Recommendation summary
+### 21.1 Approved versioning summary
 
 Give every generated timezone dataset an immutable, globally unique `dataset_version`. Store its manifest, transition data and detached signature together in a version-scoped directory. Keep the physical filenames fixed by schema version; the containing dataset directory identifies the immutable release.
 
@@ -1125,17 +1125,11 @@ Before DG-O08 can be marked accepted:
 11. Test atomic activation and rollback to an eligible last-known-good immutable version.
 12. Verify all version, manifest, data, signature and trust identities are recorded without private-key material.
 
-### 21.10 Owner disposition required
+### 21.10 Formal Owner decision record
 
-DG-O08 remains **OPEN** until the Project Owner explicitly approves or changes:
+**Decision date:** 2026-12-26  
+**Authority:** Project Owner  
+**DG-O08:** **APPROVED** — adopt the complete dataset versioning and artifact naming policy in Sections 21.1–21.9, including the exact dataset-version grammar and example; explicit monotonic revision allocation; immutable version-scoped directories and fixed artifact filenames; release-significant change rules; strict schema compatibility and fail-closed behavior; concrete immutable dataset-version binding in Broker Profiles; exact dataset/schema/trust/Broker Profile pinning in Strategy Tester records; and the separate atomic active-version selection and eligible rollback boundary.  
+**Owner note:** Tidak ada.
 
-- dataset-version grammar and example;
-- revision allocation and immutability rules;
-- version-scoped directory layout and fixed filenames;
-- release-significant change policy;
-- schema compatibility and fail-closed behavior;
-- explicit Broker Profile binding to a concrete dataset version;
-- Strategy Tester pinning requirements;
-- atomic active-version selection and rollback boundary.
-
-This is a versioning and artifact-governance proposal only. It does not authorize dataset generation, release packaging, signing/verifying implementation, active-pointer implementation, Broker Profile implementation, MQL5 runtime implementation, or broker dataset deployment.
+The Owner approval settles the DG-O08 versioning and artifact-governance policy only. All acceptance evidence in Section 21.9 remains mandatory before implementation acceptance. This decision does not authorize dataset generation, release packaging, signing/verifying implementation, active-pointer implementation, Broker Profile implementation, MQL5 runtime implementation, or broker dataset deployment.
