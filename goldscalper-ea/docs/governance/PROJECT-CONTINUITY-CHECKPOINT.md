@@ -98,7 +98,6 @@ At the start of every new conversation about this project:
 **Continuity rule:** This file is the canonical project handoff. Update it whenever a material decision, exact HEAD, CI result, audit disposition, or gate status changes. Historical audit/evidence files remain immutable; this continuity file is a living governance document.
 
 ## 7. Trading strategy implementation — separate critical workstream
-
 **Project Owner confirmation (2026-12-23): The trading-strategy layer is still skeleton code.** The existence of the B0 engineering foundation, parameter identity/hash controls, CSV telemetry, documentation, CI, or successful compile checks must not be represented as a completed trading strategy or a trade-ready EA.
 
 Track two independent workstreams and report their status separately:
@@ -197,7 +196,6 @@ PR status and CI are volatile. At every new session, fetch the live PR, exact Ba
 ## 10. PR #8 B1 Account & Clock continuity overlay — post GOV-01 baseline (2026-12-26)
 
 This section preserves the B1 workstream context while the governance baseline above remains authoritative for review and acceptance policy.
-
 ### 10.1 Exact reconciliation starting point
 
 - Governance Base: `41bd92fc734b784ff69c77f5ed356a0123b447aec01ebabc961ce728a59e112a` on `docs/g22-document-control`.
@@ -242,3 +240,27 @@ PR #8 remains unmerged until governance synchronization, complete changed-file s
 The push-only failure is being investigated as a baseline-transition/history-range discrepancy. Do not weaken trusted-Base loading, immutable-history enforcement, or regression tests to bypass it. A subsequent checkpoint-only commit is used to refresh the push event with the synchronized merge commit as its BEFORE_SHA baseline. The next exact-Head push result must be inspected before classifying this issue as resolved.
 
 PR #8 remains OPEN / NOT MERGED / BLOCKED until both required event types pass on the same final exact Head, Audit Chat re-review is complete, and the Project Owner separately accepts and authorizes any merge.
+
+### 11.3 Exact-Head CI evidence and Audit Chat disposition — 2026-12-26
+
+**Audit target Base:** `41bd92fc734b784ff69c77f5ed356a0123b447aec01ebabc961ce728a59e112a` (`docs/g22-document-control`).  
+**Audit target final Head:** `15aa39ab0955058f99fdf957beacbb058dc213189c4c3207b312251d9b7cae77` (`docs/b1-account-clock-design`).
+
+| Event | Run | Run ID | Exact Head | Result |
+|---|---:|---:|---|---|
+| `push` | #493 | `51886006506` | `15aa39ab0955058f99fdf957beacbb058dc213189c4c3207b312251d9b7cae77` | **SUCCESS** |
+| `pull_request` | #494 | `51886012933` | `15aa39ab0955058f99fdf957beacbb058dc213189c4c3207b312251d9b7cae77` | **SUCCESS** |
+
+Both genuine GitHub Actions events completed successfully on the same exact Head. Each run verified MQL5 include lint across **28 source files**, documentation and immutable-history lint **PASS**, and pytest **122 passed**. These results are repository CI evidence only.
+
+Push CI #491 (run ID `51885889385`) remains recorded as a historical failure on the earlier synchronized Head; it is not erased or rewritten. Pull Request CI #492 (run ID `51885894209`) succeeded on that earlier Head. The final exact-Head CI gate is satisfied by the matching successful #493 push and #494 pull_request runs on `15aa39ab...`.
+
+Audit Chat performed a full exact-SHA re-review against the Base and Head above and returned **VERIFIED WITH TWO OPEN LOW-SEVERITY FINDINGS**:
+- **AUD-PR8-GOV-02 — Checkpoint CI freshness:** addressed by this append-only §11.3 record.
+- **AUD-PR8-GOV-03 — PR description synchronization:** addressed by the corresponding PR #8 description update.
+
+This entry does not claim that the follow-up documentation changes have been audited; their resulting commit has a new Head and requires fresh exact-Head CI and Audit Chat re-review. Preserve §§11.1 and 11.2 as historical evidence; do not rewrite them.
+
+**Not verified:** MetaEditor compilation, MT5 runtime, Strategy Tester, and cross-broker runtime remain **NOT VERIFIED**. CI success does not establish any of those results, strategy correctness, profitability, or live-trading readiness.
+
+PR #8 remains OPEN / NOT MERGED. Project Owner acceptance and separate explicit merge authorization remain distinct mandatory gates under GOV-01 Revised Owner-Led Review. A non-author human approval is not a universal mandatory gate. ChatGPT Audit Chat is not a GitHub human reviewer and must not submit or represent a formal GitHub APPROVE review.
