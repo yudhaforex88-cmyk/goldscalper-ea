@@ -195,7 +195,7 @@ PR status and CI are volatile. At every new session, fetch the live PR, exact Ba
 **Checkpoint update record:** PR #10 merge and current PR register recorded 2026-12-26. This continuity file is living governance documentation; historical audit/evidence files remain immutable.
 
 
-## 10. Timezone dataset and Trusted UTC policy continuity — DG-O01 through DG-O14 (2026-12-26)
+## 10. Timezone dataset and Trusted UTC policy continuity — DG-O01 through DG-O15 (2026-12-26)
 
 **This section records the timezone-data and trusted-UTC policy workstream.** It supplements the governance/PR continuity above and does not replace PR-specific exact-SHA verification.
 
@@ -203,10 +203,10 @@ PR status and CI are volatile. At every new session, fetch the live PR, exact Ba
 
 - Specification: `goldscalper-ea/docs/coding/timezone-dataset-generator-spec-v1.md`.
 - Working branch: `docs/implementation-traceability-v1`.
-- Verified DG-O14 specification commit: `e6022f0855e09e4842f15cb5fa99d06c7e93872dff02d873b7228f652e890416`.
-- Verified specification blob SHA: `b4917d1496257b2add0a949c39ebb37b155c7848b95f80af66d91d399faa3ddc`.
-- DG-O14 formal decision record is in Section 27.16; decision matrix records DG-O14 as OWNER-APPROVED.
-- The exact commit was fetched and the DG-O14 section/formal approval were verified against that commit.
+- Latest verified DG-O15 specification commit: `992c34044724aab0b64b3e265250a305ee1bdc9663c67bcc9642289434c88467`.
+- Latest verified specification blob SHA: `d95c48035737f752c0aacf67add671550ea77d460596525f67bf8d06a66a43dd`.
+- DG-O15 formal decision record is in Section 28.11; decision matrix records DG-O15 as OWNER-APPROVED.
+- The exact commit was fetched and the DG-O15 section, formal approval, decision matrix row, and implementation boundary were verified against that commit. DG-O14 remains recorded in Section 27.16.
 
 ### 10.2 Approved policy baseline
 
@@ -239,7 +239,7 @@ Any excluded implementation or deployment requires a separate technical/security
 ### 10.4 Separate project status reporting
 
 **Engineering Foundation Status**
-- Governance/policy: DG-O01–DG-O14 approved as recorded in the timezone specification.
+- Governance/policy: DG-O01–DG-O15 approved as recorded in the timezone specification.
 - Timezone generator, package loader, signature verifier, and Trusted UTC provider: policy/interface design only; implementation not authorized and not accepted.
 - Do not represent the timezone workstream as implemented, runtime-tested, or broker-ready.
 
@@ -256,3 +256,21 @@ Any excluded implementation or deployment requires a separate technical/security
 5. Continue reporting Engineering Foundation Status and Trading Strategy Implementation Status separately.
 
 **Checkpoint update record:** DG-O14 approval and its verified specification commit/blob recorded on 2026-12-26. This checkpoint remains living continuity documentation; immutable audit/evidence files must not be rewritten.
+
+
+### 10.6 DG-O15 Owner approval and verified specification state — 2026-12-26
+
+- **Decision:** DG-O15 — Trusted UTC Source and Provider Architecture — **APPROVED, entire recommendation**.
+- **Owner note:** Tidak ada.
+- **Canonical specification:** `goldscalper-ea/docs/coding/timezone-dataset-generator-spec-v1.md`, branch `docs/implementation-traceability-v1`.
+- **Verified commit:** `992c34044724aab0b64b3e265250a305ee1bdc9663c67bcc9642289434c88467`.
+- **Verified file blob SHA:** `d95c48035737f752c0aacf67add671550ea77d460596525f67bf8d06a66a43dd`.
+- **Formal record:** Section 28.11; decision matrix row DG-O15 = OWNER-APPROVED. Exact commit/file content were fetched and checked after the update.
+- **Approved architecture direction:** Trusted UTC Authority → replaceable Provider Adapter → Trusted UTC Validation Engine → immutable Trusted UTC Snapshot → GoldScalper Time Context → Trading Gate. Dataset loader and Broker Profile remain separately validated inputs to Time Context.
+- **Provider candidates A/B/C are architecture candidates only.** No production provider, authority, transport, or service has been selected. Broker server time is not promoted to primary Trusted UTC.
+- **Monotonic time is bounded continuity from a validated snapshot, not an unlimited fallback.** Provider selection/failover remains explicit; no implicit source voting, averaging, or substitution.
+- **Broker-agnostic rule:** broker/server timestamp conventions and timezone mapping remain explicit Broker Profile concerns. Exness remains a sample development/test environment only.
+- **Implementation boundary:** DG-O15 does not authorize provider/transport selection or deployment, NTP/PTP/HTTPS/API/IPC activation, local sidecar/service, DLL/executable/shell/new runtime dependency, source-code/MQL5 implementation, trading integration, Profile or Strategy Tester changes, dataset release/activation, or broker deployment. DG-O01–DG-O14 remain unchanged.
+- **Next work:** no DG-O16 proposal has been approved or scoped. Await a separately framed Owner decision before proceeding.
+
+**Checkpoint update record:** DG-O15 approval and exact verified specification commit/blob recorded on 2026-12-26. This checkpoint remains living continuity documentation; immutable audit/evidence files must not be rewritten.
