@@ -239,7 +239,7 @@ Any excluded implementation or deployment requires a separate technical/security
 ### 10.4 Separate project status reporting
 
 **Engineering Foundation Status**
-- Governance/policy: DG-O01–DG-O15 approved as recorded in the timezone specification.
+- Governance/policy: DG-O01–DG-O16 approved as recorded in the timezone specification.
 - Timezone generator, package loader, signature verifier, and Trusted UTC provider: policy/interface design only; implementation not authorized and not accepted.
 - Do not represent the timezone workstream as implemented, runtime-tested, or broker-ready.
 
@@ -271,6 +271,24 @@ Any excluded implementation or deployment requires a separate technical/security
 - **Monotonic time is bounded continuity from a validated snapshot, not an unlimited fallback.** Provider selection/failover remains explicit; no implicit source voting, averaging, or substitution.
 - **Broker-agnostic rule:** broker/server timestamp conventions and timezone mapping remain explicit Broker Profile concerns. Exness remains a sample development/test environment only.
 - **Implementation boundary:** DG-O15 does not authorize provider/transport selection or deployment, NTP/PTP/HTTPS/API/IPC activation, local sidecar/service, DLL/executable/shell/new runtime dependency, source-code/MQL5 implementation, trading integration, Profile or Strategy Tester changes, dataset release/activation, or broker deployment. DG-O01–DG-O14 remain unchanged.
-- **Next work:** no DG-O16 proposal has been approved or scoped. Await a separately framed Owner decision before proceeding.
+- **Next work:** DG-O16 has been approved and recorded in Section 10.7. No DG-O17 proposal has been approved or scoped; await a separately framed Owner decision before proceeding.
 
 **Checkpoint update record:** DG-O15 approval and exact verified specification commit/blob recorded on 2026-12-26. This checkpoint remains living continuity documentation; immutable audit/evidence files must not be rewritten.
+
+
+### 10.7 DG-O16 Owner approval and verified specification state — 2026-12-26
+
+- **Decision:** DG-O16 — Trusted UTC Quantitative Validity Thresholds and Measurement Protocol — **APPROVED, entire recommendation**.
+- **Owner note:** Tidak ada.
+- **Canonical specification:** `goldscalper-ea/docs/coding/timezone-dataset-generator-spec-v1.md`, branch `docs/implementation-traceability-v1`.
+- **Verified commit:** `75b2d6fa48881f1cc65f795ac3851dc72520e35e29df1c35b41065ac915eedd0`.
+- **Verified file blob SHA:** `160e1a8d0664684c8d96017e35e793af3c13285b50074c0729fa22256759edad`.
+- **Formal record:** Section 29.11; decision matrix row DG-O16 = OWNER-APPROVED. Exact commit/file content were fetched and checked after the update.
+- **Approved threshold dimensions:** maximum sample age, maximum UTC uncertainty, maximum source disagreement where multi-source use is explicitly approved, maximum holdover drift, maximum offline age, and monotonic-clock continuity constraints.
+- **Measurement rules:** sample age uses validated monotonic elapsed time; uncertainty uses a conservative, evidenced budget; holdover is bounded continuity from a previously validated snapshot; source disagreement does not authorize majority voting, averaging, nearest-host-clock selection, or implicit failover.
+- **Status behavior:** UTC_VALID requires every required measurement and threshold to be present, supported, and within approved limits. Missing evidence or threshold cannot produce UTC_VALID. Stale, uncertain, conflict, discontinuity, unknown, unauthenticated, and unavailable states remain distinct.
+- **Numeric values:** DG-O16 intentionally assigns no speculative numeric thresholds. Each future value requires provider/platform measurements, uncertainty/drift evidence, risk analysis, versioned policy, boundary tests, and explicit Owner approval.
+- **Implementation boundary:** DG-O16 does not authorize numeric threshold activation, provider/transport selection, provider or monotonic-clock implementation, new runtime dependencies, MQL5/trading integration, Profile or Strategy Tester changes, dataset release/activation, or broker deployment. DG-O01–DG-O15 remain unchanged.
+- **Next work:** no DG-O17 proposal has been approved or scoped. Await a separately framed Owner decision before proceeding.
+
+**Checkpoint update record:** DG-O16 approval and exact verified specification commit/blob recorded on 2026-12-26. This checkpoint remains living continuity documentation; immutable audit/evidence files must not be rewritten.
