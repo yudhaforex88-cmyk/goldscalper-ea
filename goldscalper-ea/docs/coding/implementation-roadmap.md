@@ -24,7 +24,9 @@ Exit gates are exactly those in ADR-CODING-B0 §9. Do not mark B0 complete based
 
 ## B1 — Account and time
 
-Prerequisites: G-02 rollover/timezone/DST; G-06 session and spread/margin units; G-21 broker Friday close source, offset status and pending-cancel/daily-flatten basis.
+B1 acceptance must exercise at least two distinct validated broker profiles as a mandatory minimum (not optional), historical time/DST replay, logical-symbol alias/suffix mapping, differing symbol/account specifications, session/holiday exceptions, unknown/stale/conflicting profile paths, and deterministic replay. Include fixed-offset and DST-changing policy profiles when both types are within the supported broker scope. A broker profile is data/configuration; it must not create a strategy-specific code branch.
+
+Prerequisites: ARCH-01/A08 cross-broker portability, ARCH-02/F-01 netting ownership, G-02 UTC trading-day boundary, G-06 session/spread/margin policy, and G-21 weekly-break/DAILY_LOCK policy are APPROVED AND INCORPORATED through A08/A09/A10/A11/A12. A11 remains the historical record for its 2026-12-24 approvals; A12 adds exclusive symbol ownership for netting accounts and whole-OP lifecycle P/L reconstruction for DAILY_FLATTEN. B1 design must implement account-margin-mode validation, stable position/deal ownership continuity, external-transaction monitoring, fail-closed MIXED/UNKNOWN handling, preservation of broker-side protection, explicit OP-to-position mapping, and single-count accounting of realized/remaining P/L, swap, commissions and fees. Start `build/b1-account-clock` only after Audit Chat has reviewed the exact documentation HEAD, the Project Owner has accepted/merged PR #8, and the implementation plan is reconciled to the final ADR/spec. Exness-only smoke testing is insufficient.
 
 ## B2 — Pivot
 
@@ -40,11 +42,11 @@ Prerequisites: G-01 ATR policy; G-04 initial plan/RR formulas; G-05 score compon
 
 ## B5 — Filters and risk
 
-Prerequisites: G-02 rollover; G-06 session/spread/margin; G-07 request hash and OP1 deviation; G-09 peak/day-start cash-flow policy; G-13 DD thresholds/hysteresis; G-21 Friday and daily flatten basis; G-24 only if a separate research-risk mode is approved.
+Prerequisites: G-02 rollover, G-06 session/spread/margin policy, and G-21 Friday/daily flatten basis (approved/incorporated); G-07 request hash and OP1 deviation; G-09 peak/day-start cash-flow policy; G-13 DD thresholds/hysteresis; G-24 only if a separate research-risk mode is approved.
 
 ## B6 — Basket execution
 
-Prerequisites: G-04 TP/BE/R; G-07 request hash/deviation; G-15 retry/plan refresh; G-19 terminal basket/pending/cooldown behavior; G-20 spread/margin/broker retry and partial fills; G-21 Friday flatten/pending behavior; G-30 shared formula and live state ownership. A03 must define every terminal event and per-OP transition.
+Prerequisites: G-04 TP/BE/R; G-07 request hash/deviation; G-15 retry/plan refresh; G-19 terminal basket/pending/cooldown behavior; G-20 spread/margin/broker retry and partial fills; G-21 Friday flatten/pending behavior (approved/incorporated); G-30 shared formula and live state ownership. A03 must define every terminal event and per-OP transition.
 
 ## B7 — Python pipeline
 
@@ -58,8 +60,8 @@ Prerequisites: G-25 inferential/stability/stress/regime policy; G-26 split/embar
 
 - A batch cannot start until all listed prerequisites are approved and testable.
 - Any strategy behavior change requires an ADR-002 amendment before code changes.
-- The independent audit's proposals remain [U] until approved.
+- Audit Chat reviews the exact documentation/source HEAD; unapproved audit proposals remain [U] until accepted by the Project Owner.
 - Development/acceptance runs exclude the sealed final holdout.
 - One issue and one branch per batch; branch naming must follow CONTRIBUTING.
-- Each batch has explicit acceptance tests, independent review and reproducible evidence.
+- Each batch has explicit acceptance tests, exact-SHA Audit Chat review and reproducible evidence.
 - Passing a backtest or optimization does not automatically authorize live deployment.

@@ -1,4 +1,4 @@
-> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. G-14 telah disetujui dan diinkorporasikan ke ADR-002 §5.3. G-22 identity hierarchy, skala parameter, serta aturan binary64 maksimum 1 ULP telah disetujui dan diinkorporasikan ke ADR-002 §8.4 melalui A05/A07. A01–A04 dan A06 tetap DRAFT/PROPOSED untuk bagian yang belum disetujui/diinkorporasikan. Prasyarat batch harus mengikuti decision register dan ADR-002 terkini.
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. G-14 telah disetujui dan diinkorporasikan ke ADR-002 §5.3; G-22 ke §8.4 melalui A05/A07; ARCH-01 lintas-broker ke §3.4 melalui A08. G-02, G-06 dan G-21 telah disetujui/diinkorporasikan melalui A09/A10 dan diperbarui melalui A11 (weekly-break, weekday session, DAILY_LOCK UNKNOWN, spread USD/oz normalization). Status keputusan lain mengikuti register.
 
 # Roadmap Pembangunan — ADR-002 §9
 
@@ -7,7 +7,7 @@ Satu branch dan satu issue per batch. Batch berikutnya dimulai setelah kriteria 
 | Batch | Lingkup | Output CSV | Kriteria selesai |
 |---|---|---|---|
 | B0 Fondasi | Types, Config, Utils, kerangka Clock, CsvWriter, config_snapshot/run_manifest, include mandiri, lint dependensi, CI compile/lint/pytest, rapikan struktur dan satu sumber VERSION | G0 | compile bersih; lint lolos; param_hash MQL5 = Python untuk 5 contoh .set |
-| B1 Akun dan waktu | AccountProfile, Clock GMT/DST/rollover/Jumat | - | skenario 6 dan 8; unit test DST |
+| B1 Akun dan waktu | AccountProfile, Clock UTC/DST/weekly-break/holiday sessions | - | minimal dua profil broker tervalidasi; DST replay; Jumat close, Jumat CLOSED, early close Kamis, continuous-symbol policy UNKNOWN; weekday session; UTC day boundary; alias simbol dan deterministic replay |
 | B2 Pivot | PivotFractal, PivotReader, kontrak buffer dan embedding indikator | - | grafik dan tester identik tanpa repaint; label HH/HL/LH/LL benar |
 | B3 Zona dan mode | ZoneEngine, ModeSwitch | G1 zones | skenario 1; transisi hanya maju; zone_id konsisten |
 | B4 Sinyal | ScoreM30, StructureM5, PatternM5, SignalBuilder, mode SIGNAL_ONLY | G2 signals | skenario 9; semua reject memiliki alasan; distribusi alasan dapat dievaluasi |

@@ -234,14 +234,57 @@ def load_allowlist(base_ref: str | None = None) -> dict[str, str]:
 
 def parse_legacy_history_exceptions(payload: dict) -> dict[str, dict]:
     """Validate narrowly scoped legacy exceptions stored in trusted Base history."""
-    if payload.get("version") != 1:
+    if not isinstance(payload, dict):
+        raise ValueError("legacy history exception manifest must be an object")
+
+    version = payload.get("version")
+    if isinstance(version, bool) or not isinstance(version, int) or version != 1:
         raise ValueError("unsupported legacy history exception manifest version")
+
+    if "exceptions" not in payload:
+        raise ValueError("legacy history exception manifest is missing required field: exceptions")
+    entries = payload["exceptions"]
+    if not isinstance(entries, list):
+        raise ValueError("legacy history exception manifest field 'exceptions' must be an array")
+
     result: dict[str, dict] = {}
-    for item in payload.get("exceptions", []):
-        path = normalize_repo_path(str(item["path"]))
-        initial = str(item["initial_addition_commit"])
-        commits = [str(value) for value in item["permitted_modification_commits"]]
-        digest = str(item["final_content_sha256"])
+    required_fields = {
+        "path",
+        "initial_addition_commit",
+        "permitted_modification_commits",
+        "final_content_sha256",
+    }
+    for index, item in enumerate(entries):
+        if not isinstance(item, dict):
+            raise ValueError(f"legacy exception entry {index} must be an object")
+        missing = required_fields - item.keys()
+        if missing:
+            raise ValueError(
+                f"legacy exception entry {index} is missing required fields: "
+                + ", ".join(sorted(missing))
+            )
+
+        raw_path = item["path"]
+        initial = item["initial_addition_commit"]
+        commits = item["permitted_modification_commits"]
+        digest = item["final_content_sha256"]
+        if not isinstance(raw_path, str):
+            raise ValueError(f"legacy exception entry {index} field 'path' must be a string")
+        if not isinstance(initial, str):
+            raise ValueError(
+                f"legacy exception entry {index} field 'initial_addition_commit' must be a string"
+            )
+        if not isinstance(commits, list) or any(not isinstance(value, str) for value in commits):
+            raise ValueError(
+                f"legacy exception entry {index} field "
+                "'permitted_modification_commits' must be an array of strings"
+            )
+        if not isinstance(digest, str):
+            raise ValueError(
+                f"legacy exception entry {index} field 'final_content_sha256' must be a string"
+            )
+
+        path = normalize_repo_path(raw_path)
         if not is_protected_audit_path(path):
             raise ValueError(f"legacy exception path is not protected audit evidence: {path}")
         if not re.fullmatch(r"[0-9a-f]{64}", initial):
