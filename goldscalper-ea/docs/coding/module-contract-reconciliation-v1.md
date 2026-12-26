@@ -288,3 +288,27 @@ Not completed / not authorized:
 - PR #8 remains OPEN / NOT MERGED; this document does not accept or merge it.
 
 **Next action:** Owner reviews the proposed engineering contracts and resolves the engineering questions needed for a B1 implementation plan. After the PR #8 gate is satisfied, implement B1 in its own source branch and PR with two-profile test fixtures and exact-SHA evidence.
+
+## 11. Owner decision — Broker Profile storage architecture
+
+**Decision:** OPTION C — HYBRID.  
+**Decision authority:** Project Owner.  
+**Recorded:** 2026-12-26.  
+**Scope:** B1 engineering architecture only; this is not a strategy or parameter amendment.
+
+The approved direction is:
+
+1. Bundle the primary validated broker profiles and required historical fixtures with the EA distribution so baseline operation and Strategy Tester replay do not depend on network access or mutable external data.
+2. Permit local profile overrides for development and controlled deployment only when they pass the same schema, integrity, version, provenance, validity/expiry and semantic validation as bundled profiles.
+3. Resolve a profile deterministically from observed broker identity and explicit match rules. Never infer a timezone, symbol economics, trading schedule or broker behavior from a broker name, symbol suffix or an assumed default.
+4. Preserve the profile key, profile version, data version and provenance in the relevant runtime snapshots and diagnostics so test results can be reproduced.
+5. Treat missing, stale, invalid, ambiguous or conflicting profile data as UNKNOWN/INVALID/STALE/CONFLICT as appropriate; block dependent new exposure and pending fills. No silent fallback to another profile.
+6. Do not store credentials, account login identifiers or other personal account data in profile files, fixtures, source control or diagnostics.
+
+**Non-goals / boundaries:**
+- Exness remains a sample development environment, not a preferred or exclusive broker.
+- This decision does not approve any specific broker profile, timezone/DST dataset, symbol mapping, session schedule, or holiday calendar.
+- This decision does not change trading strategy, locked parameters, GS-PARAM-HASH-V2, CSV schema, F-01/F-02 or other Owner-approved decisions.
+- This decision does not authorize B1 source implementation before the PR #8 acceptance/merge gate and the B1 implementation-plan gate are satisfied.
+
+**Follow-up:** Define the offline timezone-transition representation, provenance, coverage and deterministic resolution rules for live operation and Strategy Tester. Then specify local override precedence, integrity mechanism, expiry handling and recovery behavior in the B1 implementation plan.
