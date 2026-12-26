@@ -137,3 +137,12 @@ The strategy section must identify what is specified, approved, implemented, tes
 
 **Current disposition:** Trading Strategy Implementation = **INCOMPLETE / SKELETON** per Project Owner confirmation. Detailed per-module inventory and implementation plan remain to be verified against the current repository and approved strategy decisions.
 
+## 8. Governance update — GOV-01 Revised (2026-12-26)
+
+**Current review model:** Owner-Led Review. The Project Owner confirmed that the project operates without an external review team. A non-author human approval is therefore not a mandatory merge gate. The controlling policy is [Owner-Led Review Policy](owner-led-review-policy.md).
+
+Mandatory controls remain exact Base/Head SHA review, complete diff/scope verification, applicable exact-Head CI success, ChatGPT technical audit against approved requirements, documented blocking/residual findings, explicit Owner acceptance, and separate explicit Owner merge authorization. ChatGPT is not a GitHub human reviewer and must not submit or represent a human APPROVE review.
+
+This decision supersedes the non-author approval requirement in the historical T7/branch-protection text in §3 and the earlier startup/acceptance sequence wherever they conflict. Historical statements remain preserved as checkpoint history; apply the current policy prospectively after incorporation and GitHub settings verification. Do not infer that branch protection has been configured. Current GitHub administrative settings remain UNVERIFIED until inspected directly.
+
+No existing PR is automatically accepted or merged by this policy. PR-specific technical findings and evidence requirements remain active. The engineering foundation and trading strategy implementation must continue to be reported separately.
