@@ -351,7 +351,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O07 | Digest/signature policy | **OWNER-APPROVED:** SHA-256 mandatory for source/config/data integrity; detached Ed25519 signature mandatory over exact canonical manifest bytes for bundled and synchronized releases; pinned trusted public-key registry, explicit key IDs and fail-closed verification as specified in Section 20. |
 | DG-O08 | Dataset versioning | **OWNER-APPROVED:** immutable dataset IDs, version-scoped artifact directories, schema compatibility, Broker Profile/Strategy Tester pinning, and atomic activation/eligible rollback policy in Section 21. |
 | DG-O09 | Build integration | **OWNER-APPROVED** (2026-12-26): repository paths, stable CLI entry point, isolated Python 3.14.11 CI validation, manually authorized release-validation/publication boundary, and immutable artifact/CI evidence retention as specified in Section 22. |
-| DG-O10 | Golden corpus governance | **PROPOSED — PENDING OWNER DECISION**; see Section 23 for fixture taxonomy, independent oracle/provenance, immutable baseline/update controls, and acceptance evidence. |
+| DG-O10 | Golden corpus governance | **OWNER-APPROVED** (2026-12-26): adopt the complete golden corpus taxonomy, independent expected-result provenance, immutable baseline/update controls, CI controls, Owner authority, and acceptance evidence in Section 23. |
 | DG-O11 | Validity/expiry policy | Define how data coverage/expiry interacts with profile validity and offline cache |
 | DG-O12 | Runtime packaging boundary | Define how dataset artifact is bundled, pinned by Strategy Tester and handed to the runtime loader |
 
@@ -1320,9 +1320,9 @@ The acceptance evidence in Section 22.9 remains mandatory. This policy approval 
 
 **Implementation boundary:** DG-O09 approval establishes the policy baseline but does not, by itself, authorize implementation or publication. Generator code, source archive acquisition/commit, configuration, fixtures, CI/release workflow changes, signing/verifying components, release artifacts, runtime integration, dataset activation, Broker Profile changes, Strategy Tester baseline changes, and broker deployment remain subject to their applicable implementation authorization and acceptance gates.
 
-## 23. Proposed golden corpus governance — DG-O10
+## 23. Owner-approved golden corpus governance — DG-O10
 
-**Status:** PROPOSED — PENDING OWNER DECISION  
+**Status:** OWNER-APPROVED  
 **Recorded:** 2026-12-26  
 **Decision authority:** Project Owner
 
@@ -1484,12 +1484,16 @@ Before DG-O10 can be marked accepted, provide:
 12. An immutable-history and update-procedure demonstration, including a proposed corpus revision and explicit Owner approval path.
 13. A scope/diff audit confirming DG-O10 changes do not alter production dataset artifacts, source archive, generator behavior, Broker Profiles, Strategy Tester baselines, EA runtime, strategy, parameters, or CSV schema.
 
-### 23.10 Owner decision record
+### 23.10 Formal Owner decision record
 
 - **Decision ID:** DG-O10
-- **Decision date:** PENDING
+- **Decision date:** 2026-12-26
 - **Authority:** Project Owner
-- **Decision:** **PENDING OWNER DECISION**
-- **Owner note:** PENDING
+- **Decision:** **APPROVED — entire recommendation**
+- **Owner note:** Tidak ada.
 
-No Owner approval is implied by recording this proposal. Until the Project Owner explicitly decides, Section 23 is a proposed policy only. The existing approved decisions DG-O01 through DG-O09 remain unchanged. This proposal does not authorize implementation, fixture generation, golden-baseline publication, runtime integration, dataset release, activation, or broker deployment.
+The Project Owner approves the complete golden corpus governance policy in Sections 23.1–23.9 without modification. This approval includes the fixture taxonomy and repository locations; corpus index and proposed baseline identity; mandatory semantic and negative coverage; independent expected-result provenance; immutable fixture and expected-result history; controlled baseline revision/update procedure; CI discovery, integrity and no-auto-regeneration controls; later MQL5/runtime reuse of pinned golden vectors; and explicit Owner authority over semantic baseline changes and exceptions.
+
+The acceptance evidence in Section 23.9 remains mandatory. This policy approval does not itself establish corpus implementation acceptance, generator acceptance, release eligibility, runtime compatibility, or B1 acceptance. Each required evidence item must be produced and reviewed at its applicable implementation gate.
+
+**Implementation boundary:** DG-O10 approval establishes the golden corpus governance policy only. It does not, by itself, authorize fixture generation, initial corpus publication, golden expected-result approval beyond this policy decision, generator implementation, CI workflow changes, production dataset release, signing/verifying implementation, runtime integration, dataset activation, Broker Profile changes, Strategy Tester baseline changes, or broker deployment. Those activities remain subject to their applicable implementation authorization and acceptance gates.
