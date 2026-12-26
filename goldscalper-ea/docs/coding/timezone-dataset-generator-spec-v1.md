@@ -344,7 +344,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 |---|---|---|
 | DG-O01 | Exact Python version | **OWNER-APPROVED: Python 3.14.11** (2026-12-26). Exact build/platform identity remains to be recorded in the implementation plan. |
 | DG-O02 | Dependency strategy | **OWNER-APPROVED: Python standard library only** for generator runtime dependencies (2026-12-26). Any external tzdb compiler/tool remains separately pinned and governed. |
-| DG-O03 | tzdb baseline | Select initial IANA release and immutable source artifact digest |
+| DG-O03 | tzdb baseline | **PROPOSED — PENDING OWNER DECISION:** IANA tzdb 2026f complete distribution (`tzdb-2026f.tar.lz`). Record the locally computed SHA-256 of the exact downloaded archive in the source lock record before any build uses it. |
 | DG-O04 | Timezone coverage | Approve exact zone identifier list, aliases policy and UTC coverage interval |
 | DG-O05 | Physical output format | Select MQL5-compatible encoding/delimiter and baseline-offset representation |
 | DG-O06 | Manifest format | Select canonical JSON/other serialization and canonicalization rules |
@@ -428,3 +428,54 @@ No private CPython `zoneinfo` internals may be treated as a stable public contra
 ### 15.3 Owner disposition required
 
 DG-O01 and DG-O02 remain **OPEN** until the Project Owner explicitly approves or changes these recommendations. Approval of this section would settle only the Python interpreter/dependency baseline; it would not select the tzdb release, timezone coverage, output encoding, integrity/signature policy, or authorize generator implementation.
+
+
+## 16. Proposed tzdb baseline — DG-O03 (pending Owner decision)
+
+**Status:** TECHNICAL RECOMMENDATION — NOT YET OWNER-APPROVED  
+**Recorded:** 2026-12-26
+
+### 16.1 Recommendation
+
+Select **IANA tzdb release 2026f** as the initial v1 upstream baseline, using the official complete distribution archive:
+
+- Release: `2026f`
+- Official archive: `tzdb-2026f.tar.lz`
+- Official release page: https://www.iana.org/time-zones/releases/2026f
+- Release date: 2026-10-27
+
+IANA's release index identifies 2026f as the latest published release on the decision date. The release includes changes to future rules for Cuba and historical data corrections for Brazil, among other updates. The selected release is a versioned snapshot, not a floating `latest` alias.
+
+### 16.2 Why the complete distribution
+
+Prefer the complete `tzdb-2026f.tar.lz` distribution over a moving development branch or an operating-system timezone package because it provides a single release archive containing the source data, reference code and extras. This keeps the source baseline explicit and allows any later decision to use the bundled `zic` compiler to be separately pinned and audited. Choosing the complete archive does **not** yet approve `zic` as the extraction/compilation method.
+
+### 16.3 Integrity and reproducibility condition
+
+The IANA release page identifies the downloadable archive but does not publish a checksum in the release listing. Therefore:
+
+1. Acquire the exact archive from the official IANA release URL over HTTPS.
+2. Compute SHA-256 locally from the downloaded bytes.
+3. Record the computed digest, byte length, retrieval URL, retrieval date, and release identity in a committed source-lock record.
+4. Verify the archive's internal `version` file identifies `2026f`.
+5. Preserve the exact archive as an immutable build input; do not redownload or replace it under the same lock identity.
+6. Reject any build whose archive digest or internal release identity differs.
+
+**No archive digest is asserted in this specification.** The digest must be measured from the exact acquired bytes; it must not be guessed or copied from an unrelated mirror.
+
+### 16.4 Scope and unresolved items
+
+Approval of DG-O03 would select the upstream tzdb release and official archive family only. It would not approve:
+- timezone identifier coverage or alias policy (DG-O04);
+- UTC coverage interval;
+- use of `zic` versus a standard-library TZif parser;
+- TZif version/compatibility policy;
+- output schema, encoding, or manifest serialization;
+- digest/signature algorithm policy beyond the SHA-256 source-lock recommendation;
+- generator implementation or runtime integration.
+
+The source archive and any compiler derived from it remain separate, explicitly identified build inputs. The Python generator runtime remains Python 3.14.11 with standard-library-only dependencies under the Owner-approved DG-O01/DG-O02 baseline.
+
+### 16.5 Owner disposition required
+
+DG-O03 remains **OPEN** until the Project Owner explicitly approves or changes the recommendation. No generator implementation is authorized by this proposal.
