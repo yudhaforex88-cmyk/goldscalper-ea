@@ -365,7 +365,8 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O21 | IANA release-signing key trust and source-archive signature verification policy | **OWNER-APPROVED** (2026-12-26): adopt Candidate A — independently corroborated full-fingerprint pinning through two independent channels, explicit Project Owner acceptance before trust, a dedicated isolated verification keyring, mandatory detached OpenPGP signature verification plus published SHA-512 checksum verification for the DG-O20-pinned versioned IANA source archives, and fail-closed key lifecycle/failure handling as specified in Section 34. Approval is policy-only; no fingerprint/key selection or deployment, archive acquisition, verification execution, compiler build, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada. |
 | DG-O22 | Bootstrap toolchain and build environment policy | **OWNER-APPROVED** (2026-12-26): adopt Candidate A — minimal immutable Linux OCI build image; distribution-authenticated, version-pinned bootstrap packages and material toolchain inventory; unprivileged, offline controlled build; no host/system compiler or timezone fallback; and P1 same-environment repeatability under DG-O19. Exact distribution release, image digest, package/compiler versions, architecture, commands and flags remain unselected. Approval is policy-only; no image/package/compiler acquisition or installation, toolchain pinning, zic build, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada. |
 | DG-O23 | Exact toolchain version and compatibility matrix | **OWNER-APPROVED** (2026-12-26): adopt Candidate A — Debian 13.8 (Trixie) minimal official OCI image, native Linux `amd64`/x86_64 GNU target, GCC `14.2.0-19`, Binutils `2.44-3`, GNU Make `4.4.1-2`, and `libc6-dev` `2.41-12+deb13u6` as the proposed candidate baseline under Section 36. Immutable OCI image/index and platform digests, package snapshot, direct/transitive package digests and closure, container runtime version, exact build commands/flags, and actual compatibility/build evidence remain outstanding and require separately authorized evidence work. Approval selects the candidate baseline only; no acquisition, provisioning, installation, toolchain execution, `zic` build, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada.
-| DG-O24 | Immutable OCI image, Debian package snapshot and dependency-closure evidence plan | **OWNER-APPROVED** (2026-12-26): adopt the complete evidence plan and DG24-G01 through DG24-G12 in Section 37, covering OCI publisher/reference/index and `linux/amd64` manifest identity; immutable Debian snapshot and signed archive metadata trust; exact direct/transitive package closure with package identities, architectures and SHA-256 digests; separated trust domains; immutable evidence bundle; and fail-closed handling. Approval is plan-only; no registry/repository access, download, key import/trust, package resolution/acquisition, installation, provisioning, build execution, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada.
+| DG-O24 | Immutable OCI image, Debian package snapshot and dependency-closure evidence plan |
+| DG-O25 | Evidence execution authorization and acquisition procedure | **PROPOSED — Project Owner decision required**: adopt the staged authorization procedure in Section 38. Approval of the procedure is not an execution authorization. Any evidence run requires a separate, explicit, bounded Owner authorization record identifying the exact OCI image reference/platform, Debian snapshot/repository scope, trust-material handling, permitted retrieval/resolution/download/verification operations, evidence destination/retention, execution window, and stop conditions. No provisioning, installation, container execution, compiler/`zic` execution, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes are included. | **OWNER-APPROVED** (2026-12-26): adopt the complete evidence plan and DG24-G01 through DG24-G12 in Section 37, covering OCI publisher/reference/index and `linux/amd64` manifest identity; immutable Debian snapshot and signed archive metadata trust; exact direct/transitive package closure with package identities, architectures and SHA-256 digests; separated trust domains; immutable evidence bundle; and fail-closed handling. Approval is plan-only; no registry/repository access, download, key import/trust, package resolution/acquisition, installation, provisioning, build execution, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada.
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -3504,3 +3505,155 @@ Actual registry/repository access, artifact acquisition, verification execution,
 - **Owner statement:** “Setuju seluruh rekomendasi DG-O24.”
 - **Owner note:** “Tidak ada.”
 - **Implementation boundary:** evidence-plan approval only. No OCI registry or Debian repository access, metadata/artifact download, key/keyring import or trust, package resolution/acquisition, provisioning, installation, container execution, toolchain execution, `zic` build, Build A/Build B, scripts/CI/generator/parser implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Any execution requires a separately scoped explicit Owner authorization.
+
+## 38. Proposed Evidence Execution Authorization and Acquisition Procedure — DG-O25
+
+**Status:** PROPOSED — Project Owner decision required. DG-O25 defines the controlled authorization workflow for executing the DG-O24 evidence plan. It separates approval of the procedure from authorization of a particular evidence run. It does not itself authorize registry/repository access, trust establishment, artifact acquisition, provisioning, installation, or build execution.
+
+### 38.1 Purpose and decision lineage
+
+DG-O25 provides a bounded path from the approved evidence plan to a verifiable evidence bundle:
+- DG-O22 establishes the approved bootstrap-toolchain/build-environment policy.
+- DG-O23 selects the Debian 13.8 (Trixie), `linux/amd64` candidate toolchain baseline and direct package-version candidates.
+- DG-O24 defines the immutable OCI identity, Debian snapshot authenticity, package-index integrity, complete dependency closure, package-byte verification, evidence bundle, and DG24-G01 through DG24-G12.
+- DG-O25 defines who may authorize a specific evidence run, what that run may retrieve or execute, what must be retained, and when work must stop and return to the Project Owner.
+
+DG-O25 does not alter any of those approved technical baselines. A change to an image digest, snapshot, package version, architecture, repository trust anchor, or dependency closure remains subject to the change-control requirements in Section 37.6.
+
+### 38.2 Two distinct Owner decisions — procedure approval is not execution approval
+
+Two separate decisions MUST be recorded:
+
+1. **DG-O25 procedure decision:** the Project Owner approves or rejects the authorization and acquisition procedure in Sections 38.1–38.8. Approval establishes the governance mechanism only. It does not permit tools to contact external services or acquire evidence.
+2. **Evidence Run Authorization (ERA):** before each evidence run, the Project Owner issues a separate, explicit authorization record under the approved procedure. The ERA MUST be complete, bounded, and approved before any external registry/repository access, metadata retrieval, package resolution, key-material acquisition, or artifact download begins.
+
+No implicit, standing, blanket, or retroactive authorization is permitted. An ERA applies only to its named run and exact scope. A new image reference, platform, Debian snapshot, repository component, architecture, trust anchor, or material scope expansion requires a new or amended ERA approved before the changed activity.
+
+### 38.3 Mandatory contents of an Evidence Run Authorization
+
+Each ERA MUST contain all of the following fields. A missing or ambiguous field means the run is NOT AUTHORIZED:
+
+| Field | Required content |
+|---|---|
+| ERA ID and revision | Unique immutable identifier, revision, and creation date |
+| Owner authorization | Exact approval statement and recorded Project Owner decision |
+| Purpose and linked decisions | DG-O22, DG-O23, DG-O24 and the DG24 gates being evidenced |
+| OCI scope | Exact official registry hostname, repository/image reference, requested platform (`linux/amd64`), and whether manifest metadata only or image config/layers may be retrieved |
+| Debian scope | Exact official repository/snapshot candidate, suite/codename, components, architecture, and permitted metadata/package paths |
+| Trust-material scope | Whether existing pre-trusted Debian archive trust material may be used; whether public trust-material bytes may be retrieved for inspection; explicit prohibition or separate authorization for importing/accepting a new trust anchor |
+| Permitted operations | Explicit allowlist selected from Section 38.4, including whether dependency resolution and `.deb`/OCI layer downloads are permitted |
+| Execution environment | Named workstation or isolated acquisition environment, OS/platform, tool identities/versions where known, and network boundary |
+| Evidence destination | Exact repository/workspace location or controlled evidence store, access restrictions, and immutable retention method |
+| Time boundary | Start condition and expiry/revocation condition; authorization ends when the run is closed or its scope changes |
+| Stop conditions | Applicable conditions from Section 38.7 and the person/process to notify |
+| Expected outputs | Exact evidence bundle items and DG24 gate mapping expected from this run |
+
+ERA records MUST be versioned and retained with the resulting evidence. Secrets, credentials, private keys, personal data, broker account data, and unrelated host files MUST NOT be included.
+
+### 38.4 Permitted acquisition and verification operations — only when explicitly allowlisted in an ERA
+
+An ERA MAY authorize one or more of the following bounded operations. None is enabled merely by DG-O24 or DG-O25 procedure approval:
+
+**A. OCI metadata and image-byte acquisition**
+- Query the named official OCI registry/repository for the exact authorized image reference and requested platform.
+- Retrieve and retain the OCI index/manifest, platform manifest, config and layer bytes only to the extent explicitly authorized by the ERA.
+- Recompute content digests and verify descriptor relationships and platform identity against retained bytes.
+- Record publisher/source references and available signature/provenance/attestation evidence or its absence.
+- Do not follow a mutable tag to a changed digest without stopping for Owner review; the ERA does not pre-approve a newly observed digest as the final locked input.
+
+**B. Debian repository metadata and package acquisition**
+- Query only the named official Debian snapshot/repository and authorized suite, components and architecture.
+- Retrieve and retain exact `InRelease`, or `Release` plus `Release.gpg`, and the exact `Packages` index files required by the authorized scope.
+- Verify Release-to-Packages checksums and record exact byte lengths and SHA-256 values.
+- Resolve the direct/transitive package closure against that one authorized immutable snapshot and architecture, recording resolver identity, version, configuration and exact resolution output.
+- Download only the package artifacts in the resulting authorized closure when `.deb` acquisition is explicitly allowlisted; verify each filename, package metadata, architecture, byte length and SHA-256 against the authenticated index.
+- Do not install, unpack, configure, execute, or otherwise activate any acquired package.
+
+**C. Trust-material evidence and signature verification**
+- Inspect and record the identity, source, version and full fingerprints of Debian archive trust material already present in an explicitly approved, trusted environment.
+- Public Debian archive keyring/trust-material bytes MAY be retrieved for evidence only if the ERA explicitly allows retrieval. Retrieval does not make the key trusted.
+- Verify repository signatures only with an already established, independently trusted Debian archive trust configuration whose identity and provenance are recorded in the ERA/evidence. If no such trust configuration is available, stop and request a separate trust-bootstrap decision.
+- Importing a key, adding a key to a trust store, accepting a new fingerprint, changing trust policy, or deploying/rotating/revoking a trust anchor is NOT permitted under an ordinary evidence-acquisition ERA. These actions require a separate explicit Owner decision and a separately scoped trust-bootstrap procedure.
+- Debian archive trust MUST remain separate from IANA OpenPGP source-archive trust under DG-O20/DG-O21 and DG-O07 runtime Ed25519 trust.
+
+**D. Local evidence verification and packaging**
+- Recompute hashes over retained evidence bytes; verify file sizes, package identities, manifest/index cross-references and evidence-bundle completeness.
+- Produce deterministic inventory/lock records, verification logs, exceptions/gaps, and PASS/FAIL/NOT VERIFIED gate results.
+- Preserve original retrieved bytes and failed/mismatched evidence. Do not silently replace a failed artifact with a later response or a different snapshot.
+
+### 38.5 Explicitly prohibited operations
+
+Unless a future, separately approved decision explicitly changes this boundary, an ERA under DG-O25 MUST NOT authorize:
+- importing, accepting, trusting, deploying, rotating or revoking a new signing key, keyring, trust anchor, registry credential or signing identity;
+- installing, unpacking, configuring, provisioning or activating OCI images or Debian packages;
+- invoking a container engine to create or run a container, or executing commands inside an OCI image;
+- installing or executing GCC, Binutils, Make, libc development packages, any compiler, linker, assembler, build system or `zic`;
+- acquiring/building the IANA `tzcode2026f.tar.gz` or `tzdb-2026f.tar.lz` archives under this DG-O25 evidence run, or conducting Build A/Build B;
+- selecting or changing exact build commands/flags, implementing acquisition automation, package resolver automation, build scripts, CI, generator, TZif parser, signature verifier, runtime loader, Trusted UTC provider or release automation;
+- generating, signing, publishing, installing, activating or rolling back a timezone dataset;
+- changing Broker Profile, Strategy Tester fixtures/baselines, EA source, strategy, parameters, risk controls, CSV/Manifest schema, or PR #8.
+
+An operation not expressly listed in the ERA allowlist is prohibited. Convenience, tool defaults, transitive behavior, or a tool's automatic follow-up requests do not expand the allowlist.
+
+### 38.6 Acquisition sequence and evidence custody
+
+An authorized run MUST follow this sequence:
+
+1. **Preflight:** confirm DG-O25 procedure approval, a complete unexpired ERA, exact scope, destination permissions, and that no excluded operation is required by the planned tool workflow.
+2. **Trust precondition:** establish that the required Debian archive trust configuration is already approved and available. If not, stop before treating any signature as valid; request separate trust-bootstrap authorization.
+3. **OCI acquisition:** retrieve only the authorized registry metadata/image bytes; preserve raw bytes and response metadata; verify OCI digests and platform descriptors; record the exact observed identities.
+4. **Debian snapshot acquisition:** retrieve only authorized signed metadata and index files; preserve exact bytes and verify signature and Release-to-Packages checksums using the approved trust configuration.
+5. **Dependency resolution:** resolve the complete closure against the single authorized immutable snapshot and target architecture. Record the solver, version, options, repository configuration, graph and deterministic lock.
+6. **Package acquisition:** only if explicitly allowlisted, retrieve the exact `.deb` files in the resolved closure and verify their byte lengths and SHA-256 values against authenticated index entries. Do not install or unpack them.
+7. **Reconciliation:** compare the actual direct pins to DG-O23 and the complete material input closure to DG-O22/DG-O24. Explain every additional package and non-package input. A mismatch is not silently normalized.
+8. **Evidence sealing:** create the evidence index, hash every evidence file, retain exact source bytes/logs, record exceptions, and mark every applicable DG24 gate PASS, FAIL or NOT VERIFIED.
+9. **Closeout:** stop all acquisition activity, revoke/close temporary access as applicable, record the final run state and exact evidence location, and submit the result for Owner review. Do not proceed to provisioning or build.
+
+Evidence custody MUST preserve original bytes, acquisition timestamps, source URLs/references, tool identities, command/options, response metadata, verification outputs and hash relationships. Evidence bundles are immutable after sealing; corrections require a new revision with explicit supersession links.
+
+### 38.7 Mandatory stop conditions
+
+Immediately stop the affected activity, preserve available evidence, mark impacted gates NOT VERIFIED or FAIL as appropriate, and notify the Project Owner if any of the following occurs:
+
+- ERA is missing, expired, revoked, incomplete, ambiguous, or its exact target differs from the observed request/response;
+- registry/repository redirects to an unapproved host, source, repository, suite, component, architecture or snapshot;
+- OCI tag/reference resolves to an unexpected digest, index/platform relationship, OS or architecture;
+- required Debian snapshot is mutable, unavailable, incomplete, or cannot supply all approved direct pins and a coherent dependency closure;
+- Debian signature cannot be validated using the already approved trust configuration, key status is uncertain, metadata is invalid, or a Packages checksum fails;
+- any package name, version, architecture, filename, byte length or SHA-256 differs from authenticated metadata;
+- dependency resolution requires another snapshot, testing/unstable/third-party repository, host package source, floating dependency, or unapproved fallback;
+- a tool attempts to install/unpack/configure packages, run a container, execute a compiler/`zic`, or perform another prohibited operation;
+- credentials, private keys, personal data, broker account data or unrelated host/user files appear in the evidence path or logs;
+- evidence destination integrity, access control, immutable retention, or source-byte preservation cannot be established;
+- the activity would require changing DG-O23 candidate pins, trust policy, architecture, ABI, toolchain input, or any other approved baseline.
+
+Do not retry by silently changing source, key, snapshot, digest, package version, resolver option, or tool. Any proposed recovery or baseline change must be documented and returned to the Project Owner for a new decision/ERA.
+
+### 38.8 Acceptance and closeout criteria
+
+An evidence run is **ACQUISITION-COMPLETE** only when:
+- its ERA was valid and followed without scope deviation;
+- every retrieved artifact is tied to its exact source, identity, byte length and digest;
+- all required signature and checksum checks were performed under the authorized trust precondition;
+- direct and transitive package closure is complete for the authorized snapshot/architecture, or every unresolved gap is explicitly recorded;
+- original bytes, metadata, logs, resolver record, package lock, toolchain inventory and evidence index are retained;
+- every applicable DG24 gate has a PASS, FAIL or NOT VERIFIED result with supporting evidence;
+- no prohibited provisioning, installation, container execution, compiler/`zic` execution, Build A/Build B, implementation or runtime/EA/strategy change occurred.
+
+ACQUISITION-COMPLETE is an evidence-collection status only. It is not DG24-GATE-ACCEPTED, TOOLCHAIN-ACCEPTED, ZIC-BUILD-ACCEPTED, DATASET-GENERATOR-ACCEPTED, B1-ACCEPTED, or permission to provision/install/build. Gate acceptance and any later provisioning/build activity require their own review and explicit Owner decisions.
+
+### 38.9 Explicit boundary
+
+Approval of DG-O25, if granted, approves only the staged authorization procedure. It does NOT itself create an ERA or authorize any external access, key retrieval/import/trust, metadata or artifact download, package resolution, package acquisition, verification run, provisioning, installation, container execution, toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes.
+
+Only a separate, explicit, complete Project Owner ERA may authorize the narrowly enumerated evidence-acquisition operations in Sections 38.3–38.4. That ERA cannot expand the prohibited operations in Section 38.5. Any trust-anchor bootstrap, provisioning, installation, container execution or build activity requires a distinct future decision and authorization.
+
+### 38.10 Project Owner decision record
+
+- **Decision ID:** DG-O25
+- **Decision:** PENDING — Project Owner decision required.
+- **Proposed approval:** adopt the staged evidence-execution authorization and acquisition procedure in Sections 38.1–38.9, including separate procedure approval and per-run ERA, mandatory exact-scope allowlist, evidence custody, trust-domain separation, stop conditions, and explicit prohibition of provisioning/install/container/compiler/`zic`/Build A/Build B/implementation/runtime/EA/strategy activity.
+- **Owner statement:** PENDING.
+- **Owner note:** PENDING.
+- **Implementation boundary:** procedure approval only. No Evidence Run Authorization is created by this decision record. No registry/repository access, trust-material retrieval/import/trust, metadata/artifact download, dependency resolution, package acquisition, verification execution, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes are authorized.
+
