@@ -344,3 +344,20 @@ Any excluded implementation or deployment requires a separate technical/security
 - **Next step:** prepare a separately scoped evidence plan for immutable OCI/package identity and complete dependency closure before any authorized acquisition or build activity.
 
 **Checkpoint update record:** DG-O23 approval and exact verified specification commit/blob recorded on 2026-12-26. Immutable audit/evidence files remain append-only.
+
+### 10.11 DG-O24 Owner approval and verified specification state — 2026-12-26
+
+- **Decision:** DG-O24 — Immutable OCI Image, Debian Package Snapshot and Dependency-Closure Evidence Plan — **APPROVED, entire recommendation**.
+- **Owner statement:** “Setuju seluruh rekomendasi DG-O24.”
+- **Owner note:** “Tidak ada.”
+- **Canonical specification:** `goldscalper-ea/docs/coding/timezone-dataset-generator-spec-v1.md`, branch `docs/implementation-traceability-v1`.
+- **Verified specification commit:** `d53b153ad0b16d86490e22b987e1e3a686289cb38a11e9f9c048daa17a4971b7`.
+- **Verified specification blob SHA:** `b175271277ae46b407dad4f7e1a173f543028d6fff295b925a8e75c7c5b171d1`.
+- **Formal record:** Section 37.8; decision matrix row DG-O24 = OWNER-APPROVED. The updated specification was fetched after the write and the approval record was verified.
+- **Approved scope:** complete DG24-G01 through DG24-G12 evidence plan: OCI publisher/reference/index and `linux/amd64` manifest identity; Debian immutable snapshot and archive metadata signature trust; signed Release-to-Packages index integrity; complete direct/transitive package closure; per-package identity, architecture, byte length and SHA-256; trust-domain separation; immutable evidence bundle; and fail-closed failure/change handling.
+- **Outstanding execution:** no OCI registry or Debian repository access, metadata/artifact download, key/keyring import or trust, package resolution/acquisition, provisioning, installation, container/toolchain execution, `zic` build, or Build A/Build B is authorized by DG-O24. All DG24 gates remain NOT VERIFIED until execution artifacts exist under a separate explicit Owner authorization.
+- **Engineering Foundation Status:** DG-O01–DG-O24 policy/design decisions are approved to their stated scope; OCI/package evidence acquisition, toolchain provisioning/build, generator, TZif parser, package loader, signature verifier, Trusted UTC provider and monotonic-clock implementation remain NOT IMPLEMENTED / NOT ACCEPTED.
+- **Trading Strategy Implementation Status:** remains **INCOMPLETE / SKELETON**. DG-O24 does not specify, implement, or validate trading strategy behavior.
+- **Next step:** prepare a separately scoped request for the exact evidence-execution activity and its permitted boundaries; do not access registries/repositories or acquire artifacts without that authorization.
+
+**Checkpoint update record:** DG-O24 approval and exact verified specification commit/blob recorded on 2026-12-26. Immutable audit/evidence files remain append-only.
