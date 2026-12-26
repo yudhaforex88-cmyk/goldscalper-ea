@@ -225,3 +225,20 @@ This section preserves the B1 workstream context while the governance baseline a
 ### 10.4 Current handling
 
 PR #8 remains unmerged until governance synchronization, complete changed-file scope verification, genuine exact-Head push and pull_request CI, exact-SHA Audit Chat re-review, explicit Project Owner acceptance, and separate merge authorization are complete. PR #9 is separate and is not changed by this section.
+
+## 11. PR #8 post-GOV-01 CI refresh record — 2026-12-26
+
+### 11.1 First synchronized merge commit
+
+- Governance Base: `41bd92fc734b784ff69c77f5ed356a0123b447aec01ebabc961ce728a59e112a`.
+- First synchronized PR Head: `0711ccff603e71d8e80401ea9d9f1aa30421df14c988f4c667aec60f438ec4c4`.
+- Push CI #491, run ID `51885889385`: **FAIL** at immutable-history lint. The log reports `goldscalper-ea/docs/audit/legacy-history-exceptions-2026-12-25.json: audit/evidence path was added more than once`.
+- The push workflow used `BEFORE_SHA=62b72cc4f178b2f0c985f1193c4168c8a5076dfaca38395c050d680b23b0b59f`, so its history scan included commits brought in from the updated governance Base.
+- Pull Request CI #492, run ID `51885894209`: **SUCCESS** on the same exact Head. Documentation lint passed; MQL5 include lint scanned 28 source files; pytest reported 122 passed.
+- The PR-event run is genuine and distinct from the push run. Its success does not erase the push failure.
+
+### 11.2 Follow-up validation
+
+The push-only failure is being investigated as a baseline-transition/history-range discrepancy. Do not weaken trusted-Base loading, immutable-history enforcement, or regression tests to bypass it. A subsequent checkpoint-only commit is used to refresh the push event with the synchronized merge commit as its BEFORE_SHA baseline. The next exact-Head push result must be inspected before classifying this issue as resolved.
+
+PR #8 remains OPEN / NOT MERGED / BLOCKED until both required event types pass on the same final exact Head, Audit Chat re-review is complete, and the Project Owner separately accepts and authorizes any merge.
