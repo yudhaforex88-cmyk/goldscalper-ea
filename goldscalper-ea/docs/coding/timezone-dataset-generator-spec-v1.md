@@ -430,9 +430,9 @@ These decisions settle only the interpreter/dependency baseline. They do not sel
 
 **Implementation constraint:** Do not rely on private CPython `zoneinfo` internals. The TZif extraction method must be designed and reviewed before generator coding begins.
 
-## 16. Proposed tzdb baseline — DG-O03 (pending Owner decision)
+## 16. Owner-approved tzdb baseline — DG-O03
 
-**Status:** TECHNICAL RECOMMENDATION — NOT YET OWNER-APPROVED  
+**Status:** OWNER-APPROVED BASELINE  
 **Recorded:** 2026-12-26
 
 ### 16.1 Recommendation
@@ -465,7 +465,7 @@ The IANA release page identifies the downloadable archive but does not publish a
 
 ### 16.4 Scope and unresolved items
 
-Approval of DG-O03 would select the upstream tzdb release and official archive family only. It would not approve:
+The Owner approval selects the upstream tzdb release and official archive family only. It would not approve:
 - timezone identifier coverage or alias policy (DG-O04);
 - UTC coverage interval;
 - use of `zic` versus a standard-library TZif parser;
@@ -476,6 +476,13 @@ Approval of DG-O03 would select the upstream tzdb release and official archive f
 
 The source archive and any compiler derived from it remain separate, explicitly identified build inputs. The Python generator runtime remains Python 3.14.11 with standard-library-only dependencies under the Owner-approved DG-O01/DG-O02 baseline.
 
-### 16.5 Owner disposition required
+### 16.5 Formal Owner decision record
 
-DG-O03 remains **OPEN** until the Project Owner explicitly approves or changes the recommendation. No generator implementation is authorized by this proposal.
+**Decision date:** 2026-12-26  
+**Authority:** Project Owner  
+**DG-O03:** **APPROVED** — IANA tzdb release 2026f, official complete distribution archive `tzdb-2026f.tar.lz`.  
+**Owner note:** Tidak ada.
+
+The Owner approval selects the upstream release and archive family only. It does not approve timezone identifier coverage, alias policy, UTC coverage interval, TZif extraction method, output schema/encoding, manifest serialization, digest/signature policy, generator implementation, or runtime integration.
+
+**Integrity gate remains mandatory:** no SHA-256 value is recorded or assumed until the exact official archive bytes are acquired and hashed. The measured digest and byte length must be committed in the source-lock record and verified against the archive's internal `version` file before any build consumes it. No generator implementation is authorized by this decision.
