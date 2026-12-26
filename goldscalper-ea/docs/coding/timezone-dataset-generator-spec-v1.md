@@ -355,6 +355,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O11 | Validity/expiry policy | **OWNER-APPROVED** (2026-12-26): adopt the complete dataset/Profile validity separation, no automatic dataset wall-clock expiry, explicit Profile validity intervals, trusted-UTC evidence requirements, offline last-known-good/revocation controls, fail-closed exposure handling, recovery sequence, and acceptance evidence in Section 24. |
 | DG-O12 | Runtime packaging boundary | **OWNER-APPROVED** (2026-12-26): adopt the immutable three-file directory package, exact-version Strategy Tester pinning, explicit runtime-loader handoff, package isolation, pre-use validation, and the implementation boundary in Section 25 |
 | DG-O13 | Runtime loader contract | **OWNER-APPROVED** (2026-12-26): adopt the MQL5 loader/conversion boundary, explicit caller pin, typed status taxonomy, validation sequence, immutable handle lifecycle, strict parser/lookup semantics, diagnostics, and platform-proof gates in Section 26. Approval does not authorize implementation or a verifier component. |
+| DG-O14 | Trusted UTC provider contract | **OWNER-APPROVED** (2026-12-26): adopt explicit provider/source identity, immutable UTC snapshots, precision and uncertainty evidence, monotonic freshness/discontinuity validation, source-conflict handling, conservative Profile/dataset/schedule boundary checks, offline/recovery rules, typed diagnostics, fail-closed behavior, and acceptance gates in Section 27. Approval does not select a production provider or authorize runtime implementation, network transport, or new dependencies. |
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -2078,3 +2079,163 @@ Each excluded capability requires its own design, security review, authorization
 The Project Owner approves the complete proposed runtime-loader contract in Sections 26.1–26.15 without modification. This approval establishes policy and interface requirements only. It does not establish runtime implementation acceptance, verifier approval, package release eligibility, Broker Profile acceptance, Strategy Tester acceptance or B1 acceptance.
 
 **Implementation boundary:** No loader source code, conversion implementation, verifier component, DLL/executable, dataset release, signing, publication, installation, activation/rollback, Profile change, Strategy Tester baseline change or broker deployment is authorized by this proposal. DG-O01 through DG-O12 remain unchanged.
+
+## 27. Owner-approved Trusted UTC Provider Contract — DG-O14
+
+**Status:** OWNER-APPROVED  
+**Recorded:** 2026-12-26  
+**Decision authority:** Project Owner  
+**Decision:** APPROVED — entire recommendation  
+**Owner note:** Tidak ada.
+
+### 27.1 Purpose and scope
+
+DG-O14 defines how GoldScalper EA obtains, validates, uses, and retains a trustworthy UTC reference. A timezone dataset describes UTC-to-zone offset rules; it does not establish that a current clock reading is UTC or that the reading is trustworthy.
+
+DG-O14 MUST preserve DG-O11's separate validity dimensions and DG-O13's loader boundary. It MUST NOT change strategy, parameters, parameter hash, CSV schema, Broker Profile production values, schedule policy, or PR #8.
+
+This approval establishes policy and interface requirements only. It does not select or deploy a production provider.
+
+### 27.2 Separation of time sources and responsibilities
+
+The design MUST distinguish:
+- **Trusted UTC Provider:** supplies UTC estimates together with source identity and verifiable trust/quality evidence.
+- **Monotonic clock:** measures elapsed time and supports age and discontinuity checks; it MUST NOT independently create UTC.
+- **Broker server time:** broker-provided timestamp whose UTC interpretation is governed by a separately validated Broker Profile; it MUST NOT be presumed UTC.
+- **Host system wall clock:** untrusted environmental information; it MUST NOT be promoted to Trusted UTC merely because it is available or appears plausible.
+- **Timezone dataset:** maps UTC instants to zone offsets; it MUST NOT establish the current UTC instant.
+
+No automatic provider selection or fallback based on broker name, location, current offset, host clock, installation order, or provider availability is permitted.
+
+### 27.3 Provider identity and trust-policy binding
+
+Every provider implementation used by the EA MUST expose an explicit identity comprising provider ID and revision; implementation version and immutable source/build identity; trust-model ID and trust-policy revision; supported platform and exact supported runtime/build scope; source/authority identity or identities; and approval/operational status.
+
+The caller MUST select the provider explicitly through a versioned context. Unknown, unsupported, unapproved, mismatched, or indeterminate provider identity MUST produce UNKNOWN/INVALID status and MUST NOT yield a usable Trusted UTC snapshot. Provider identity and trust-policy identity MUST be bound into each snapshot. A provider MUST NOT silently change its source, trust model, or policy revision while retaining the same identity.
+
+### 27.4 Immutable UTC snapshot contract
+
+A provider snapshot MUST be immutable after publication and MUST carry, at minimum: provider ID/revision/implementation identity; trust-policy ID/revision; source ID and source timestamp/sequence evidence where available; estimated UTC instant in a precisely specified epoch/time scale and integer precision; declared timestamp resolution; uncertainty bound and units/interpretation; monotonic acquisition reference and monotonic clock identity/epoch; sequence identifier; source authentication and sample-integrity results; and provider health/trust status.
+
+A bare UTC value, or a value with unknown source, precision, uncertainty, or trust state, MUST NOT be treated as VALID. The representation MUST define leap-second/time-scale handling, epoch, integer width, precision and overflow behavior before implementation. No implicit conversion or precision truncation is allowed.
+
+The conceptual uncertainty interval is `utc_estimate ± uncertainty`. The provider MUST NOT report zero uncertainty merely because uncertainty is unavailable. Unknown uncertainty yields UNKNOWN/UNCERTAIN.
+
+### 27.5 Freshness and sample-age validation
+
+Sample age MUST be measured using a validated monotonic elapsed-time reference, not by subtracting host wall-clock readings.
+
+The provider/consumer contract MUST distinguish FRESH, STALE, UNKNOWN, and DISCONTINUOUS states. FRESH means age satisfies approved policy; STALE means maximum permitted age is exceeded; UNKNOWN means age cannot be established; DISCONTINUOUS means the monotonic reference reset, jumped, or became unreliable.
+
+Numeric thresholds remain OPEN for a later detailed engineering specification and MUST be supported by target-runtime measurements and risk analysis. They MUST NOT be guessed or silently defaulted. At minimum, the later specification must establish maximum sample age, maximum UTC uncertainty, source-disagreement tolerance, drift/discontinuity thresholds, and offline age limits.
+
+A monotonic counter reset or identity change invalidates age continuity unless an independently reviewed and approved continuity mechanism proves otherwise.
+
+### 27.6 UTC progression and discontinuity detection
+
+The provider MUST detect or explicitly report unexplained UTC rollback or forward jump; UTC progression inconsistent with monotonic elapsed time beyond approved tolerance; monotonic reset, discontinuity, overflow, or loss of identity; duplicate, missing, or regressing sequence identifiers where sequence semantics are provided; contradictory consecutive samples; and source/provider changes without an approved trust transition.
+
+A monotonic clock is evidence for elapsed duration only. It MUST NOT be used to extend a UTC estimate indefinitely after the trusted source becomes unavailable. Unexplained discontinuity MUST produce DISCONTINUOUS/UNKNOWN and prevent dependent time decisions until recovery evidence is validated.
+
+### 27.7 Multiple-source consistency
+
+If a provider uses multiple time sources, it MUST document each source identity, authentication, trust level, comparison method, permitted disagreement, source-selection rule, and behavior on source loss or conflict.
+
+Majority vote, averaging, or selection of the source nearest the host clock MUST NOT be presumed safe. Such methods require explicit specification and approval. If required sources conflict beyond an approved rule, the result MUST be CONFLICT/UNKNOWN. A source cannot be declared authoritative merely because it is reachable or has the most recent timestamp.
+
+A single-source provider is not exempt from source authentication, integrity, freshness, uncertainty, and continuity requirements.
+
+### 27.8 Conservative boundary evaluation
+
+Trusted UTC MUST be evaluated against DG-O11 Profile and dataset validity intervals using its uncertainty interval, not only its point estimate.
+
+For a Profile interval `[valid_from_utc, valid_until_utc)`, a time-dependent operation may treat the Profile as definitely in-range only when the complete uncertainty interval is within the valid interval. If uncertainty overlaps either boundary, validity for that operation is UNKNOWN. An explicitly Owner-approved non-expiring Profile policy remains governed by DG-O11.
+
+For dataset coverage `[coverage_start_utc, coverage_end_utc)`, the complete uncertainty interval MUST lie within coverage for a decision requiring certain coverage. At or after coverage_end, the dataset is out of coverage. No final-offset extrapolation is allowed.
+
+The same conservative principle applies to session, rollover, weekly interruption, and other UTC schedule boundaries. If the uncertainty interval crosses a boundary and the decision cannot be proven safe under the applicable approved policy, dependent new exposure and pending fills MUST remain blocked. This does not rewrite G-02, G-06, G-21 or their approved semantics.
+
+### 27.9 Typed provider status and dimension separation
+
+The provider MUST expose dimension-specific statuses and MUST NOT collapse all failures into a generic boolean. At minimum, status families MUST distinguish UTC_VALID, UTC_UNKNOWN, UTC_STALE, UTC_UNCERTAIN, UTC_CONFLICT, UTC_DISCONTINUOUS, UTC_UNAUTHENTICATED, UTC_PROVIDER_UNAVAILABLE, and UTC_INTERNAL_ERROR.
+
+Exact enum values and final symbol names remain implementation details, but MUST be versioned and exhaustively tested. Provider validity MUST remain separate from dataset integrity/authenticity, dataset identity/schema, dataset coverage, Broker Profile validity, operational/revocation state, and schedule validity. A valid UTC snapshot MUST NOT imply that any of those other dimensions is valid. A valid dataset handle under DG-O13 MUST NOT imply Trusted UTC validity.
+
+### 27.10 Offline behavior and last-known-good snapshot
+
+Offline use of a last-known-good UTC snapshot is permitted only while all DG-O11 and DG-O14 conditions remain demonstrably VALID: exact provider and trust-policy identities remain approved; snapshot was previously authenticated and validated; monotonic continuity permits reliable age calculation; sample age remains within the approved offline limit; uncertainty remains within the approved bound; and no unresolved discontinuity, conflict, or revocation invalidates trust.
+
+If monotonic continuity is lost, freshness becomes UNKNOWN; the snapshot MUST NOT be assumed fresh. Host clock or broker server time MUST NOT be used as automatic fallback.
+
+A newer connection, process restart, terminal restart, or provider reappearance does not by itself restore validity. Recovery requires a newly acquired and fully validated snapshot plus revalidation of the relevant Profile, dataset, trust and operational dimensions.
+
+### 27.11 Logical provider interface
+
+The logical interface is:
+
+- `TrustedUtcInitialize(provider_context, out_status)`
+- `TrustedUtcAcquireSnapshot(provider_context, out_snapshot, out_status)`
+- `TrustedUtcValidateSnapshot(provider_context, snapshot, out_status)`
+- `TrustedUtcGetCurrentStatus(provider_context, out_status)`
+- `TrustedUtcReleaseSnapshot(snapshot)`
+
+All contexts and trust-policy identities MUST be explicit. Snapshots MUST be immutable and bound to provider/source/trust-policy identity. Numeric UTC outputs MUST be consumed only when status is explicitly VALID. Failure MUST NOT produce a plausible default UTC value.
+
+Final MQL5 declarations, memory ownership, monotonic-clock API binding, provider implementation, and runtime support remain subject to a separate reviewed implementation design.
+
+### 27.12 Diagnostics and auditability
+
+Diagnostics MUST distinguish provider, source, trust-policy, freshness, uncertainty, monotonic continuity, conflict, and boundary failures. Where safe and available, they SHOULD include provider/source identity, sample sequence, UTC estimate, precision, uncertainty, sample age, monotonic identity/status, validation stage, and typed result.
+
+Diagnostics MUST NOT expose credentials, authentication tokens, private keys, or unrelated personal/account information. Logs MUST NOT imply that a dataset, Profile, schedule, or exposure decision is valid merely because UTC acquisition succeeded.
+
+### 27.13 Fail-closed trading behavior
+
+If Trusted UTC is INVALID, UNKNOWN, STALE, UNCERTAIN, CONFLICT, DISCONTINUOUS, unauthenticated, or unavailable, timezone-dependent new exposure decisions MUST be blocked and affected pending fills MUST remain blocked under DG-O11/G-21.
+
+The EA MUST NOT infer UTC from broker or host time, or guess sessions, rollover, weekly close, Profile validity, or dataset coverage. Provider failure MUST NOT trigger unsafe close, modify, reverse, or aggregate operations on existing positions. Existing-position handling remains governed by F-01, F-02, G-21 and ownership-safe protection requirements.
+
+A VALID Trusted UTC snapshot is necessary evidence only; it is not an order authorization. All other applicable gates remain mandatory.
+
+### 27.14 Acceptance evidence required for DG-O14
+
+Before DG-O14 can be marked implementation-accepted, provide at minimum:
+
+1. Frozen provider interface and versioned provider-context/snapshot schemas.
+2. Provider/source identity, trust-model and trust-policy registry specification.
+3. Authentication and sample-integrity positive/negative evidence.
+4. Exact UTC epoch/time-scale, precision, leap-second and overflow representation contract.
+5. Uncertainty representation, calibration/provenance and threshold justification.
+6. Freshness/sample-age tests using a validated monotonic reference.
+7. Monotonic identity, reset, rollback, overflow and discontinuity tests.
+8. UTC rollback/forward-jump, sequence anomaly and progression-consistency tests.
+9. Multi-source conflict/loss/selection tests where multiple sources are used.
+10. Profile valid_from/valid_until boundary tests using uncertainty intervals.
+11. Dataset coverage-start/coverage-end boundary tests using uncertainty intervals.
+12. Session, rollover and weekly-interruption boundary tests demonstrating conservative behavior without changing approved G-02/G-06/G-21 policy.
+13. Offline last-known-good, stale snapshot and lost-monotonic-continuity tests.
+14. Recovery/revalidation tests proving restart or reconnection alone does not restore validity.
+15. Deterministic Strategy Tester tests with explicitly pinned provider fixtures and trust-policy identities.
+16. Fail-closed tests for new exposure and affected pending fills, with no unsafe open-position action or F-01/F-02/G-21 violation.
+17. Typed status, diagnostics and sensitive-data leakage tests.
+18. Supported MT5 terminal/platform build evidence for every claimed provider capability.
+19. Independent security review of source trust, authentication, provider implementation and attack surface.
+20. Scope/diff audit proving no unauthorized change to DG-O01–DG-O13, G-01…G-30, strategy, parameters, parameter hash, CSV schema, Broker Profile production values, existing Strategy Tester baselines, or PR #8.
+
+### 27.15 Explicit implementation boundary
+
+DG-O14 approval does NOT authorize selection, procurement, deployment, or production approval of a specific time provider or time authority; NTP, PTP, HTTPS/API, network socket, or other transport selection or activation; DLL, executable, shell process, external service, or new runtime dependency; provider source code, MQL5 implementation, or order-execution integration; trust-registry production changes or revocation transport; Broker Profile production values/mappings/schedules; Strategy Tester fixture or baseline mutation; dataset generation, signing, publication, installation, activation, or rollback; or changes to strategy, parameters, parameter hash, CSV schema, EA source, or PR #8.
+
+Any such capability requires a separate technical/security design, explicit Owner authorization, and its applicable acceptance evidence. Numeric freshness, uncertainty, drift and source-conflict thresholds also remain unset until separately specified and supported by evidence.
+
+### 27.16 Formal Owner decision record
+
+- **Decision ID:** DG-O14
+- **Decision date:** 2026-12-26
+- **Authority:** Project Owner
+- **Decision:** **APPROVED — entire recommendation**
+- **Owner note:** Tidak ada.
+
+The Project Owner approves the complete DG-O14 Trusted UTC Provider Contract recommendation in Sections 27.1–27.15 without modification. This approval establishes policy and interface requirements only. It does not approve a production provider, source, transport, runtime dependency, implementation, Broker Profile, Strategy Tester baseline, or broker deployment.
+
+**Implementation boundary:** No provider selection/deployment, network transport, DLL/executable/shell/new runtime dependency, provider implementation, trading integration, trust-registry production change, Profile change, Strategy Tester baseline change, or broker deployment is authorized by DG-O14. DG-O01 through DG-O13 remain unchanged.
