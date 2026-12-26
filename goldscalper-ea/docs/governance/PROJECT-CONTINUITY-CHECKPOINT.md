@@ -325,3 +325,22 @@ Any excluded implementation or deployment requires a separate technical/security
 - **Next step:** prepare a separately scoped evidence/prototype plan for the pinned `zic` build and TZif extraction method. Do not begin implementation or release work without the applicable explicit Owner authorization.
 
 **Checkpoint update record:** DG-O18 approval and exact verified specification commit/blob recorded on 2026-12-26. This checkpoint remains living continuity documentation; immutable audit/evidence files must not be rewritten.
+
+
+### 10.10 DG-O23 Owner approval and verified specification state — 2026-12-26
+
+- **Decision:** DG-O23 — Exact Toolchain Version and Compatibility Matrix — **APPROVED, Candidate A; entire recommendation**.
+- **Owner statement:** “Setuju seluruh rekomendasi DG-O23 — Candidate A.”
+- **Owner note:** “Tidak ada.”
+- **Canonical specification:** `goldscalper-ea/docs/coding/timezone-dataset-generator-spec-v1.md`, branch `docs/implementation-traceability-v1`.
+- **Verified specification commit:** `242a65e6d3a935568aecf54ff65fd34f20657134bc9b288dc0df8a8e07ccc844`.
+- **Verified specification blob SHA:** `81468741ca5f0efe06dbecada5d9df2ad1f30ca8c02c2de64c3a8ada52f38928`.
+- **Formal record:** Section 36.8; decision matrix row DG-O23 = OWNER-APPROVED. The updated specification was fetched after the write and the approval record was verified.
+- **Approved candidate baseline:** Debian 13.8 (Trixie) minimal official OCI image candidate; native Linux `amd64`/x86_64 GNU target; GCC `14.2.0-19`; Binutils `2.44-3`; GNU Make `4.4.1-2`; and `libc6-dev` `2.41-12+deb13u6`.
+- **Outstanding evidence:** immutable OCI image/index and platform-specific digest; immutable Debian package snapshot and signed metadata identity; direct/transitive package versions, architectures and digests; complete dependency closure; container engine/runtime version; exact build commands/flags; actual tzcode 2026f compilation, functional qualification, and DG-O19 P1 repeatability. These remain NOT VERIFIED.
+- **Approval boundary:** candidate-baseline selection only. DG-O23 does not authorize OCI/package acquisition, trust-anchor/key selection, provisioning, installation, toolchain execution, `zic` build, Build A/Build B execution, build-script/CI/generator/parser implementation, dataset release, runtime integration, or EA/strategy changes. Each such activity requires a separately scoped explicit Owner authorization.
+- **Engineering Foundation Status:** DG-O01–DG-O23 policy/design decisions are approved to their stated scope; toolchain acquisition/provisioning/build, generator, TZif parser, package loader, signature verifier, Trusted UTC provider, and monotonic-clock implementation remain NOT IMPLEMENTED / NOT ACCEPTED.
+- **Trading Strategy Implementation Status:** remains **INCOMPLETE / SKELETON**. DG-O23 does not specify, implement, or validate trading strategy behavior.
+- **Next step:** prepare a separately scoped evidence plan for immutable OCI/package identity and complete dependency closure before any authorized acquisition or build activity.
+
+**Checkpoint update record:** DG-O23 approval and exact verified specification commit/blob recorded on 2026-12-26. Immutable audit/evidence files remain append-only.
