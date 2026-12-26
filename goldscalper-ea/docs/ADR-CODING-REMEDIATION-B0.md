@@ -292,7 +292,7 @@ After implementation:
 1. Implementer supplies changed-file list and full commit SHA.
 2. Owner supplies MetaEditor and MT5 evidence.
 3. ChatGPT checks conformance to ADRs and Owner decisions.
-4. Independent Audit Team audits the new exact commit.
+4. ChatGPT Audit Chat performs a separate technical audit of the new exact commit under GOV-01 Revised.
 5. Re-audit covers workstreams A–F, including A–D not fully audited in the previous pass.
 6. New findings are recorded separately and do not silently modify locked decisions.
 
