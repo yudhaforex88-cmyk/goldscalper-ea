@@ -360,6 +360,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O16 | Trusted UTC quantitative validity thresholds and measurement protocol | **OWNER-APPROVED** (2026-12-26): adopt a measurable, evidence-based threshold model for sample age, UTC uncertainty, source disagreement, holdover drift, offline age, and monotonic continuity; define conservative uncertainty budgeting, status classification, boundary testing, and fail-closed behavior in Section 29. Approval does not assign speculative numeric limits, select a provider, or authorize runtime implementation. |
 | DG-O17 | Monotonic clock source, identity and continuity contract | **OWNER-APPROVED** (2026-12-26): adopt the provider-agnostic monotonic-clock adapter contract, explicit source/epoch identity, lifecycle and continuity validation, reset/rollback/wrap/overflow handling, no wall-clock/broker-time fallback, and platform evidence gates in Section 30. Owner note: retain design-level detail, but prefer the simplest implementation that demonstrably satisfies the contract. Approval does not select a production clock source or authorize implementation. |
 | DG-O18 | Pinned TZif compilation and extraction pipeline | **OWNER-APPROVED** (2026-12-26): select Candidate A — compile the pinned IANA tzdb 2026f source with a separately pinned `zic` build-time compiler, then extract and validate TZif output using a narrowly scoped Python standard-library parser. Pin compiler/source/toolchain/configuration and binary identity; enforce full DG-O04 coverage, recurring-rule expansion, alias integrity, TZif structural/semantic validation, independent golden tests, deterministic canonical output, and fail-closed behavior in Section 31. Approval establishes method only; it does not authorize generator implementation, dataset release, runtime integration, or EA/strategy changes. |
+| DG-O19 | zic build provenance and reproducibility evidence plan | **OWNER-APPROVED** (2026-12-26): adopt the DG-O19 provenance chain, controlled-input inventory, evidence bundle, digest verification, compiler qualification, and acceptance controls in Section 32, with **P1 same-environment repeatability as the required reproducibility target**. Build A and Build B use the same pinned inputs and materially identical environment but separate clean work/output directories; Audit Chat may independently review/recompute retained evidence but must not claim an independent rebuild. P2 independent rebuild and P3 byte-identical binary reproducibility are optional future enhancements, not current acceptance blockers. Approval is plan-only and does not authorize compiler acquisition/build/installation, generator/parser/build-script/CI implementation, dataset release, runtime integration, or EA/strategy changes. |
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -2779,25 +2780,27 @@ The plan does not require a particular container, VM, operating system, or sandb
 Evidence MUST label the level actually demonstrated. The following claims are distinct and MUST NOT be conflated:
 
 - **P0 — Provenance recorded:** inputs, tools, configuration, environment, commands, and output digest are recorded. This is traceability, not reproducibility.
-- **P1 — Same-environment repeatability:** the same pinned inputs and materially identical environment produce equivalent output in repeated clean builds. This is a useful baseline but does not prove environment independence.
-- **P2 — Independent rebuild:** a second clean build is performed independently from the pinned inputs and documented procedure, preferably by a separate operator or isolated build instance, and output identity is compared.
-- **P3 — Reproducible binary:** independent builds produce byte-identical compiler executable bytes and matching cryptographic digests under the defined reproducibility profile.
-- **P4 — Reproducible semantic compiler behavior:** where byte identity is not technically achievable or justified, independent builds produce equivalent documented compiler behavior and identical normalized TZif outputs for the complete approved fixture corpus. This is not binary reproducibility and MUST be labelled as semantic equivalence only.
+- **P1 — Same-environment repeatability (REQUIRED):** the same pinned inputs and materially identical build environment produce equivalent output in repeated clean builds, using separate clean work/output directories. This is the required DG-O19 baseline; it does not prove environment independence.
+- **P2 — Independent rebuild (OPTIONAL FUTURE ENHANCEMENT):** a second build is performed independently from the pinned inputs and documented procedure, preferably by a separate operator or isolated build instance, and output identity is compared. This is not a current acceptance prerequisite.
+- **P3 — Reproducible binary (OPTIONAL FUTURE ENHANCEMENT):** independent builds produce byte-identical compiler executable bytes and matching cryptographic digests under the defined reproducibility profile. This is not a current acceptance prerequisite.
+- **P4 — Reproducible semantic compiler behavior:** where byte identity is not technically achievable or justified, independent builds produce equivalent documented compiler behavior and identical normalized TZif outputs for the complete approved fixture corpus. This is semantic equivalence only, not binary reproducibility; it is not required by the current DG-O19 approval.
 
-The target acceptance claim MUST be stated before implementation. P4 MUST NOT be presented as P3. If P3 is not achieved, the reason, variance analysis, residual trust risk, and proposed alternative evidence must be documented for explicit Owner disposition. A successful single build or matching `zic --version` output alone satisfies none of P1–P4.
+DG-O19's required claim is P1. P2/P3 MAY be pursued later if resources become available and a separately scoped proposal is approved. P1 MUST NOT be described as an independent rebuild or P3 binary reproducibility. A successful single build or matching `zic --version` output alone satisfies none of P1–P4.
 
 ### 32.6 Clean rebuild and comparison protocol
 
-The evidence plan MUST define at least two clean build executions from the same immutable inputs:
+The required P1 protocol consists of two clean build executions from the same immutable inputs in the one available, controlled build environment:
 
 - Build A and Build B MUST start from separate clean work/output directories.
 - Neither build may consume the other build's generated compiler binary or generated outputs.
-- Both builds MUST verify the same source, bootstrap toolchain, toolchain, configuration, and environment identities before execution.
+- Both builds MUST verify the same source, bootstrap toolchain, toolchain, configuration, and materially identical environment identities before execution.
 - Each build MUST retain its own full logs, command transcript, exit status, input inventory, output inventory, and digests.
-- The comparison MUST report byte length and cryptographic digest for every compiler output and any material build product.
-- If outputs differ, the process MUST preserve both outputs and logs, identify differing files/sections where possible, and classify the cause; it MUST NOT overwrite one result or normalize away unexplained differences.
-- If reproducibility requires controlled timestamp, path, archive ordering, build ID, or debug metadata handling, the exact mechanism MUST be documented and justified. Reproducibility flags MUST NOT be guessed or applied without evidence.
-- A repeated build on the same machine is not automatically an independent rebuild. The independence level and shared trust assumptions MUST be stated.
+- The comparison MUST report byte length and cryptographic digest for every compiler output and any material build product; the required output comparison is exact byte identity for outputs declared deterministic.
+- If outputs differ, preserve both outputs and logs, identify differing files/sections where possible, and classify the cause; do not overwrite one result or normalize away unexplained differences. A mismatch means P1 has not passed until explained and resolved.
+- If repeatability requires controlled timestamp, path, archive ordering, build ID, or debug metadata handling, document and justify the exact mechanism. Do not guess reproducibility flags.
+- This same-environment repetition is not an independent rebuild. The report MUST state the shared environment and trust assumptions and MUST NOT claim P2 or P3.
+
+A separate operator, machine, VM, container, or external build service is not required for current DG-O19 acceptance.
 
 The build plan MUST distinguish compiler-binary reproducibility from downstream timezone-data reproducibility. Both are useful, but downstream canonical CSV equality does not by itself prove that the compiler binary was reproducibly built.
 
@@ -2832,7 +2835,7 @@ The future build evidence bundle MUST be immutable and associated with a unique 
 | DG19-E06 | Build configuration | exact flags/options, scripts, build commands, configuration bytes and digest |
 | DG19-E07 | Build execution log | ordered command transcript, start/end metadata, exit codes, warnings and errors |
 | DG19-E08 | Compiler output identity | executable name, file type/architecture, length, cryptographic digest and version/help output |
-| DG19-E09 | Rebuild comparison | Build A/B identities, independent-workspace evidence, per-output digest comparison and variance report |
+| DG19-E09 | Same-environment repeatability comparison | Build A/B identities, separate clean workspace/output evidence, per-output digest comparison and variance report; explicitly state shared environment and that this is P1, not P2/P3 |
 | DG19-E10 | Functional qualification | representative TZif outputs, fixture results, independent comparisons and boundary evidence |
 | DG19-E11 | Input closure and offline evidence | declared input inventory, network-disabled or equivalent offline execution evidence, undeclared-input checks |
 | DG19-E12 | Scope and integrity audit | exact source commit, changed-file list, scope report, evidence hashes, and proof no prohibited project areas changed |
@@ -2860,12 +2863,12 @@ A future zic build implementation/evidence package MUST be evaluated against the
 | DG19-G03 Controlled environment | material environment inputs are controlled, inventoried, and isolated from host timezone data | PASS/FAIL/NOT VERIFIED |
 | DG19-G04 Build record | exact configuration, commands, logs, exit codes, warnings, and outputs are retained | PASS/FAIL/NOT VERIFIED |
 | DG19-G05 Binary identity | executable type, architecture, length, and cryptographic digest are verified from retained bytes | PASS/FAIL/NOT VERIFIED |
-| DG19-G06 Rebuild result | at least two clean builds and a documented comparison are performed | PASS/FAIL/NOT VERIFIED |
-| DG19-G07 Claim accuracy | P0–P4 achieved level and limitations are accurately stated; no stronger claim is inferred | PASS/FAIL/NOT VERIFIED |
+| DG19-G06 P1 repeatability | two clean builds in the available controlled environment use separate work/output directories and have documented output comparison | PASS/FAIL/NOT VERIFIED |
+| DG19-G07 Claim accuracy | P1 is accurately labelled same-environment repeatability; no P2/P3 claim is inferred | PASS/FAIL/NOT VERIFIED |
 | DG19-G08 Functional qualification | compiler TZif outputs pass representative boundary, alias, recurrence, and independent-reference checks | PASS/FAIL/NOT VERIFIED |
 | DG19-G09 Offline input closure | controlled build runs without undeclared network or host timezone inputs | PASS/FAIL/NOT VERIFIED |
 | DG19-G10 Scope integrity | exact diff proves no EA source, strategy, parameters, parameter hash, CSV/Manifest schema, runtime loader, Trusted UTC provider, Broker Profile, Strategy Tester baseline, or PR #8 change | PASS/FAIL/NOT VERIFIED |
-| DG19-G11 Independent evidence review | provenance chain and evidence hashes are independently recomputed/reviewed at a stated independence level | PASS/FAIL/NOT VERIFIED |
+| DG19-G11 Evidence review | provenance chain and evidence hashes are recomputed/reviewed from retained bytes by a separate review activity; review is not represented as an independent rebuild | PASS/FAIL/NOT VERIFIED |
 
 A planning document or approved design cannot be marked as a completed compiler build, reproducibility test, or implementation acceptance. All gates remain NOT VERIFIED until supported by retained execution evidence.
 
@@ -2911,14 +2914,16 @@ The following remain OPEN until supported by evidence and a separate implementat
 4. Is byte-identical P3 binary reproducibility achievable for the selected toolchain, or is a documented P4 semantic-equivalence claim technically necessary?
 5. Which cryptographic digest algorithm and evidence bundle format align with the existing repository integrity policy without changing DG-O06 Manifest or DG-O07 signature policy?
 6. Where should immutable compiler provenance evidence be retained under existing repository evidence governance?
-7. Which independent rebuild arrangement is practical and genuinely independent enough to support the proposed claim?
+7. Whether a future separately scoped P2/P3 enhancement is justified when additional build resources become available; no independent build environment is required for current acceptance.
 
 No numeric or toolchain values are supplied as defaults by this section.
 
 ### 32.14 Proposed Owner decision record
 
 - **Decision ID:** DG-O19
-- **Decision:** PENDING — Project Owner review required.
-- **Proposal:** approve Sections 32.1–32.13 as the zic Build Provenance and Reproducibility Evidence Plan.
-- **Owner note:** Not yet provided.
-- **Implementation boundary:** design/evidence-plan approval only; no compiler build, installation, generator/parser implementation, dataset release, runtime integration, EA/strategy changes, or PR #8 changes.
+- **Decision:** OWNER-APPROVED (2026-12-26).
+- **Approved proposal:** Sections 32.1–32.13 as the zic Build Provenance and Reproducibility Evidence Plan, revised to require P1 same-environment repeatability only.
+- **Owner note:** No separate Owner note; approval is based on the revision that does not require a separate build environment.
+- **Required target:** P1, using two clean builds in separate work/output directories within the same controlled environment. Audit Chat may review/recompute retained evidence but this is not an independent rebuild.
+- **Optional future enhancements:** P2 independent rebuild and P3 byte-identical binary reproducibility; neither is a current acceptance blocker.
+- **Implementation boundary:** plan/evidence requirements only; no compiler acquisition/build/installation, generator/parser/build-script/CI implementation, dataset release, runtime integration, EA/strategy changes, or PR #8 changes.
