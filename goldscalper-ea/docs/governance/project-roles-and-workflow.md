@@ -181,3 +181,15 @@ No compile, hash-parity, or documentation pass implies strategy completeness, ba
 ## 9. Owner approval record
 
 On 2026-12-22, the Project Owner approved this responsibility assignment and workflow, including the separation between implementation and independent audit, the Owner's strategy/acceptance authority, and the requirement for exact-HEAD evidence. This approval is limited to project governance and does not approve or change strategy rules, parameter values, or EA runtime behavior.
+
+## 10. Owner-Led Review governance update — 2026-12-26
+
+The earlier workflow sections describing an Independent Audit Team as a mandatory separate human team and requiring non-author approval are superseded by [Owner-Led Review Policy](owner-led-review-policy.md). The project has one Project Owner and no external review team; non-author human approval is not a routine mandatory merge gate.
+
+The operational separation remains:
+- Build Chat performs implementation and repository-wide documentation synchronization.
+- Audit Chat performs exact-SHA technical audit and may publish append-only audit-report documentation only. It remains prohibited from changing source, strategy, parameters, ADR/spec/governance decisions, branches, PR state, or merge status.
+- ChatGPT Audit Chat must not present itself as a GitHub human reviewer or submit an APPROVE review.
+- The Project Owner evaluates findings, accepts residual risks, records final acceptance, and separately authorizes every merge.
+
+The RACI and role labels in earlier sections must be interpreted consistently with this update: ChatGPT technical audit is a project control, not an external human reviewer or formal GitHub approval. Exact-SHA evidence, CI, technical audit, Owner acceptance, and explicit merge authorization remain mandatory.
