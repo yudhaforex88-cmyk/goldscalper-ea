@@ -366,6 +366,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O22 | Bootstrap toolchain and build environment policy | **OWNER-APPROVED** (2026-12-26): adopt Candidate A — minimal immutable Linux OCI build image; distribution-authenticated, version-pinned bootstrap packages and material toolchain inventory; unprivileged, offline controlled build; no host/system compiler or timezone fallback; and P1 same-environment repeatability under DG-O19. Exact distribution release, image digest, package/compiler versions, architecture, commands and flags remain unselected. Approval is policy-only; no image/package/compiler acquisition or installation, toolchain pinning, zic build, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada. |
 | DG-O23 | Exact toolchain version and compatibility matrix | **OWNER-APPROVED** (2026-12-26): adopt Candidate A — Debian 13.8 (Trixie) minimal official OCI image, native Linux `amd64`/x86_64 GNU target, GCC `14.2.0-19`, Binutils `2.44-3`, GNU Make `4.4.1-2`, and `libc6-dev` `2.41-12+deb13u6` as the proposed candidate baseline under Section 36. Immutable OCI image/index and platform digests, package snapshot, direct/transitive package digests and closure, container runtime version, exact build commands/flags, and actual compatibility/build evidence remain outstanding and require separately authorized evidence work. Approval selects the candidate baseline only; no acquisition, provisioning, installation, toolchain execution, `zic` build, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada.
 | DG-O24 | Immutable OCI image, Debian package snapshot and dependency-closure evidence plan | **OWNER-APPROVED** (2026-12-26): adopt the complete evidence plan and DG24-G01 through DG24-G12 in Section 37, covering OCI publisher/reference/index and `linux/amd64` manifest identity; immutable Debian snapshot and signed archive metadata trust; exact direct/transitive package closure with package identities, architectures and SHA-256 digests; separated trust domains; immutable evidence bundle; and fail-closed handling. Approval is plan-only; no registry/repository access, download, key import/trust, package resolution/acquisition, installation, provisioning, build execution, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada.
+| DG-O26A | Debian archive trust bootstrap policy | **PROPOSED — Project Owner decision required**: Candidate A — independently corroborated full-fingerprint pinning through two demonstrably independent channels, explicit Owner acceptance of exact fingerprint(s) and archive role, dedicated project-scoped verification keyring, fail-closed key lifecycle and repository-signature verification. Policy approval would not authorize retrieval, fingerprint acceptance, key import/keyring creation, repository access, signature verification, ERA-01, package acquisition, provisioning, installation, build execution, implementation, dataset release, runtime integration, or EA/strategy changes. Current state: no accepted Debian archive fingerprint and no dedicated keyring. |
 | DG-O25 | Evidence execution authorization and acquisition procedure | **OWNER-APPROVED** (2026-12-26): adopt the complete staged procedure in Section 38, including separate procedure approval and per-run Evidence Run Authorization (ERA), mandatory exact-scope allowlist, evidence custody, trust-domain separation, stop conditions, and explicit prohibition of provisioning/install/container/compiler/`zic`/Build A/Build B/implementation/runtime/EA/strategy activity. Approval is procedure-only and does not create an ERA or authorize any external access, key/trust action, metadata/artifact retrieval, package resolution/acquisition, verification execution, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes. Owner note: Tidak ada.
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
@@ -3505,6 +3506,163 @@ Actual registry/repository access, artifact acquisition, verification execution,
 - **Owner statement:** “Setuju seluruh rekomendasi DG-O24.”
 - **Owner note:** “Tidak ada.”
 - **Implementation boundary:** evidence-plan approval only. No OCI registry or Debian repository access, metadata/artifact download, key/keyring import or trust, package resolution/acquisition, provisioning, installation, container execution, toolchain execution, `zic` build, Build A/Build B, scripts/CI/generator/parser implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Any execution requires a separately scoped explicit Owner authorization.
+
+
+## 39. Proposed Debian Archive Trust Bootstrap Policy — DG-O26A
+
+**Status:** PROPOSED — Project Owner decision required. This proposal defines how the project may establish and accept a dedicated Debian archive-signing trust anchor before a later authorized Debian repository evidence run. It does not authorize retrieving key material, importing or accepting a key, changing a trust store, contacting Debian services, or verifying repository metadata.
+
+### 39.1 Purpose and decision lineage
+
+DG-O26A addresses the prerequisite identified before ERA-01: the current Windows acquisition environment has no Debian archive trust configuration that the Project Owner has approved for this project. The absence is an explicit **TRUST NOT ESTABLISHED** state; it MUST NOT be treated as an empty-but-valid keyring or silently filled from the host's ambient trust store.
+
+This proposal supplements, and does not change:
+- DG-O21's IANA release-signing OpenPGP trust policy. IANA source-archive signing keys and Debian archive signing keys are different trust domains and MUST NOT be substituted for one another.
+- DG-O22's distribution-authenticated bootstrap toolchain policy.
+- DG-O23's Debian 13.8 (Trixie), `linux/amd64` candidate toolchain baseline and direct package-version candidates.
+- DG-O24's OCI identity, Debian snapshot authenticity, Packages-index integrity, dependency-closure and evidence-bundle requirements.
+- DG-O25's requirement for a complete, explicit, per-run ERA before acquisition or verification.
+
+DG-O26A is a policy proposal only. Its approval would not create an ERA, accept a fingerprint, establish a trust anchor, or authorize an evidence run.
+
+### 39.2 Recommended trust-bootstrap model — Candidate A
+
+**Candidate A — independently corroborated full-fingerprint pinning, explicit Owner acceptance, and a dedicated project-scoped verification keyring — is recommended.**
+
+The trust-bootstrap process MUST separate the following events:
+
+1. **Candidate discovery:** identify the Debian archive signing key or keys relevant to the exact Debian archive metadata and snapshot scope. Discovery is not trust.
+2. **Independent identity corroboration:** obtain the complete primary-key fingerprint and relevant signing-subkey identity/binding from at least two channels whose administrative control and publication path are demonstrably independent for the purpose of this verification.
+3. **Evidence review:** preserve the source references, exact fingerprint strings, retrieval timestamps, key/subkey relationships, key algorithms, validity/revocation information and a written channel-independence assessment.
+4. **Owner acceptance:** require an explicit Project Owner decision accepting the exact full fingerprint(s), their intended Debian archive role, and the evidence revision. No key becomes trusted merely because two sources were found.
+5. **Controlled trust-store construction:** only after Owner acceptance and a separately authorized operation may the accepted public certificate material be placed into a dedicated, project-controlled verification keyring.
+6. **Repository signature verification:** a later ERA may authorize verification of the exact Debian snapshot's `InRelease` or `Release` plus `Release.gpg` using only that accepted, isolated keyring.
+
+A fingerprint corroboration result MUST NOT be inferred from a short key ID, UID/email, keyserver result, TLS transport alone, a signature's issuer key ID, or a key delivered beside the repository metadata it is intended to authenticate.
+
+### 39.3 Independent corroboration requirements
+
+The future evidence record MUST identify at least two fingerprint sources and explain why they are independent. The assessment MUST consider common administrative ownership, common publication infrastructure, shared upstream data feeds, and whether one source merely republishes the other.
+
+Acceptable evidence candidates may include:
+- an official Debian security/archive-key documentation channel that publishes the complete fingerprint and key role; and
+- a separately administered Debian-controlled release, infrastructure, or source-control publication that independently records the same full fingerprint and key/subkey relationship.
+
+These are source classes, not pre-approved URLs or evidence. DG-O26A does not assert that any particular pair has already been located or proven independent. Two URLs on the same site, mirrors of one document, search-engine snippets, or two pages copied from the same upstream announcement do not establish independence.
+
+If the full fingerprint is unavailable, sources conflict, channel independence cannot be justified, the key role is ambiguous, or the signing-subkey relationship cannot be established, the result MUST remain **NOT VERIFIED** and the process MUST stop for Owner review.
+
+### 39.4 Key scope, role and lifecycle
+
+The trust record MUST be scoped to the exact Debian archive-signing purpose and repository family required by the later evidence run. It MUST distinguish:
+- primary-key fingerprint from signing-subkey fingerprint/key ID;
+- archive signing keys from Debian CD/image signing keys, developer upload keys, package maintainer keys, IANA keys, and GoldScalper's DG-O07 Ed25519 runtime keys;
+- key identity from key validity, revocation state, expiration, and authorization for the signature's creation time.
+
+The future trust record MUST retain, where available:
+- full primary and signing-subkey fingerprints;
+- key and subkey algorithms and sizes;
+- key creation, expiration, revocation and binding information;
+- intended archive role and applicable release/snapshot scope;
+- exact certificate bytes and their SHA-256 digest and byte length;
+- each corroboration source, captured evidence, timestamp and independence rationale;
+- the Owner acceptance record and the exact trust-record revision.
+
+Key rotation, replacement, revocation, expiration-policy changes, additional keys, or a change of archive role MUST NOT silently update an accepted trust record. Such changes require new evidence, explicit Owner review and a new or superseding trust decision. Historical verification evidence MUST preserve the exact key material and trust-record revision used at the time.
+
+### 39.5 Dedicated keyring and verification isolation
+
+After the exact fingerprint has been accepted and a separate execution authorization has been issued, the accepted key material MUST be installed only into a dedicated project-controlled verification keyring or equivalent isolated trust store.
+
+The implementation/procedure MUST:
+- avoid modifying Windows system trust, global GnuPG stores, host package-manager trust, or any unrelated user keyring;
+- avoid using an ambient host trust store as an implicit fallback;
+- constrain verification to the explicitly accepted Debian archive key(s) and the intended repository scope;
+- record the keyring identity, contents, file digest, tool identity/version and verification invocation;
+- prevent automatic key retrieval, keyserver refresh, trust-on-first-use, or unreviewed key replacement during verification;
+- preserve the exact keyring and verification evidence as immutable, versioned evidence.
+
+The exact keyring format/product, verification tool/version, command-line options, storage path, and key-certificate acquisition mechanism remain deliberately unselected. They require a later evidence-backed procedure and explicit authorization; this policy does not prescribe or execute them.
+
+### 39.6 Repository metadata verification contract
+
+A later separately approved evidence run MAY verify Debian repository metadata only when all of the following are true:
+- the exact Debian archive signing fingerprint(s) have been accepted by the Project Owner;
+- the dedicated keyring has been created under an explicit authorization and its identity/digest are recorded;
+- the exact official Debian repository/snapshot, suite, component and architecture are within the ERA scope;
+- the retained `InRelease` signature, or the detached `Release.gpg` signature over the exact `Release` bytes, validates under the accepted keyring and applicable key-validity policy;
+- the authenticated Release metadata contains the exact Packages-index paths, sizes and checksums used by the evidence run;
+- all raw metadata bytes, signature bytes, key material, trust record, tool identity, logs and verification results are retained and hash-linked.
+
+A valid repository signature authenticates the signed metadata relative to the accepted Debian archive key. It does not by itself establish OCI publisher identity, package safety, toolchain compatibility, complete dependency closure, or permission to install or execute packages. DG24-G01 through DG24-G12 remain separately evaluated.
+
+### 39.7 Fail-closed conditions
+
+The trust-bootstrap and subsequent verification process MUST stop and report **NOT VERIFIED** or **FAIL**, as appropriate, if:
+- no explicit authorization exists for the proposed retrieval, trust operation or verification activity;
+- fewer than two qualifying independent fingerprint sources are available;
+- full fingerprints disagree or are incomplete;
+- the key's intended Debian archive role or signing-subkey binding is unclear;
+- key status, revocation, expiration, or validity at signature creation time cannot be established under the approved policy;
+- the repository signature is missing, malformed, invalid, ambiguous, or made by an unaccepted key;
+- signed Release metadata and Packages-index checksums/byte lengths do not agree;
+- a redirect, mirror, repository, suite, component, snapshot or architecture falls outside the exact authorization;
+- a tool attempts ambient/global trust fallback, automatic key retrieval, key replacement, or another unapproved trust mutation;
+- the evidence custody, exact-byte preservation, or trust-store isolation cannot be demonstrated.
+
+No fallback to HTTPS-only acceptance, checksum-only acceptance, short key IDs, a key downloaded from the same untrusted repository, another repository, or a later snapshot is permitted without a new explicit Owner decision and applicable authorization.
+
+### 39.8 Required evidence and Owner acceptance package
+
+Before any trust anchor is accepted, the Project Owner MUST receive a review package containing:
+1. the exact Debian archive role and intended repository/snapshot scope;
+2. at least two complete fingerprint-source records and their independence assessment;
+3. full primary-key and signing-subkey fingerprints and binding evidence;
+4. key certificate identity, algorithm, validity and revocation evidence available at review time;
+5. any discrepancies, warnings, unavailable evidence and residual risks;
+6. proposed dedicated-keyring isolation and lifecycle controls;
+7. a precise trust-record revision to be accepted;
+8. a clear statement that acceptance authorizes trust policy only, not retrieval, import, repository access, signature verification, package acquisition, installation or build execution.
+
+The Owner's acceptance MUST identify the exact fingerprint(s), role, evidence revision and date. A generic approval of the policy or of a source URL is not acceptance of a specific trust anchor.
+
+### 39.9 Separate authorization stages and explicit boundary
+
+DG-O26A defines three distinct governance stages:
+- **Policy approval:** approval of this trust-bootstrap method only.
+- **Trust-evidence run authorization:** a separate, exact-scope authorization to retrieve candidate public trust material and corroboration evidence for inspection. This authorization MUST explicitly identify permitted sources, bytes/metadata, environment, evidence destination, time boundary and stop conditions. Retrieval does not establish trust.
+- **Trust-anchor acceptance and controlled keyring creation:** after review, a separate explicit Owner decision accepts exact fingerprint(s); any import/keyring creation or signature-verification execution requires a separately scoped authorization identifying the exact operation and destination.
+
+No stage is implied by the previous stage. DG-O25's ordinary ERA cannot bypass these requirements or authorize a new trust anchor by default.
+
+Approval of DG-O26A does NOT authorize:
+- contacting Debian services, downloading key material, signatures, Release/InRelease metadata, Packages indexes, OCI metadata or artifacts;
+- importing, accepting, trusting, deploying, rotating or revoking any key, certificate, keyring or trust anchor;
+- creating or modifying any system/global/user trust store;
+- verifying any Debian repository signature or resolving package dependencies;
+- installing/unpacking/configuring packages, provisioning an image, invoking a container, executing a compiler or `zic`, or running Build A/Build B;
+- implementing acquisition scripts, package resolver automation, CI, generator, TZif parser, verifier, loader, Trusted UTC provider or release automation;
+- dataset generation/release/activation, Broker Profile or Strategy Tester changes, EA source, strategy, parameters, risk controls, CSV/Manifest changes, or PR #8.
+
+All actual trust-material retrieval, trust-anchor acceptance, keyring creation and verification actions remain blocked until their respective separate Owner decisions and explicit scoped authorizations are complete.
+
+### 39.10 Current prerequisite state
+
+- Debian archive trust configuration for this project: **NOT AVAILABLE / NOT ESTABLISHED** in the intended Windows acquisition environment, as confirmed by the Project Owner on 2026-12-27.
+- Accepted Debian archive signing fingerprint(s): **NONE**.
+- Dedicated project Debian verification keyring: **NOT CREATED**.
+- Debian repository signature verification: **NOT AUTHORIZED / NOT EXECUTED**.
+- ERA-01: **NOT ISSUED**.
+- No external Debian/OCI access, trust-material retrieval, key import/acceptance, package resolution/acquisition, or verification has been performed under this proposal.
+
+### 39.11 Project Owner decision record
+
+- **Decision ID:** DG-O26A
+- **Decision:** PROPOSED — Project Owner decision required.
+- **Proposal:** adopt Candidate A and the complete Debian archive trust-bootstrap policy in Sections 39.1–39.10.
+- **Owner statement:** pending.
+- **Owner note:** pending.
+- **Approval boundary:** policy approval only. It does not identify or accept any actual key fingerprint, authorize external access or trust-material retrieval, create/import a keyring, verify repository metadata, issue ERA-01, or authorize package acquisition, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes.
 
 ## 38. Proposed Evidence Execution Authorization and Acquisition Procedure — DG-O25
 
