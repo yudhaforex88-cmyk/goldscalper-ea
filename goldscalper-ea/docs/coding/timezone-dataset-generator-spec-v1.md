@@ -361,6 +361,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O17 | Monotonic clock source, identity and continuity contract | **OWNER-APPROVED** (2026-12-26): adopt the provider-agnostic monotonic-clock adapter contract, explicit source/epoch identity, lifecycle and continuity validation, reset/rollback/wrap/overflow handling, no wall-clock/broker-time fallback, and platform evidence gates in Section 30. Owner note: retain design-level detail, but prefer the simplest implementation that demonstrably satisfies the contract. Approval does not select a production clock source or authorize implementation. |
 | DG-O18 | Pinned TZif compilation and extraction pipeline | **OWNER-APPROVED** (2026-12-26): select Candidate A — compile the pinned IANA tzdb 2026f source with a separately pinned `zic` build-time compiler, then extract and validate TZif output using a narrowly scoped Python standard-library parser. Pin compiler/source/toolchain/configuration and binary identity; enforce full DG-O04 coverage, recurring-rule expansion, alias integrity, TZif structural/semantic validation, independent golden tests, deterministic canonical output, and fail-closed behavior in Section 31. Approval establishes method only; it does not authorize generator implementation, dataset release, runtime integration, or EA/strategy changes. |
 | DG-O19 | zic build provenance and reproducibility evidence plan | **OWNER-APPROVED** (2026-12-26): adopt the DG-O19 provenance chain, controlled-input inventory, evidence bundle, digest verification, compiler qualification, and acceptance controls in Section 32, with **P1 same-environment repeatability as the required reproducibility target**. Build A and Build B use the same pinned inputs and materially identical environment but separate clean work/output directories; Audit Chat may independently review/recompute retained evidence but must not claim an independent rebuild. P2 independent rebuild and P3 byte-identical binary reproducibility are optional future enhancements, not current acceptance blockers. Approval is plan-only and does not authorize compiler acquisition/build/installation, generator/parser/build-script/CI implementation, dataset release, runtime integration, or EA/strategy changes. |
+| DG-O20 | zic source identity and release pinning policy | **PROPOSED — OWNER DECISION REQUIRED**: evaluate the official IANA tzcode2026f.tar.gz source archive as the source distribution for building zic, paired by release identity with the already approved tzdb 2026f data source. See Section 33. No archive acquisition, compiler build, toolchain selection, build flags/commands, or implementation is authorized. |
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -2927,3 +2928,90 @@ No numeric or toolchain values are supplied as defaults by this section.
 - **Required target:** P1, using two clean builds in separate work/output directories within the same controlled environment. Audit Chat may review/recompute retained evidence but this is not an independent rebuild.
 - **Optional future enhancements:** P2 independent rebuild and P3 byte-identical binary reproducibility; neither is a current acceptance blocker.
 - **Implementation boundary:** plan/evidence requirements only; no compiler acquisition/build/installation, generator/parser/build-script/CI implementation, dataset release, runtime integration, EA/strategy changes, or PR #8 changes.
+
+## 33. Proposed zic Source Identity and Version Pinning Policy — DG-O20
+
+**Status:** PROPOSED — Project Owner decision required. This section defines a source-identity policy proposal only.
+
+### 33.1 Purpose and relationship to prior decisions
+
+DG-O20 resolves the source-identity question left OPEN by DG-O18 and DG-O19: which authoritative upstream source distribution should supply the zic compiler source used in the approved Candidate A pipeline.
+
+DG-O20 does not replace the approved timezone-data baseline:
+- DG-O03 remains pinned to the official complete IANA tzdb 2026f distribution archive, tzdb-2026f.tar.lz.
+- DG-O18 remains Candidate A: pinned IANA tzdb source → pinned build-time zic → TZif → Python standard-library parser → canonical CSV + Manifest.
+- DG-O19 remains the provenance and evidence plan, with P1 same-environment repeatability required; P2/P3 optional.
+
+### 33.2 Proposed source identity
+
+**Proposed Candidate A:** use the official IANA release archive tzcode2026f.tar.gz as the source distribution from which the build-time zic executable is built, and use the already approved tzdb-2026f.tar.lz archive as the complete pinned tzdb source/data input under DG-O03.
+
+The two archives are proposed as paired artifacts from the same IANA release identifier, 2026f; they are not interchangeable:
+- tzcode2026f.tar.gz: compiler/code source distribution, including the source from which zic is built.
+- tzdb-2026f.tar.lz: complete tzdb distribution already approved under DG-O03 and retained as the source/data baseline.
+
+This proposal is based on the IANA tz-announce 2026f release notice, which publishes both archive names, identifies release 2026f with upstream repository commit a6cb1a1cebcc96269a02b25323c1a9424e3349a8, and publishes a SHA-512 checksum and detached GPG signature for tzcode2026f.tar.gz. The release notice also cautions about older zic versions 2023d through 2026a when compiling newer timezone data in default slim mode. The notice is evidence for candidate identity and release relationship, not proof that any archive has been acquired or locally verified.
+
+Reference:
+- IANA tz-announce 2026f release notice: https://lists.iana.org/hyperkitty/list/tz-announce%40iana.org/latest?page=1
+- Official IANA code archive: https://www.iana.org/time-zones/repository/releases/tzcode2026f.tar.gz
+- Official IANA detached signature: https://www.iana.org/time-zones/repository/releases/tzcode2026f.tar.gz.asc
+- Upstream source repository/tag: https://github.com/eggert/tz/tree/2026f
+
+### 33.3 Required identity and verification evidence
+
+If Candidate A is approved, a future separately authorized acquisition/build plan MUST:
+1. Acquire only the versioned official IANA archive URL; MUST NOT use a moving latest alias.
+2. Verify the detached upstream signature using an explicitly validated IANA release-signing key and documented trust procedure. Key identity and trust validation evidence MUST be retained; this section does not pre-approve a keyring or key-management mechanism.
+3. Verify the published SHA-512 checksum from the release notice and independently compute SHA-256 and byte length from the acquired archive for the project source lock.
+4. Record the archive filename, release identifier, acquisition URL, signature result, signing-key fingerprint, published SHA-512, locally computed SHA-256, byte length, and acquisition timestamp.
+5. Inspect the archive inventory and identify the exact zic source files and any build inputs; do not infer file membership from the archive name.
+6. Demonstrate that the tzcode2026f and tzdb-2026f artifacts correspond to the same official 2026f release lineage. Record the upstream release notice and commit/tag relationship.
+7. Preserve both source archives as immutable, separately identified inputs. Do not silently substitute files from a host installation, operating-system package, another tzcode release, or an unpinned repository checkout.
+8. Keep the compiler source archive identity separate from the timezone data archive identity in all provenance records and evidence manifests.
+
+A successful checksum comparison alone does not establish upstream authenticity; signature verification and trust-key validation remain distinct evidence.
+
+### 33.4 Compatibility and compiler qualification
+
+The 2026f release identity is the proposed source baseline, not a blanket assertion that every compiler option or TZif output is correct for this project.
+
+Before the compiler is accepted:
+- build provenance MUST satisfy DG-O19, including P1 repeatability;
+- the compiler's source revision and binary digest MUST be bound to the exact acquired tzcode2026f.tar.gz bytes;
+- qualification MUST exercise the full DG-O04 zone/alias inventory and coverage interval, including recurring future rules through 2051;
+- TZif outputs MUST pass DG-O18 parser, structural, semantic, alias, boundary, and independent-reference tests;
+- any release-specific warning or compatibility concern MUST be addressed by measured evidence. Compiler flags MUST NOT be guessed from release notes or selected in this policy decision.
+
+The IANA release notice's warning about older compiler versions is a reason to avoid arbitrary host/system zic binaries; it does not by itself establish the required compiler options or prove Candidate A's end-to-end correctness.
+
+### 33.5 Alternatives and decision framing
+
+- **Candidate A — official version-matched tzcode archive (recommended):** build zic from official IANA tzcode2026f.tar.gz, paired with the DG-O03 tzdb-2026f.tar.lz source/data baseline. This cleanly separates compiler source identity from data-source identity while keeping both pinned to release 2026f.
+- **Candidate B — extract compiler source only from the DG-O03 complete tzdb archive:** use the exact zic source files contained in tzdb-2026f.tar.lz, if archive inspection proves that it contains the complete source and build inputs needed. This minimizes the number of source archives but requires evidence of archive contents and build completeness.
+- **Reject / defer:** do not select a compiler source distribution until archive contents, upstream authenticity, and release relationship can be verified. No host/system compiler fallback is permitted.
+
+The recommendation is Candidate A because IANA publishes a distinct versioned tzcode source archive and its detached signature/checksum alongside the matching 2026f data and complete tzdb archives. Candidate B remains technically possible but is not selected by this proposal.
+
+### 33.6 Explicit boundary
+
+Even if DG-O20 is approved, it approves only the source-identity policy. It does NOT:
+- authorize downloading/acquiring either archive or importing it into the repository;
+- establish measured SHA-256 values or byte lengths;
+- validate or install signing keys or create a trust/key-management service;
+- authorize compiling, building, installing, or distributing zic;
+- select a bootstrap compiler, OS, architecture, build toolchain, flags, commands, container/VM, or build host;
+- authorize generator/parser/build-script/CI/release automation implementation;
+- authorize TZif generation, timezone dataset signing/publication/installation/activation/rollback;
+- alter DG-O03's approved data archive, DG-O04 inventory/coverage, DG-O05 CSV, DG-O06 Manifest, DG-O07 signature policy, DG-O18 Candidate A, or DG-O19 P1/P2/P3 evidence policy;
+- authorize MQL5 loader, signature verifier, Trusted UTC provider, Broker Profile, Strategy Tester, trading integration, EA source, strategy, parameters, or PR #8 changes.
+
+Any acquisition, trust-key validation, compiler build, toolchain choice, exact build procedure, or implementation requires a separately scoped evidence-backed plan and explicit Owner authorization.
+
+### 33.7 Proposed Owner decision record
+
+- **Decision ID:** DG-O20
+- **Decision:** PENDING — Project Owner review required.
+- **Proposal:** approve Candidate A — official IANA tzcode2026f.tar.gz as the source distribution for building zic, paired with the already approved DG-O03 tzdb-2026f.tar.lz source/data archive; adopt Sections 33.1–33.6 as the source identity and pinning policy.
+- **Owner note:** Not yet provided.
+- **Implementation boundary:** policy approval only; no archive acquisition, signature-key deployment, compiler build/installation, toolchain or build-command selection, generator/parser/CI implementation, dataset release, runtime integration, or EA/strategy changes.
