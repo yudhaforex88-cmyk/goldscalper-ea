@@ -347,3 +347,33 @@ The approved operating model is:
 **Not yet decided:** designated online source/operator, transport, signature or checksum scheme, update cadence, exact local storage path, profile schema, transition dataset format and geographic/timezone coverage, expiry policy values, and offline recovery procedure. These require explicit engineering specification; they are not implied by this Owner decision.
 
 **Implementation boundary:** This approval records the high-level architecture only. It does not authorize B1 source implementation before the PR #8 acceptance/merge gate and B1 implementation-plan gate are satisfied.
+
+
+## 13. Owner decision — IANA timezone/DST source and generated transition dataset
+
+**Decision:** APPROVED — IANA Time Zone Database (tzdb) as the primary source of timezone and DST rules, with a generated, versioned transition dataset bundled for offline runtime.  
+**Decision authority:** Project Owner.  
+**Recorded:** 2026-12-26.  
+**Scope:** B1 engineering architecture only; this is not a strategy or parameter amendment.
+
+The approved direction is:
+
+1. Use IANA tzdb as the authoritative upstream source for timezone identifiers and historical/future timezone transition rules.
+2. Generate a compact transition table suitable for MQL5 runtime consumption. The EA runtime must not need to parse the full upstream tzdb source.
+3. Bundle the generated, versioned transition dataset with the EA distribution so time conversion works offline and remains deterministic in Strategy Tester.
+4. Keep the upstream tzdb release identifier, generator version, generation timestamp, coverage interval, timezone identifiers, source provenance and dataset version as auditable metadata.
+5. Represent transitions explicitly with UTC transition instant, offset before and offset after. Conversion must use the event date and the matched Broker Profile's explicit timezone/offset policy.
+6. Pin the exact generated dataset version in Strategy Tester fixtures and test metadata. Updating tzdb must not silently alter the result of a historical test; a new dataset version requires an explicit test baseline/version change.
+7. Reject unsupported timezone identifiers, insufficient coverage, invalid transition sequences and ambiguous/conflicting Broker Profile mappings. Do not infer timezone from broker name or symbol name.
+8. Continue to apply the approved controlled online synchronization and offline runtime cache policy: updates are validated before activation, activated atomically, and a failed update does not replace a valid active dataset.
+
+**Conversion boundary:** A broker server timestamp is not necessarily a UTC timestamp. The matched Broker Profile must explicitly identify the applicable timezone or fixed-offset policy. Local wall-clock timestamps that fall into a repeated or skipped interval must not be guessed; if the available MT5 event evidence and profile policy cannot uniquely resolve the instant, return UNKNOWN and block dependent new exposure/fills.
+
+**Not yet decided:** exact tzdb release baseline, generator implementation/language, generated file encoding and schema, supported timezone coverage, historical coverage start/end, update cadence, integrity/signature mechanism, and validation fixtures. These are implementation-plan details and must be specified before source implementation.
+
+**Non-goals / boundaries:**
+- This decision does not approve any specific broker's timezone or DST rules.
+- This decision does not establish that all broker server clocks follow an IANA zone; fixed-offset profiles remain possible where explicitly validated.
+- This decision does not authorize online network calls during trading-time conversion.
+- This decision does not change strategy, parameters, GS-PARAM-HASH-V2, CSV schema, F-01/F-02 or other approved Owner decisions.
+- This decision does not authorize B1 source implementation before the PR #8 acceptance/merge gate and B1 implementation-plan gate are satisfied.
