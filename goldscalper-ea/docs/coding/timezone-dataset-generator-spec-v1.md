@@ -350,7 +350,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O06 | Manifest format | **OWNER-APPROVED:** separate UTF-8 ASCII-subset, no-BOM, semicolon-delimited CRLF manifest; fixed `V`, `M`, `Z`, and `L` record types; fixed metadata-key order, sorted zone/alias inventory, strict lexical rules, and canonical byte representation as specified in Section 19. |
 | DG-O07 | Digest/signature policy | **OWNER-APPROVED:** SHA-256 mandatory for source/config/data integrity; detached Ed25519 signature mandatory over exact canonical manifest bytes for bundled and synchronized releases; pinned trusted public-key registry, explicit key IDs and fail-closed verification as specified in Section 20. |
 | DG-O08 | Dataset versioning | **OWNER-APPROVED:** immutable dataset IDs, version-scoped artifact directories, schema compatibility, Broker Profile/Strategy Tester pinning, and atomic activation/eligible rollback policy in Section 21. |
-| DG-O09 | Build integration | **PROPOSED — PENDING OWNER DECISION:** repository paths, stable CLI entry point, isolated Python 3.14.11 CI validation, manually authorized release validation/publication boundary, and immutable artifact/CI evidence retention in Section 22. |
+| DG-O09 | Build integration | **OWNER-APPROVED** (2026-12-26): repository paths, stable CLI entry point, isolated Python 3.14.11 CI validation, manually authorized release-validation/publication boundary, and immutable artifact/CI evidence retention as specified in Section 22. |
 | DG-O10 | Golden corpus governance | Approve fixture locations, update procedure and Owner baseline authority |
 | DG-O11 | Validity/expiry policy | Define how data coverage/expiry interacts with profile validity and offline cache |
 | DG-O12 | Runtime packaging boundary | Define how dataset artifact is bundled, pinned by Strategy Tester and handed to the runtime loader |
@@ -1135,12 +1135,12 @@ Before DG-O08 can be marked accepted:
 The Owner approval settles the DG-O08 versioning and artifact-governance policy only. All acceptance evidence in Section 21.9 remains mandatory before implementation acceptance. This decision does not authorize dataset generation, release packaging, signing/verifying implementation, active-pointer implementation, Broker Profile implementation, MQL5 runtime implementation, or broker dataset deployment.
 
 
-## 22. Proposed build integration and artifact-retention policy — DG-O09
+## 22. Owner-approved build integration and artifact-retention policy — DG-O09
 
-**Status:** TECHNICAL RECOMMENDATION — PENDING OWNER DECISION  
+**Status:** OWNER-APPROVED  
 **Recorded:** 2026-12-26
 
-### 22.1 Recommendation summary
+### 22.1 Approved build-integration summary
 
 Adopt a repository-local generator layout with one stable command-line entry point, a dedicated timezone-dataset CI job using the exact Owner-approved Python 3.14.11 toolchain, and a separate manually authorized release-validation path. Keep generation and verification reproducible and offline after the pinned source archive is provisioned.
 
@@ -1306,15 +1306,16 @@ Before DG-O09 can be marked accepted:
 14. Verify the workflow cannot deploy, activate, or alter Broker Profiles/Strategy Tester baselines.
 15. Produce a scope/diff audit proving no strategy, parameter, EA runtime, CSV schema, prior fixture, or previously published dataset was changed by the build-integration work.
 
-### 22.10 Owner disposition required
+### 22.10 Owner decision record
 
-DG-O09 remains **OPEN** until the Project Owner explicitly approves or changes:
+- **Decision ID:** DG-O09
+- **Decision date:** 2026-12-26
+- **Authority:** Project Owner
+- **Decision:** **APPROVED — entire recommendation**
+- **Owner note:** Tidak ada.
 
-- the repository paths and source-archive version-control location in Section 22.2;
-- the single stable CLI entry point and its argument/mode contract in Section 22.3;
-- the dedicated Python 3.14.11 CI job and its relationship to the existing Python 3.13 general CI job;
-- the manual release-validation workflow and its signing/publication boundary;
-- the canonical immutable dataset retention policy and proposed 30-day retention for non-canonical CI artifacts;
-- the permissions, failure behavior, and acceptance evidence in Sections 22.7–22.9.
+The Project Owner approves the complete build-integration and artifact-retention policy in Sections 22.1–22.8 without modification. This approval includes the repository layout, stable CLI contract, dedicated Python 3.14.11 CI job alongside the existing Python 3.13 general CI job, manual release-validation boundary, separate DG-O07 signing process, immutable canonical dataset retention, proposed 30-day retention for non-canonical CI artifacts, and the stated permission/failure controls.
 
-**No implementation is authorized by this proposal.** In particular, it does not authorize adding generator code, source archives, configuration files, fixtures, workflow changes, signing/verifying tools, release artifacts, runtime integration, dataset activation, or broker deployment.
+The acceptance evidence in Section 22.9 remains mandatory. This policy approval does not itself establish implementation acceptance, generator acceptance, release eligibility, runtime compatibility, or B1 acceptance. Each required evidence item must be produced and reviewed at its applicable implementation gate.
+
+**Implementation boundary:** DG-O09 approval establishes the policy baseline but does not, by itself, authorize implementation or publication. Generator code, source archive acquisition/commit, configuration, fixtures, CI/release workflow changes, signing/verifying components, release artifacts, runtime integration, dataset activation, Broker Profile changes, Strategy Tester baseline changes, and broker deployment remain subject to their applicable implementation authorization and acceptance gates.
