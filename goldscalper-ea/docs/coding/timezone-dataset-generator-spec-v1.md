@@ -353,7 +353,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O09 | Build integration | **OWNER-APPROVED** (2026-12-26): repository paths, stable CLI entry point, isolated Python 3.14.11 CI validation, manually authorized release-validation/publication boundary, and immutable artifact/CI evidence retention as specified in Section 22. |
 | DG-O10 | Golden corpus governance | **OWNER-APPROVED** (2026-12-26): adopt the complete golden corpus taxonomy, independent expected-result provenance, immutable baseline/update controls, CI controls, Owner authority, and acceptance evidence in Section 23. |
 | DG-O11 | Validity/expiry policy | **OWNER-APPROVED** (2026-12-26): adopt the complete dataset/Profile validity separation, no automatic dataset wall-clock expiry, explicit Profile validity intervals, trusted-UTC evidence requirements, offline last-known-good/revocation controls, fail-closed exposure handling, recovery sequence, and acceptance evidence in Section 24. |
-| DG-O12 | Runtime packaging boundary | Define how dataset artifact is bundled, pinned by Strategy Tester and handed to the runtime loader |
+| DG-O12 | Runtime packaging boundary | **PROPOSED — Owner decision required** (2026-12-26): adopt the immutable three-file directory package, exact-version Strategy Tester pinning, explicit runtime-loader handoff, package isolation, and pre-use validation boundary in Section 25 |
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -1665,3 +1665,167 @@ The Project Owner approves the complete validity and expiry policy in Sections 2
 The acceptance evidence in Section 24.9 remains mandatory. This policy approval does not itself establish runtime implementation acceptance, dataset release eligibility, runtime compatibility, Broker Profile acceptance, or B1 acceptance. Each required evidence item must be produced and reviewed at its applicable implementation gate.
 
 **Implementation boundary:** DG-O11 approval establishes the validity/expiry policy only. It does not authorize generator implementation, runtime validity/expiry code, cache/revocation transport, signature-verifier changes, dataset publication, activation/rollback implementation, Broker Profile changes, Strategy Tester baseline changes, or broker deployment. Those activities remain subject to separate implementation authorization and their applicable acceptance gates. DG-O01 through DG-O10 remain unchanged.
+
+
+
+## 25. Proposed runtime packaging boundary — DG-O12
+
+**Status:** PROPOSED — OWNER DECISION REQUIRED  
+**Recorded:** 2026-12-26  
+**Decision authority:** Project Owner
+
+### 25.1 Purpose and scope
+
+Define the boundary between an immutable timezone dataset release, its distribution/runtime package, Strategy Tester fixture pinning, and the MQL5 runtime-loader handoff.
+
+DG-O12 is a packaging and interface policy. It does not implement a loader, choose a production filesystem path, approve a Broker Profile, create or sign a dataset release, or activate a dataset.
+
+This proposal MUST preserve the Owner-approved contracts in DG-O05 through DG-O11. It MUST NOT change timezone semantics, dataset bytes, manifest/signature bytes, schema identifiers, dataset-version grammar, broker mapping, trading schedules, strategy, parameters, or CSV schema.
+
+### 25.2 Canonical package form
+
+**Proposed recommendation: use the immutable version-scoped directory itself as the v1 runtime package. Do not introduce a ZIP, TAR, installer, executable, or other wrapper archive as a required v1 runtime format.**
+
+The package directory MUST have this exact structure:
+
+    <runtime-package-root>/
+      <dataset_version>/
+        timezone-transitions-v1.csv
+        timezone-manifest-v1.csv
+        timezone-manifest-v1.sig
+
+The directory name MUST equal the exact `dataset_version` in the manifest. The package MUST contain exactly the three DG-O08 files, with their canonical filenames and byte-for-byte contents preserved. The package MUST NOT contain a mutable `latest` alias, active pointer, alternate copy, extracted temporary file, profile file, trust registry, executable, or unrelated payload inside the version directory.
+
+The canonical repository release remains `timezone-datasets/<dataset_version>/`. A runtime package is a byte-preserving distribution copy of that canonical directory, not a second authority or a regenerated dataset. Its three files MUST match the canonical release byte-for-byte. Any future archive or installer wrapper would be an optional transport envelope only; it MUST NOT replace this directory contract or change the three inner artifact bytes. Introducing a mandatory archive format requires a separately versioned and reviewed packaging contract.
+
+### 25.3 Package identity and integrity
+
+A package MUST be identified by the exact immutable `dataset_version`; a release label, tzdb release name, directory timestamp, or `latest` reference is insufficient.
+
+Before a package is accepted for runtime use, the consumer MUST:
+1. Resolve one explicit dataset-version directory under the configured package root.
+2. Reject path traversal, absolute manifest paths, symlinks or redirections that escape the selected version directory, ambiguous duplicate files, missing files, and unexpected files within the version directory.
+3. Require the exact three DG-O08 filenames and verify that the directory name matches the manifest `dataset_version`.
+4. Verify the manifest's canonical byte representation and schema identity under DG-O06.
+5. Verify the detached Ed25519 signature over the exact canonical manifest bytes under DG-O07, using the approved trusted-key registry and explicit key ID.
+6. Verify the transition-data SHA-256 and byte length against the manifest, and verify all DG-O05/DG-O06 cross-artifact counts, identities, ordering, and semantic invariants.
+7. Compare the resulting identities against the expected pin supplied by the consuming context (Strategy Tester fixture or approved runtime/Profile selection).
+8. Complete all validation before exposing parsed transition data to conversion logic.
+
+Any missing, extra, mismatched, malformed, unsigned, untrusted, revoked, incompatible, or partially copied artifact MUST produce an explicit INVALID/UNKNOWN result and MUST NOT be accepted as a usable package. There is no unsigned fallback, digest-only acceptance, silent version substitution, or best-effort schema downgrade.
+
+A byte-preserving package-copy operation MUST verify source and destination identities after copying. A partial copy MUST remain an inactive candidate and MUST NOT be mistaken for an installed or active package.
+
+### 25.4 Runtime package location and isolation
+
+The package root MUST be an explicitly configured, application-controlled location that the runtime loader can access in both normal terminal execution and Strategy Tester execution. The exact operating-system path, MT5 terminal data-folder mapping, deployment automation, and access-control mechanism remain implementation details and MUST be proven on supported MT5 environments before runtime acceptance.
+
+The loader MUST resolve files only beneath the explicitly selected package root and exact dataset-version directory. It MUST NOT search arbitrary directories, use the host operating-system timezone database, fetch files from the network, invoke a shell command, or load a DLL/executable to obtain timezone data under this DG-O12 proposal.
+
+Canonical repository artifacts, staged package candidates, installed immutable package versions, and the mutable active-version selection MUST remain separate:
+- repository artifacts are the reviewed canonical release source;
+- staging is temporary and isolated;
+- installed package version directories are immutable byte-preserving copies;
+- active-version selection is a separate control record and MUST NOT be stored inside an immutable dataset directory.
+
+Installing a new package MUST NOT overwrite or mutate an existing version directory. A package with an existing version identifier but different bytes is a hard collision and MUST be rejected. Activation/rollback remains governed by DG-O08 and DG-O11 and must switch only an eligible reference after full validation; it must not rewrite package contents.
+
+### 25.5 Strategy Tester exact pin and preflight
+
+Every Strategy Tester fixture, optimization/replay job, or historical validation record that depends on timezone conversion MUST carry an explicit package pin containing, at minimum:
+
+- exact `dataset_version`;
+- exact manifest SHA-256;
+- exact transition-data SHA-256 and byte length;
+- exact signature-file SHA-256 or equivalent immutable signature-byte identity;
+- manifest and transition-data schema identifiers/versions;
+- signing key ID and expected signature-verification status;
+- trust-registry version/snapshot identity;
+- relevant Broker Profile ID/revision and its exact dataset/timezone mapping identity.
+
+The Strategy Tester MUST resolve the exact pinned version and verify all pinned identities before a test begins. A missing package, mismatched digest, unsupported schema, invalid signature/trust state, revoked version/key, or invalid Profile binding MUST fail preflight with an explicit diagnostic. It MUST NOT substitute another dataset, resolve `latest`, use whichever version happens to be active, or continue with a host-local timezone fallback.
+
+The fixture's expected pin is authoritative for that test run. A mutable active-version pointer MUST NOT override or rewrite the fixture pin. Historical test fixtures and package references MUST remain reproducible under DG-O09 retention and DG-O08 immutable-version rules.
+
+### 25.6 Runtime-loader handoff contract
+
+The runtime loader MUST receive an explicit selection context from its caller. The context MUST identify:
+- the exact package root and `dataset_version` to load;
+- the expected manifest/data/signature identities required by the caller;
+- the supported manifest/data schema pairing;
+- the trust-registry identity used for signature verification; and
+- the source of the selection (Strategy Tester fixture or approved runtime selection), so diagnostics can distinguish test pinning from live runtime selection.
+
+The loader MUST NOT infer the dataset version from broker name, server name, symbol, current offset, host timezone, directory enumeration order, modification time, or a mutable `latest` alias.
+
+On success, the loader may expose an immutable validated dataset handle containing the exact dataset and schema identities, verified artifact digests, trust/signature result, coverage interval, and an explicit VALID status. Conversion code MUST consume this validated handle rather than reopen arbitrary files or resolve a different version independently.
+
+On failure, the loader MUST return a typed failure classification that preserves the DG-O11 validity dimensions (artifact integrity/authenticity, identity/schema compatibility, coverage, Profile binding, trusted UTC evidence, and revocation/operational status). It MUST NOT return a partially initialized handle or a plausible default offset.
+
+The exact MQL5 function signatures, data structures, error-code enumeration, memory ownership, file-handle lifetime, concurrency behavior, and reload interface remain implementation design items. They require a separately reviewed runtime-loader contract before coding.
+
+### 25.7 Separation from Broker Profile and trust data
+
+The timezone dataset package MUST contain timezone transition data and its DG-O06 manifest and DG-O07 signature only. Broker Profile records, broker/server identity mappings, timestamp-convention rules, session schedules, rollover/weekly-close policies, trusted UTC source state, revocation state, and public-key trust-registry contents MUST remain separate controlled inputs.
+
+A Broker Profile MUST explicitly bind to the exact immutable `dataset_version` and expected artifact identity under DG-O08/DG-O11. The loader MUST validate that binding; possession of a valid dataset package MUST NOT be treated as evidence that the broker uses the packaged zone or that the broker timestamp is UTC.
+
+A fixed-offset Profile remains a separately approved policy and MUST NOT be packaged as, or inferred from, an IANA timezone dataset. Profile validity, trusted UTC, and revocation checks remain separate validity dimensions and MUST NOT be collapsed into package-integrity success.
+
+### 25.8 Offline, cache, activation, and recovery boundary
+
+A previously installed package MAY be used offline only when the exact package has already passed complete validation and all applicable DG-O11 conditions remain VALID. The runtime MUST NOT treat directory presence, a previous successful file open, or a cached parsed offset as sufficient proof of current eligibility.
+
+No automatic fallback to another dataset version is permitted. A candidate package MUST be fully copied and validated before it can become eligible for activation. A failed candidate MUST leave the currently selected eligible package untouched. Revocation and signing-key trust changes override ordinary cache availability as specified in DG-O11.
+
+If the selected package becomes unavailable, corrupt, incompatible, revoked, outside coverage, or otherwise unprovable, timezone-dependent new exposure decisions and affected pending fills MUST fail closed under DG-O11. Existing-position handling remains subject to the independently approved F-01/F-02/G-21 and ownership-safe contracts; package failure does not authorize unsafe close, modify, reverse, or aggregate actions.
+
+Recovery requires positive revalidation of the exact package, trust state, Profile binding, and trusted UTC evidence. Reconnection, recopying files, or finding another version on disk does not by itself restore VALID status.
+
+### 25.9 Explicitly excluded capabilities
+
+This proposal does not authorize:
+- network download, automatic update, remote package registry, or runtime transport;
+- ZIP/TAR extraction, installer, self-updater, or package manager implementation;
+- DLL, external executable, shell process, or new runtime dependency;
+- private-key storage, signing service, or signing inside the EA/terminal/Strategy Tester;
+- runtime mutation of canonical or installed immutable dataset directories;
+- automatic dataset selection, silent version upgrade/downgrade, or unpinned fallback;
+- Broker Profile production values or broker-specific deployment;
+- Strategy Tester fixture/baseline mutation;
+- activation, rollback, cache, or revocation implementation;
+- changes to EA source, strategy, parameters, parameter hash, CSV schema, or existing approved governance decisions.
+
+Any excluded capability requires its own explicit design, security review, authorization, and acceptance evidence before implementation.
+
+### 25.10 Acceptance evidence required for DG-O12
+
+Before DG-O12 can be marked accepted, provide at minimum:
+
+1. A reviewed runtime package layout and exact three-file membership test.
+2. Evidence that packaged artifact bytes match the canonical immutable repository release byte-for-byte.
+3. Positive and negative tests for directory/version/manifest identity matching and rejection of extra, missing, duplicate, redirected, or path-escaping files.
+4. Tests proving manifest canonicalization and Ed25519 verification use the exact canonical manifest bytes and approved key-registry identity.
+5. Tests for transition-data digest, byte length, schema, count, ordering, semantic, and cross-artifact mismatch rejection.
+6. Tests proving package-copy interruption or partial installation cannot become eligible or active.
+7. Collision tests proving an existing immutable version directory cannot be overwritten or mixed with another release.
+8. Strategy Tester preflight evidence proving exact dataset, manifest, data, signature, schema, trust-registry, and Profile identities are pinned and verified.
+9. Negative Strategy Tester tests proving missing, invalid, revoked, or mismatched pins fail without latest-version, active-pointer, host-timezone, or alternate-dataset fallback.
+10. Runtime-loader contract and tests proving the caller supplies an explicit selection context and the loader exposes only a fully validated immutable handle.
+11. Tests proving loader failure returns a typed, dimension-specific result and never a default or partially initialized offset.
+12. Isolation evidence showing canonical repository, staging, installed package versions, and mutable active selection cannot overwrite or contaminate one another.
+13. Offline/cache/revocation/recovery tests consistent with DG-O11, including eligible last-known-good use and rejection of revoked or unprovable packages.
+14. MT5 terminal and Strategy Tester environment evidence for package-root accessibility and deterministic resolution on every supported platform/configuration.
+15. A scope/diff audit confirming DG-O12 does not alter DG-O01 through DG-O11, G-01…G-30, strategy, parameters, parameter hash, CSV schema, Broker Profile production values, or existing Strategy Tester baselines.
+
+### 25.11 Formal Owner decision record
+
+- **Decision ID:** DG-O12
+- **Decision date:** Pending Owner decision
+- **Authority:** Project Owner
+- **Decision:** **PENDING — no approval recorded**
+- **Owner note:** Pending.
+
+The Project Owner is asked to decide whether to approve the complete recommendation in Sections 25.1–25.10. Any requested modification should be recorded explicitly before the decision is marked approved.
+
+**Implementation boundary:** recording or approving DG-O12 policy does not itself authorize package generation, signing, release publication, installation, runtime-loader implementation, Strategy Tester baseline changes, activation/rollback implementation, Broker Profile changes, or broker deployment. All Section 25.10 evidence remains mandatory at its applicable implementation gate. DG-O01 through DG-O11 remain unchanged.
