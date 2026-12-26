@@ -357,6 +357,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O13 | Runtime loader contract | **OWNER-APPROVED** (2026-12-26): adopt the MQL5 loader/conversion boundary, explicit caller pin, typed status taxonomy, validation sequence, immutable handle lifecycle, strict parser/lookup semantics, diagnostics, and platform-proof gates in Section 26. Approval does not authorize implementation or a verifier component. |
 | DG-O14 | Trusted UTC provider contract | **OWNER-APPROVED** (2026-12-26): adopt explicit provider/source identity, immutable UTC snapshots, precision and uncertainty evidence, monotonic freshness/discontinuity validation, source-conflict handling, conservative Profile/dataset/schedule boundary checks, offline/recovery rules, typed diagnostics, fail-closed behavior, and acceptance gates in Section 27. Approval does not select a production provider or authorize runtime implementation, network transport, or new dependencies. |
 | DG-O15 | Trusted UTC source and provider architecture | **OWNER-APPROVED** (2026-12-26): adopt the layered Trusted UTC Authority → replaceable Provider Adapter → Validation Engine → immutable Snapshot → GoldScalper Time Context → Trading Gate architecture; keep provider acquisition separate from order authorization; require explicit source selection, monotonic continuity, trust-boundary controls, broker-agnostic Profile mapping, and the acceptance gates in Section 28. Approval does not select a production provider/transport or authorize runtime implementation, deployment, or new dependencies. |
+| DG-O16 | Trusted UTC quantitative validity thresholds and measurement protocol | **OWNER-APPROVED** (2026-12-26): adopt a measurable, evidence-based threshold model for sample age, UTC uncertainty, source disagreement, holdover drift, offline age, and monotonic continuity; define conservative uncertainty budgeting, status classification, boundary testing, and fail-closed behavior in Section 29. Approval does not assign speculative numeric limits, select a provider, or authorize runtime implementation. |
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -2357,3 +2358,139 @@ Any such capability requires a separate technical and security design, explicit 
 The Project Owner approves the complete DG-O15 Trusted UTC Source and Provider Architecture recommendation in Sections 28.1–28.10 without modification. The approved direction is the layered architecture with a replaceable Provider Adapter and explicit separation of authority, acquisition, validation, immutable evidence, Time Context, and trading authorization. No production provider or transport is selected.
 
 **Implementation boundary:** DG-O15 establishes architecture/design direction only. It does not authorize provider selection/deployment, transport activation, service or runtime dependency deployment, source-code implementation, trading integration, Profile/Strategy Tester changes, dataset release/activation, or broker deployment. DG-O01 through DG-O14 remain unchanged.
+
+
+## 29. Owner-approved Trusted UTC Quantitative Validity Thresholds and Measurement Protocol — DG-O16
+
+### 29.1 Purpose and scope
+
+DG-O16 defines how quantitative Trusted UTC validity limits are to be specified, measured, justified, versioned, tested, and enforced. It operationalizes the numeric-threshold work left OPEN by DG-O14 and preserves the layered architecture approved in DG-O15.
+
+This decision approves the measurement and threshold-governance model. It does not assign numeric threshold values without target-provider and target-runtime evidence. An unspecified threshold MUST NOT be silently defaulted or treated as permissive.
+
+### 29.2 Required threshold dimensions
+
+A future versioned Trusted UTC threshold profile MUST explicitly define, where applicable:
+
+1. **Maximum sample age (`MAX_SAMPLE_AGE`)** — maximum elapsed monotonic time since the validated sample acquisition.
+2. **Maximum UTC uncertainty (`MAX_UTC_UNCERTAINTY`)** — maximum justified uncertainty bound for the UTC estimate, with explicit units and interpretation.
+3. **Maximum source disagreement (`MAX_SOURCE_DISAGREEMENT`)** — maximum permitted difference among configured sources, only if an explicitly approved multi-source policy is used.
+4. **Maximum holdover drift (`MAX_HOLDOVER_DRIFT`)** — maximum permitted uncertainty growth while advancing a prior validated snapshot using monotonic elapsed time.
+5. **Maximum offline age (`MAX_OFFLINE_AGE`)** — maximum age during which a previously validated snapshot may remain eligible without acquiring a new source sample, subject to every DG-O11/DG-O14 condition.
+6. **Monotonic continuity constraints (`MONOTONIC_CONTINUITY_LIMIT`)** — supported monotonic identity/epoch, resolution, progression, reset, wrap/overflow, and continuity conditions. This is not a substitute for the age or drift limits.
+
+Each threshold MUST have an explicit value, unit, comparison semantics, applicable provider/adapter/platform scope, policy revision, evidence provenance, and effective status. A missing, unsupported, or unvalidated threshold yields UNKNOWN for any dependent validity decision.
+
+### 29.3 Measurement protocol
+
+All age and elapsed-duration measurements MUST use a validated monotonic time source with an explicit identity/epoch and documented resolution. Host wall-clock and broker server time MUST NOT be used to measure sample age or to repair monotonic discontinuity.
+
+For a sample acquired at monotonic instant (M_a) and evaluated at (M_n):
+
+`sample_age = M_n - M_a`
+
+The calculation is valid only if both readings belong to the same validated monotonic identity/epoch and progression is non-negative, representable, and within the supported continuity contract. Reset, identity change, rollback, unexplained discontinuity, or overflow makes freshness UNKNOWN or DISCONTINUOUS.
+
+Measurements MUST record the runtime/build/platform, provider and adapter identity/version, monotonic source identity and resolution, sample sequence, observation interval, test conditions, and measurement uncertainty. Reported precision MUST NOT exceed the evidence actually obtained.
+
+### 29.4 Uncertainty budget
+
+The conceptual UTC uncertainty interval remains:
+
+`[utc_estimate - U_total, utc_estimate + U_total]`
+
+The threshold profile MUST define a conservative uncertainty budget that accounts for every relevant and evidenced component, including source-reported uncertainty, timestamp resolution/quantization, calibration or synchronization evidence, acquisition/transport effects, and holdover growth.
+
+For worst-case bounded components, the default composition rule MUST be conservative addition:
+
+`U_total = U_source + U_resolution + U_calibration + U_acquisition + U_holdover`
+
+A component may be omitted only when the selected provider's evidence proves it is inapplicable or already included in another non-duplicated component. Correlated or statistically characterized components MUST NOT be combined by root-sum-square or averaging unless a separately reviewed statistical model justifies the assumptions, confidence level, correlation treatment, and tail-risk implications. Unknown uncertainty MUST NOT be represented as zero.
+
+The final `U_total` MUST be compared against the approved `MAX_UTC_UNCERTAINTY`. Equality and rounding behavior MUST be explicit and tested; implementation MUST NOT truncate precision to force a pass.
+
+### 29.5 Holdover drift and offline eligibility
+
+Advancing a previously validated snapshot using monotonic elapsed time is bounded holdover, not an independent UTC source and not an unlimited fallback.
+
+Where the provider/clock evidence supports a justified maximum drift rate (D_{max}), the holdover component MAY be bounded as:
+
+`U_holdover <= D_max × elapsed_monotonic_time`
+
+The drift rate, units, calibration, environmental assumptions, uncertainty, and applicable platform/provider scope MUST be evidenced. If drift cannot be bounded, holdover cannot be considered VALID beyond the evidence-supported instant.
+
+Offline eligibility requires all DG-O11, DG-O14, and DG-O15 conditions to remain VALID, including exact provider/trust-policy identity, prior authentication/integrity, monotonic continuity, uncertainty budget, offline-age bound, and no unresolved conflict, discontinuity, or revocation. `MAX_OFFLINE_AGE` MUST NOT exceed the evidence-supported holdover validity. A connection returning or a process restarting does not by itself restore eligibility.
+
+### 29.6 Source disagreement
+
+A source-disagreement threshold applies only when the separately approved architecture/configuration uses multiple sources. The policy MUST define which sources are required, their trust hierarchy, timestamp normalization, comparison window, uncertainty treatment, and the consequence of missing or contradictory samples.
+
+The comparison MUST account for the uncertainty of both sources; a raw point-estimate difference alone MUST NOT conceal overlapping or incompatible uncertainty intervals. The selected rule MUST be deterministic and versioned.
+
+No majority vote, averaging, nearest-host-clock selection, automatic source substitution, or implicit failover is authorized by DG-O16. If the required source set or disagreement policy is missing, or a conflict exceeds the approved rule, the result is CONFLICT/UNKNOWN. A single-source configuration remains subject to source authentication, integrity, freshness, uncertainty, and continuity validation.
+
+### 29.7 Status classification and boundary semantics
+
+The implementation MUST preserve DG-O11/DG-O14 dimension-specific statuses. At minimum:
+
+- `UTC_VALID`: every required measurement and threshold is present, supported, and within its approved limit.
+- `UTC_STALE`: sample age exceeds `MAX_SAMPLE_AGE`, or the applicable offline-age limit.
+- `UTC_UNCERTAIN`: the justified total uncertainty exceeds `MAX_UTC_UNCERTAINTY`, or cannot be bounded.
+- `UTC_CONFLICT`: required source disagreement violates the explicitly approved policy.
+- `UTC_DISCONTINUOUS`: monotonic identity/epoch or progression fails its validated continuity contract.
+- `UTC_UNKNOWN`: required threshold, evidence, unit, provenance, or supported measurement is missing or not validated.
+- Existing DG-O14 states for unauthenticated, unavailable, and internal errors remain distinct and MUST NOT be collapsed into VALID.
+
+All comparisons MUST define inclusive/exclusive semantics and exact-boundary behavior. Tests MUST cover just below, exactly at, and just above each threshold, including representational precision and rounding. No implementation may round, clamp, saturate, or truncate an out-of-bound measurement into an in-bound value.
+
+For Profile validity, dataset coverage, session, rollover, and weekly interruption, the full uncertainty interval MUST be used as already required by DG-O11/DG-O14. If the interval crosses a decision boundary and safety cannot be proven, dependent new exposure and affected pending fills remain blocked.
+
+### 29.8 Evidence-based threshold selection and versioning
+
+DG-O16 deliberately does not prescribe numeric values. Numeric values MUST be proposed only after:
+
+1. The candidate provider/adapter and its supported platform behavior are known and independently evidenced.
+2. Target MT5 terminal/build and operating environment are defined.
+3. Source precision, timestamp resolution, uncertainty, acquisition latency, calibration and trust evidence are measured.
+4. Monotonic source resolution, identity, reset/wrap behavior, drift and continuity are measured on each supported target platform.
+5. Normal, degraded, offline, conflict, restart, recovery and boundary conditions are tested.
+6. Risk analysis considers effects on dataset coverage, Profile validity, session/rollover, weekly interruption, and the approved fail-closed policy.
+
+Thresholds MUST be versioned in an explicit policy/profile identity. Any change to values, units, comparison semantics, source set, drift model, supported platform, or measurement method requires a new revision, reason, evidence package, impact analysis, regression tests, and explicit Owner approval before it can govern runtime behavior. There MUST be no permissive fallback when a revision is missing or unsupported.
+
+### 29.9 Acceptance evidence required for DG-O16
+
+Before DG-O16 can be marked implementation-accepted, provide at minimum:
+
+1. Versioned threshold-profile schema with every required dimension, unit, comparison rule, scope, provenance, and revision identity.
+2. Provider-specific source precision, resolution, timestamp, authentication, uncertainty, calibration and acquisition evidence.
+3. Monotonic-clock/platform measurement report covering identity, resolution, progression, reset, rollback, wrap/overflow and discontinuity.
+4. Sample-age tests using monotonic elapsed time, including negative, reset, identity-change and overflow cases.
+5. Uncertainty-budget derivation with component provenance, non-duplication analysis, conservative composition, and unknown-component behavior.
+6. Holdover drift measurements and justified upper-bound model, or evidence that holdover is prohibited for the selected provider/platform.
+7. Offline-age and last-known-good tests at just below, exactly at, and just above the approved limit, including revocation and lost-monotonic-continuity cases.
+8. Source-disagreement tests for the approved source configuration, or proof that an unconfigured secondary source cannot be silently substituted.
+9. Boundary tests for every threshold at below/equal/above values with exact units, precision and rounding behavior.
+10. Profile, dataset coverage, session, rollover, and weekly-interruption uncertainty-interval tests consistent with DG-O11/DG-O14 and without changing G-02/G-06/G-21.
+11. UTC status classification tests proving missing thresholds/evidence cannot produce UTC_VALID.
+12. Restart, outage, reconnection, source change, trust-policy change and recovery/revalidation tests.
+13. Deterministic Strategy Tester fixtures pinning provider, adapter, platform assumptions, threshold-profile revision, and trust-policy identity.
+14. Supported MT5 build/platform evidence, independent technical/security review, diagnostics/privacy tests, and scope/diff audit proving no unauthorized change to strategy, parameters, parameter hash, CSV schema, Broker Profile production values, existing Strategy Tester baselines, or PR #8.
+
+### 29.10 Explicit implementation boundary
+
+DG-O16 approval does NOT assign numeric values to any threshold; select or approve a production provider, time authority, source set, adapter, or transport; activate NTP, PTP, HTTPS/API, network sockets, IPC, or any other transport; deploy a local service/sidecar, DLL, executable, shell process, or new runtime dependency; implement threshold evaluation, monotonic-clock adapters, provider code, MQL5 interfaces, or trading integration; modify production trust/revocation configuration; change Broker Profile production values/mappings/schedules; mutate Strategy Tester fixtures/baselines; generate, sign, publish, install, activate, or roll back timezone datasets; or change strategy, parameters, parameter hash, CSV schema, EA source, or PR #8.
+
+Any such implementation, provider/platform selection, or numeric threshold proposal requires its own evidence-backed design and explicit Owner authorization. The approvals DG-O01 through DG-O15 remain unchanged.
+
+### 29.11 Formal Owner decision record
+
+- **Decision ID:** DG-O16
+- **Decision date:** 2026-12-26
+- **Authority:** Project Owner
+- **Decision:** **APPROVED — entire recommendation**
+- **Owner note:** Tidak ada.
+
+The Project Owner approves the complete DG-O16 Trusted UTC Quantitative Validity Thresholds and Measurement Protocol recommendation in Sections 29.1–29.10 without modification. This approval establishes the measurement, evidence, threshold-governance, status-classification, and fail-closed model only. It deliberately assigns no speculative numeric values.
+
+**Implementation boundary:** DG-O16 does not authorize numeric threshold activation, production provider/transport selection, provider or monotonic-clock implementation, new runtime dependencies, MQL5/trading integration, Profile or Strategy Tester changes, dataset release/activation, or broker deployment. DG-O01 through DG-O15 remain unchanged.
