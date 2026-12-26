@@ -292,3 +292,16 @@ Any excluded implementation or deployment requires a separate technical/security
 - **Next work:** no DG-O17 proposal has been approved or scoped. Await a separately framed Owner decision before proceeding.
 
 **Checkpoint update record:** DG-O16 approval and exact verified specification commit/blob recorded on 2026-12-26. This checkpoint remains living continuity documentation; immutable audit/evidence files must not be rewritten.
+
+
+### 10.8 DG-O17 Owner approval and verified specification state — 2026-12-26
+
+- **Decision:** DG-O17 — Monotonic Clock Source, Identity and Continuity Contract — **APPROVED, entire recommendation**.
+- **Owner note:** “Apakah perlu sedetail ini untuk pengukuran waktu?” The approved contract retains sufficient design detail for measurable lifecycle/continuity guarantees while preferring the simplest implementation that demonstrably satisfies the contract.
+- **Canonical specification:** `goldscalper-ea/docs/coding/timezone-dataset-generator-spec-v1.md`, branch `docs/implementation-traceability-v1`.
+- **Formal record:** Section 30.11; decision matrix row DG-O17 = OWNER-APPROVED.
+- **Approved direction:** provider-agnostic monotonic-clock adapter; explicit source and epoch identity; lifecycle-aware continuity; detection/rejection of rollback, reset, stall, wrap/overflow, and unsupported resolution; no wall-clock or broker-time fallback.
+- **Source selection:** OS monotonic clock, MT5 runtime counter, and dedicated local service remain candidates only. No production source is selected. Prefer the simplest source/adapter that passes target-platform evidence; do not introduce a dedicated service without demonstrated need.
+- **Integration:** DG-O16 age/offline/holdover calculations may use only readings accepted by the DG-O17 continuity contract. Numeric thresholds remain separately OPEN under DG-O16.
+- **Implementation boundary:** DG-O17 does not authorize source selection/deployment, local service/DLL/executable/IPC/network transport/new dependency, MQL5/source implementation, Trusted UTC provider changes, numeric thresholds, Profile/Strategy Tester changes, dataset release/activation, strategy/parameter/CSV/EA source changes, or PR #8.
+- **Next work:** any implementation/source selection or numeric tolerance proposal requires target-platform evidence and a separate explicit Owner authorization. DG-O01–DG-O17 are policy approvals only; no implementation authorization is implied.
