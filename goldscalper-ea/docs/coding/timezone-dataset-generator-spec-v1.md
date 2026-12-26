@@ -345,7 +345,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O01 | Exact Python version | **OWNER-APPROVED: Python 3.14.11** (2026-12-26). Exact build/platform identity remains to be recorded in the implementation plan. |
 | DG-O02 | Dependency strategy | **OWNER-APPROVED: Python standard library only** for generator runtime dependencies (2026-12-26). Any external tzdb compiler/tool remains separately pinned and governed. |
 | DG-O03 | tzdb baseline | **OWNER-APPROVED: IANA tzdb 2026f**, official complete distribution archive `tzdb-2026f.tar.lz` (2026-12-26). Exact archive SHA-256 and byte length must be measured from the acquired official archive and recorded in the source lock before use. |
-| DG-O04 | Timezone coverage | **PROPOSED — PENDING OWNER DECISION:** include all named IANA Zone and Link identifiers in the tzdb 2026f default distribution (excluding the `Factory` unknown-time placeholder); preserve Link aliases through an explicit versioned alias-to-target map; UTC coverage `[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`. |
+| DG-O04 | Timezone coverage | **OWNER-APPROVED** (2026-12-26): all named IANA Zone/Link identifiers from tzdb 2026f default build inputs, excluding `Factory`; explicit versioned Link alias-to-target map; UTC coverage `[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`. |
 | DG-O05 | Physical output format | Select MQL5-compatible encoding/delimiter and baseline-offset representation |
 | DG-O06 | Manifest format | Select canonical JSON/other serialization and canonicalization rules |
 | DG-O07 | Digest/signature policy | Select mandatory digest algorithm and whether signed releases are required |
@@ -488,14 +488,14 @@ The Owner approval selects the upstream release and archive family only. It does
 **Integrity gate remains mandatory:** no SHA-256 value is recorded or assumed until the exact official archive bytes are acquired and hashed. The measured digest and byte length must be committed in the source-lock record and verified against the archive's internal `version` file before any build consumes it. No generator implementation is authorized by this decision.
 
 
-## 17. Proposed timezone identifier and UTC coverage baseline — DG-O04 (pending Owner decision)
+## 17. Owner-approved timezone identifier and UTC coverage baseline — DG-O04
 
-**Status:** TECHNICAL RECOMMENDATION — NOT YET OWNER-APPROVED  
+**Status:** OWNER-APPROVED BASELINE  
 **Recorded:** 2026-12-26
 
 ### 17.1 Supported IANA identifier set
 
-**Recommendation:** Include every named IANA `Zone` and `Link` identifier supplied by the standard/default build inputs of the pinned tzdb 2026f complete distribution. Do not limit the dataset to `zone1970.tab` alone: IANA describes that file as an exhaustive geographic-name list but also explicitly as a subset of the timezone data. The tzdb `backward` source provides compatibility links; the `etcetera` source provides names including `Etc/UTC` and fixed-offset `Etc/GMT...` identifiers.
+**Owner-approved rule:** Include every named IANA `Zone` and `Link` identifier supplied by the standard/default build inputs of the pinned tzdb 2026f complete distribution. Do not limit the dataset to `zone1970.tab` alone: IANA describes that file as an exhaustive geographic-name list but also explicitly as a subset of the timezone data. The tzdb `backward` source provides compatibility links; the `etcetera` source provides names including `Etc/UTC` and fixed-offset `Etc/GMT...` identifiers.
 
 The release-time generator must derive the exact identifier inventory from the pinned 2026f source inputs and write the sorted result into the generation configuration and manifest. No hand-maintained guessed list of broker jurisdictions is required.
 
@@ -524,7 +524,7 @@ This recommendation deliberately favors cross-broker identifier compatibility ov
 
 ### 17.3 UTC coverage interval
 
-**Recommendation:** Use the half-open UTC interval:
+**Owner-approved interval:** Use the half-open UTC interval:
 
 `[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`
 
@@ -560,11 +560,13 @@ Before DG-O04 can be marked accepted:
 7. Include tests proving out-of-coverage timestamps fail closed.
 8. Record exact zone count, alias count, source file inventory, coverage interval, and source digest in the generation manifest.
 
-### 17.6 Owner disposition required
+### 17.6 Formal Owner decision record
 
-DG-O04 remains **OPEN** until the Project Owner explicitly approves or changes:
-- the all-default-build Zone/Link inclusion rule and `Factory` exclusion;
-- the explicit alias-to-target policy;
-- the UTC coverage interval `[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`.
+**Decision date:** 2026-12-26  
+**Authority:** Project Owner  
+**DG-O04:** **APPROVED** — include all named IANA Zone and Link identifiers from the tzdb 2026f default build inputs, excluding `Factory`; preserve Link aliases using an explicit, versioned alias-to-target map; set UTC coverage to `[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`.  
+**Owner note:** Tidak ada.
 
-No generator or MQL5 implementation is authorized by this proposal.
+The approval is limited to identifier scope, alias policy and UTC coverage interval. The exact generated inventory/counts, alias map and coverage evidence must still be produced and validated from the pinned tzdb 2026f source artifact. It does not approve the TZif extraction/compiler method, physical output encoding, manifest serialization, digest/signature policy, generator implementation, or runtime integration.
+
+No generator or MQL5 implementation is authorized by this decision.
