@@ -342,8 +342,8 @@ The following are intentionally unresolved. Do not infer them from this specific
 
 | ID | Open item | Required decision/evidence |
 |---|---|---|
-| DG-O01 | Exact Python version | Pin exact supported minor/patch version and build image/toolchain |
-| DG-O02 | Dependency strategy | Confirm stdlib-only feasibility or approve exact pinned third-party dependencies |
+| DG-O01 | Exact Python version | **OWNER-APPROVED: Python 3.14.11** (2026-12-26). Exact build/platform identity remains to be recorded in the implementation plan. |
+| DG-O02 | Dependency strategy | **OWNER-APPROVED: Python standard library only** for generator runtime dependencies (2026-12-26). Any external tzdb compiler/tool remains separately pinned and governed. |
 | DG-O03 | tzdb baseline | Select initial IANA release and immutable source artifact digest |
 | DG-O04 | Timezone coverage | Approve exact zone identifier list, aliases policy and UTC coverage interval |
 | DG-O05 | Physical output format | Select MQL5-compatible encoding/delimiter and baseline-offset representation |
