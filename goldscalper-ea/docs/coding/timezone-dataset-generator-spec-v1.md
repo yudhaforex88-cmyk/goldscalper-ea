@@ -352,7 +352,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O08 | Dataset versioning | **OWNER-APPROVED:** immutable dataset IDs, version-scoped artifact directories, schema compatibility, Broker Profile/Strategy Tester pinning, and atomic activation/eligible rollback policy in Section 21. |
 | DG-O09 | Build integration | **OWNER-APPROVED** (2026-12-26): repository paths, stable CLI entry point, isolated Python 3.14.11 CI validation, manually authorized release-validation/publication boundary, and immutable artifact/CI evidence retention as specified in Section 22. |
 | DG-O10 | Golden corpus governance | **OWNER-APPROVED** (2026-12-26): adopt the complete golden corpus taxonomy, independent expected-result provenance, immutable baseline/update controls, CI controls, Owner authority, and acceptance evidence in Section 23. |
-| DG-O11 | Validity/expiry policy | Define how data coverage/expiry interacts with profile validity and offline cache |
+| DG-O11 | Validity/expiry policy | **PROPOSED — Owner decision required:** distinguish dataset integrity/eligibility, declared UTC coverage, Broker Profile validity, trusted-clock uncertainty, offline last-known-good cache, revocation, and fail-closed exposure handling as proposed in Section 24. |
 | DG-O12 | Runtime packaging boundary | Define how dataset artifact is bundled, pinned by Strategy Tester and handed to the runtime loader |
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
@@ -1497,3 +1497,179 @@ The Project Owner approves the complete golden corpus governance policy in Secti
 The acceptance evidence in Section 23.9 remains mandatory. This policy approval does not itself establish corpus implementation acceptance, generator acceptance, release eligibility, runtime compatibility, or B1 acceptance. Each required evidence item must be produced and reviewed at its applicable implementation gate.
 
 **Implementation boundary:** DG-O10 approval establishes the golden corpus governance policy only. It does not, by itself, authorize fixture generation, initial corpus publication, golden expected-result approval beyond this policy decision, generator implementation, CI workflow changes, production dataset release, signing/verifying implementation, runtime integration, dataset activation, Broker Profile changes, Strategy Tester baseline changes, or broker deployment. Those activities remain subject to their applicable implementation authorization and acceptance gates.
+
+
+## 24. Proposed validity and expiry policy — DG-O11
+
+**Status:** PROPOSED — OWNER DECISION REQUIRED  
+**Recorded:** 2026-12-26  
+**Decision authority:** Project Owner
+
+### 24.1 Purpose and separation of validity dimensions
+
+Define when a timezone dataset and its associated Broker Profile may be relied upon by the EA, including when the EA is operating offline and has only a previously synchronized local dataset.
+
+DG-O11 MUST keep the following validity dimensions separate. A positive result in one dimension MUST NOT override a failure or UNKNOWN result in another:
+
+1. **Artifact integrity and authenticity:** whether the exact dataset release is structurally valid, digest-consistent, correctly signed, and trusted under DG-O07.
+2. **Dataset identity and compatibility:** whether the immutable dataset version, schema, source identity, manifest, signature, and runtime-supported schema are mutually consistent under DG-O03 through DG-O08.
+3. **UTC coverage validity:** whether the UTC instant required for conversion is inside the dataset's declared half-open coverage interval.
+4. **Broker Profile validity:** whether the profile binding the broker/server timestamp convention to a timezone or explicit fixed-offset policy is approved, internally consistent, and within its own declared validity interval.
+5. **Time-source validity:** whether the UTC reference used to evaluate validity and coverage is sufficiently trustworthy and has sufficiently bounded uncertainty.
+6. **Operational/revocation status:** whether the dataset, signing key, or Broker Profile has been explicitly revoked or superseded under an approved control.
+
+No single generic `valid` flag may conceal which dimension failed. Diagnostics and test evidence MUST identify the failed dimension and its result classification.
+
+### 24.2 Dataset validity and expiry semantics
+
+**Proposed recommendation: an immutable dataset release has no automatic wall-clock expiry solely because time has passed or a newer tzdb release exists.**
+
+A dataset release remains eligible for use only while all of the following are true:
+- exact dataset identity and schema are supported by the consuming runtime;
+- the canonical manifest and all referenced artifacts pass DG-O05/DG-O06 structural and cross-artifact validation;
+- SHA-256 digests match the exact bytes;
+- the DG-O07 detached Ed25519 signature verifies against a currently trusted, non-revoked key;
+- the dataset has not been explicitly revoked;
+- the requested UTC instant is inside its declared coverage interval; and
+- the associated Broker Profile is independently valid under Section 24.3.
+
+A newer tzdb release MUST NOT, by its existence alone, invalidate an older immutable dataset. Updating to a newer dataset requires a separately validated release and an explicit controlled profile/activation change. The EA MUST NOT silently substitute a newer dataset for the version pinned by a Broker Profile or Strategy Tester baseline.
+
+Dataset coverage end is not to be treated as an invented expiry timestamp. It is a hard data-availability boundary: conversions requiring an instant at or beyond `coverage_end_utc` return UNKNOWN and MUST NOT extrapolate or reuse the final known offset.
+
+If a future policy requires a dataset-level `not_after` or scheduled expiry independent of coverage, that field, its UTC semantics, renewal process, offline behavior, and Owner authority MUST be explicitly versioned and approved. No such timestamp or default duration is introduced by this proposal.
+
+### 24.3 Broker Profile validity and dataset binding
+
+Each Broker Profile that uses an IANA timezone dataset SHOULD carry an explicit validity envelope and exact dataset binding. The proposed minimum fields are:
+- immutable Profile ID and Profile revision;
+- broker/server identity scope to which the profile applies;
+- exact `dataset_version` and expected dataset/manifest digest identity;
+- exact IANA zone or explicit fixed-offset policy identity;
+- server timestamp convention and the approved UTC interpretation;
+- `valid_from_utc` inclusive;
+- `valid_until_utc` exclusive, or an explicit Owner-approved non-expiring profile policy;
+- profile approval/provenance identity and status.
+
+The profile validity interval MUST be evaluated against a trusted UTC reference, not local machine timezone or an assumed broker server clock. A profile MUST NOT be extended merely because a cached dataset remains available.
+
+A profile that is outside its validity interval, revoked, unrecognized, inconsistent with the selected dataset, or missing required identity evidence returns UNKNOWN/INVALID as appropriate. The runtime MUST NOT infer a replacement zone from broker name, geographic location, another broker's profile, current server offset, or host operating-system settings.
+
+Fixed-offset broker profiles remain a separate explicit policy and MUST NOT be synthesized from a nearby IANA zone. A profile's fixed offset and validity conditions must be independently validated.
+
+### 24.4 Trusted UTC reference and clock uncertainty
+
+Validity and coverage checks require a UTC reference with a known source and bounded uncertainty. The runtime MUST NOT assume that the workstation clock, VPS clock, terminal local time, or broker server timestamp is accurate merely because it is available.
+
+The implementation MUST expose:
+- UTC reference source and its trust/health classification;
+- last successful synchronization or calibration evidence, where applicable;
+- estimated uncertainty bound;
+- monotonic elapsed-time evidence used to age a previously obtained UTC reference, if supported;
+- a clear UNKNOWN state when clock evidence is absent, stale beyond approved limits, discontinuous, or contradictory.
+
+**Owner decision still required:** the accepted UTC reference sources, maximum age, maximum uncertainty, behavior after host restart/suspend, and any permitted grace interval are not selected here. They must be specified before runtime implementation. No numeric tolerance or grace duration is assumed by this proposal.
+
+If the UTC reference uncertainty interval overlaps a Broker Profile validity boundary, dataset coverage boundary, or other hard validity boundary such that validity cannot be proven, the result MUST be UNKNOWN. The runtime MUST NOT round uncertainty toward the favorable side or silently assume the profile/dataset remains valid.
+
+### 24.5 Offline cache and last-known-good behavior
+
+Offline operation MAY continue to use a locally cached dataset only when that exact immutable dataset has previously passed complete integrity, authenticity, schema, and semantic validation and remains eligible under Sections 24.2–24.4.
+
+The proposed last-known-good rules are:
+- Keep the active validated dataset immutable; never edit it in place.
+- A newly downloaded or copied candidate MUST be validated completely before it can replace the active reference.
+- Failed, partial, unsigned, untrusted, revoked, mismatched, or incomplete candidates MUST NOT replace the active dataset.
+- If synchronization is unavailable, the EA MAY continue using the last-known-good dataset only while its integrity/trust state, dataset coverage, Broker Profile validity, and trusted UTC evidence remain VALID.
+- A newer release being unavailable MUST NOT by itself invalidate a still-valid pinned dataset.
+- If the last-known-good dataset or profile cannot be proven valid, do not fall back to an older, different, or unpinned dataset automatically.
+- Activation and rollback remain atomic and must preserve the exact dataset/profile binding. Rollback is permitted only to a previously validated, non-revoked dataset that is still compatible with the profile and within all applicable validity boundaries.
+
+Cache presence is not proof of validity. A file that exists on disk but has not passed validation, or whose signature/key trust can no longer be established, MUST be treated as unavailable.
+
+### 24.6 Revocation and trust changes
+
+Explicit revocation takes precedence over ordinary cache availability and last-known-good status.
+
+The runtime/release control design MUST distinguish at least:
+- dataset release revoked;
+- signing key revoked or no longer trusted;
+- Broker Profile revoked;
+- dataset/schema/runtime incompatibility;
+- temporary synchronization or evidence unavailability.
+
+A revoked dataset or a dataset signed by a revoked/untrusted key MUST NOT be used for new timezone-dependent exposure decisions, even if its local bytes and SHA-256 digest remain unchanged. A key rotation MUST use the explicit DG-O07 trust-registry process; it MUST NOT silently reinterpret old signatures as signed by a new key.
+
+**Owner decision still required:** how revocation information is delivered and authenticated during offline operation, how quickly it must be applied, and what local persistence/rollback protections are required. The proposal does not authorize a network transport, remote service, DLL, executable, or other new runtime dependency.
+
+If revocation status cannot be checked while offline, the policy must distinguish a previously trusted cached state from a known revocation. The implementation MUST NOT claim real-time revocation awareness without an authenticated mechanism and bounded freshness evidence.
+
+### 24.7 Fail-closed behavior and existing exposure
+
+When any required validity dimension is INVALID, CONFLICT, or UNKNOWN, the proposed behavior is:
+
+1. Block new exposure decisions that depend on the invalid/unknown timezone or Broker Profile evidence.
+2. Block pending-order fills that could create new exposure under the affected profile; cancel or otherwise neutralize affected pending orders only through the separately approved ownership-safe order-management rules.
+3. Do not infer UTC offsets, DST state, session boundaries, rollover times, or weekly-close times from stale/expired/unknown evidence.
+4. Do not silently switch dataset versions or Broker Profiles.
+5. Emit a diagnostic identifying the failed validity dimension, exact dataset/profile identity, and reason classification without exposing credentials or account secrets.
+
+For already-open positions, dataset/profile expiry or loss of timezone evidence MUST NOT itself authorize an unsafe close, modification, reversal, or aggregate action. Preserve existing broker-side protective orders and continue only those position-management actions whose inputs and ownership are independently valid. Any management action that requires unavailable timezone/session evidence must be withheld or handled according to its separately approved fail-safe contract. Escalate the condition for operator/Owner intervention.
+
+This section does not alter F-01 ownership protections, F-02 lifecycle P/L rules, G-21 weekly interruption policy, or any strategy/risk behavior. It only proposes the timezone-evidence availability boundary. Exact pending-order handling and any emergency action remain subject to the existing ownership-safe contracts and explicit Owner decisions.
+
+### 24.8 Recovery and revalidation
+
+Recovery from UNKNOWN/INVALID validity state MUST require positive evidence; elapsed time or reconnection alone is insufficient.
+
+The proposed recovery sequence is:
+1. Obtain or select an exact immutable dataset version and its complete artifact set.
+2. Verify source/version identity, manifest, digests, signature, trusted key status, schema, and semantic invariants.
+3. Verify the exact Broker Profile binding, approval status, validity interval, and server-time convention.
+4. Establish a sufficiently trustworthy UTC reference under the yet-to-be-approved clock policy.
+5. Verify that required conversion instants are inside declared coverage.
+6. Activate the dataset/profile reference atomically under the separately approved runtime activation design.
+7. Re-enable dependent decisions only after all required dimensions report VALID.
+
+No partial recovery is permitted. A valid dataset with an invalid profile, or a valid profile with an invalid/unavailable dataset, remains unusable for dependent decisions.
+
+### 24.9 Required acceptance evidence for DG-O11
+
+Before DG-O11 can be marked accepted, provide at minimum:
+
+1. A field-level schema and normative semantics for dataset validity, Profile validity, and any approved expiry/revocation metadata.
+2. Tests proving a newer tzdb release does not automatically invalidate an older otherwise-valid pinned dataset.
+3. Tests proving coverage is half-open and conversion at/after `coverage_end_utc` returns UNKNOWN without extrapolation.
+4. Positive and negative tests for Profile `valid_from_utc` and `valid_until_utc` boundaries.
+5. Tests for dataset/profile version and digest mismatch, unsupported schema, missing identity, and invalid Profile binding.
+6. Signature verification tests for trusted, unknown, revoked, and rotated keys, including offline cached artifacts.
+7. Clock-source tests for valid, stale, missing, discontinuous, contradictory, and uncertainty-overlapping-boundary states.
+8. Offline-cache tests for valid last-known-good use, corrupt cache, partial candidate, failed update, revoked release, and unavailable revocation evidence.
+9. Atomic activation/rollback tests proving no partially validated artifact becomes active and no incompatible rollback is accepted.
+10. Fail-closed tests proving new exposure and affected pending fills are blocked when required timezone evidence is UNKNOWN/INVALID.
+11. Tests proving open-position protective management and F-01 ownership safeguards are not bypassed by dataset/profile expiry.
+12. Recovery tests proving reconnection or file presence alone does not restore VALID status.
+13. Diagnostics and audit evidence identifying the failed validity dimension without leaking secrets.
+14. A scope/diff audit confirming DG-O11 does not alter DG-O01 through DG-O10, G-01…G-30, strategy, parameters, CSV schema, EA source, Broker Profile production values, or Strategy Tester baselines.
+
+### 24.10 Explicit Owner decisions requested
+
+The Project Owner is asked to decide the following before DG-O11 can be marked OWNER-APPROVED:
+
+- **DG-O11-A — Dataset expiry model:** approve the recommendation that immutable dataset releases have no automatic wall-clock expiry, with eligibility determined by integrity/authenticity, schema compatibility, revocation status, and declared coverage; newer releases do not automatically invalidate older pinned releases.
+- **DG-O11-B — Broker Profile validity:** approve mandatory explicit Profile validity intervals (`valid_from_utc` inclusive and `valid_until_utc` exclusive), or specify an explicit alternative for non-expiring profiles.
+- **DG-O11-C — Trusted UTC source and uncertainty:** select accepted UTC reference source(s), maximum evidence age, uncertainty tolerance, and behavior after restart/suspend. No numeric thresholds are assumed in this proposal.
+- **DG-O11-D — Offline revocation:** select the required authenticated revocation distribution/freshness policy and behavior when offline status cannot be refreshed.
+- **DG-O11-E — Fail-closed operational behavior:** approve blocking new exposure and affected pending fills when required evidence is UNKNOWN/INVALID, while preserving ownership-safe handling and existing protective management for open positions.
+
+### 24.11 Formal Owner decision record
+
+- **Decision ID:** DG-O11
+- **Decision date:** PENDING
+- **Authority:** Project Owner
+- **Decision:** **PROPOSED — NOT YET APPROVED**
+- **Owner note:** Pending Owner decision.
+
+This section is a recommendation submitted for Owner decision. It does not approve any dataset expiry duration, Profile validity duration, UTC clock source/tolerance, revocation transport, runtime cache implementation, activation mechanism, or broker-specific Profile value.
+
+**Implementation boundary:** Recording this proposal does not authorize generator implementation, runtime validity/expiry code, cache/revocation transport, signature-verifier changes, dataset publication, activation/rollback implementation, Broker Profile changes, Strategy Tester baseline changes, or broker deployment. Those activities remain subject to separate implementation authorization and their applicable acceptance gates. DG-O01 through DG-O10 remain unchanged.
