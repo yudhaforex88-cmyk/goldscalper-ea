@@ -352,7 +352,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O08 | Dataset versioning | **OWNER-APPROVED:** immutable dataset IDs, version-scoped artifact directories, schema compatibility, Broker Profile/Strategy Tester pinning, and atomic activation/eligible rollback policy in Section 21. |
 | DG-O09 | Build integration | **OWNER-APPROVED** (2026-12-26): repository paths, stable CLI entry point, isolated Python 3.14.11 CI validation, manually authorized release-validation/publication boundary, and immutable artifact/CI evidence retention as specified in Section 22. |
 | DG-O10 | Golden corpus governance | **OWNER-APPROVED** (2026-12-26): adopt the complete golden corpus taxonomy, independent expected-result provenance, immutable baseline/update controls, CI controls, Owner authority, and acceptance evidence in Section 23. |
-| DG-O11 | Validity/expiry policy | **PROPOSED — Owner decision required:** distinguish dataset integrity/eligibility, declared UTC coverage, Broker Profile validity, trusted-clock uncertainty, offline last-known-good cache, revocation, and fail-closed exposure handling as proposed in Section 24. |
+| DG-O11 | Validity/expiry policy | **OWNER-APPROVED** (2026-12-26): adopt the complete dataset/Profile validity separation, no automatic dataset wall-clock expiry, explicit Profile validity intervals, trusted-UTC evidence requirements, offline last-known-good/revocation controls, fail-closed exposure handling, recovery sequence, and acceptance evidence in Section 24. |
 | DG-O12 | Runtime packaging boundary | Define how dataset artifact is bundled, pinned by Strategy Tester and handed to the runtime loader |
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
@@ -1499,9 +1499,9 @@ The acceptance evidence in Section 23.9 remains mandatory. This policy approval 
 **Implementation boundary:** DG-O10 approval establishes the golden corpus governance policy only. It does not, by itself, authorize fixture generation, initial corpus publication, golden expected-result approval beyond this policy decision, generator implementation, CI workflow changes, production dataset release, signing/verifying implementation, runtime integration, dataset activation, Broker Profile changes, Strategy Tester baseline changes, or broker deployment. Those activities remain subject to their applicable implementation authorization and acceptance gates.
 
 
-## 24. Proposed validity and expiry policy — DG-O11
+## 24. Owner-approved validity and expiry policy — DG-O11
 
-**Status:** PROPOSED — OWNER DECISION REQUIRED  
+**Status:** OWNER-APPROVED  
 **Recorded:** 2026-12-26  
 **Decision authority:** Project Owner
 
@@ -1652,24 +1652,16 @@ Before DG-O11 can be marked accepted, provide at minimum:
 13. Diagnostics and audit evidence identifying the failed validity dimension without leaking secrets.
 14. A scope/diff audit confirming DG-O11 does not alter DG-O01 through DG-O10, G-01…G-30, strategy, parameters, CSV schema, EA source, Broker Profile production values, or Strategy Tester baselines.
 
-### 24.10 Explicit Owner decisions requested
-
-The Project Owner is asked to decide the following before DG-O11 can be marked OWNER-APPROVED:
-
-- **DG-O11-A — Dataset expiry model:** approve the recommendation that immutable dataset releases have no automatic wall-clock expiry, with eligibility determined by integrity/authenticity, schema compatibility, revocation status, and declared coverage; newer releases do not automatically invalidate older pinned releases.
-- **DG-O11-B — Broker Profile validity:** approve mandatory explicit Profile validity intervals (`valid_from_utc` inclusive and `valid_until_utc` exclusive), or specify an explicit alternative for non-expiring profiles.
-- **DG-O11-C — Trusted UTC source and uncertainty:** select accepted UTC reference source(s), maximum evidence age, uncertainty tolerance, and behavior after restart/suspend. No numeric thresholds are assumed in this proposal.
-- **DG-O11-D — Offline revocation:** select the required authenticated revocation distribution/freshness policy and behavior when offline status cannot be refreshed.
-- **DG-O11-E — Fail-closed operational behavior:** approve blocking new exposure and affected pending fills when required evidence is UNKNOWN/INVALID, while preserving ownership-safe handling and existing protective management for open positions.
-
-### 24.11 Formal Owner decision record
+### 24.10 Formal Owner decision record
 
 - **Decision ID:** DG-O11
-- **Decision date:** PENDING
+- **Decision date:** 2026-12-26
 - **Authority:** Project Owner
-- **Decision:** **PROPOSED — NOT YET APPROVED**
-- **Owner note:** Pending Owner decision.
+- **Decision:** **APPROVED — entire recommendation**
+- **Owner note:** Tidak ada.
 
-This section is a recommendation submitted for Owner decision. It does not approve any dataset expiry duration, Profile validity duration, UTC clock source/tolerance, revocation transport, runtime cache implementation, activation mechanism, or broker-specific Profile value.
+The Project Owner approves the complete validity and expiry policy in Sections 24.1–24.9 without modification. This approval includes the separation of dataset, coverage, Broker Profile, trusted UTC, and revocation validity; no automatic wall-clock expiry for immutable dataset releases; explicit Broker Profile validity intervals; fail-closed handling of unprovable clock/validity evidence; offline last-known-good restrictions; revocation precedence; protection of existing exposure under ownership-safe rules; and the recovery sequence.
 
-**Implementation boundary:** Recording this proposal does not authorize generator implementation, runtime validity/expiry code, cache/revocation transport, signature-verifier changes, dataset publication, activation/rollback implementation, Broker Profile changes, Strategy Tester baseline changes, or broker deployment. Those activities remain subject to separate implementation authorization and their applicable acceptance gates. DG-O01 through DG-O10 remain unchanged.
+The acceptance evidence in Section 24.9 remains mandatory. This policy approval does not itself establish runtime implementation acceptance, dataset release eligibility, runtime compatibility, Broker Profile acceptance, or B1 acceptance. Each required evidence item must be produced and reviewed at its applicable implementation gate.
+
+**Implementation boundary:** DG-O11 approval establishes the validity/expiry policy only. It does not authorize generator implementation, runtime validity/expiry code, cache/revocation transport, signature-verifier changes, dataset publication, activation/rollback implementation, Broker Profile changes, Strategy Tester baseline changes, or broker deployment. Those activities remain subject to separate implementation authorization and their applicable acceptance gates. DG-O01 through DG-O10 remain unchanged.
