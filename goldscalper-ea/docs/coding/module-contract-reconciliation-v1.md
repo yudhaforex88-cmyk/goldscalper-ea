@@ -258,8 +258,8 @@ These are engineering contract tests. They do not substitute for the B1 evidence
 
 ## 9. Open engineering questions (not strategy decisions)
 
-1. Where should versioned broker profile data live: compiled resource, local file, or another controlled source? Define update/version/expiry behavior without committing credentials or personal account data.
-2. How will the terminal obtain timezone transition data offline and ensure Strategy Tester determinism? No network dependency may be assumed during runtime unless separately designed and accepted.
+1. Define the concrete hybrid profile packaging, local override precedence, update/version/expiry behavior, and integrity mechanism without committing credentials or personal account data. The high-level Hybrid + Controlled Online Synchronization + Offline Runtime Cache architecture is Owner-approved.
+2. Define the timezone transition dataset source, format, coverage, update cadence, provenance, expiry and deterministic Strategy Tester pinning. No network dependency may be assumed during runtime.
 3. What is the exact restart persistence format for ownership continuity and last committed trading-day key? Define corruption, stale version and partial-write recovery.
 4. Which MQL5 runtime properties are available and reliable for each required symbol/account field? Any unavailable field must be explicitly UNKNOWN rather than synthesized.
 5. How are OP identifiers mapped to stable position identifiers across partial fills, partial closes and broker-specific deal histories?
@@ -283,7 +283,7 @@ Not completed / not authorized:
 - No MQL5 source files changed.
 - No strategy decision or parameter changed.
 - No CSV schema changed.
-- No broker profile format or runtime data source approved.
+- High-level hybrid Broker Profile storage and controlled synchronization architecture approved; concrete profile schema, dataset source and runtime update mechanics remain to be specified.
 - No B1 source implementation started.
 - PR #8 remains OPEN / NOT MERGED; this document does not accept or merge it.
 
@@ -312,3 +312,38 @@ The approved direction is:
 - This decision does not authorize B1 source implementation before the PR #8 acceptance/merge gate and the B1 implementation-plan gate are satisfied.
 
 **Follow-up:** Define the offline timezone-transition representation, provenance, coverage and deterministic resolution rules for live operation and Strategy Tester. Then specify local override precedence, integrity mechanism, expiry handling and recovery behavior in the B1 implementation plan.
+
+
+## 12. Owner decision — Controlled online synchronization with offline runtime
+
+**Decision:** APPROVED — HYBRID BROKER PROFILE + CONTROLLED ONLINE SYNCHRONIZATION + OFFLINE RUNTIME CACHE.  
+**Decision authority:** Project Owner.  
+**Recorded:** 2026-12-26.  
+**Scope:** B1 engineering architecture only; this is not a strategy or parameter amendment.
+
+The approved operating model is:
+
+1. **Online update channel:** the EA distribution/runtime may obtain new Broker Profile and timezone/DST dataset versions from a designated controlled repository or update source. The exact source, transport and authentication/integrity mechanism remain implementation-plan items.
+2. **Validate before activation:** an update must pass schema compatibility, integrity, version, provenance, validity/expiry and semantic checks before it can become active.
+3. **Offline runtime:** runtime decisions use the last successfully validated local dataset. Live operation and Strategy Tester must not require network access to resolve broker time or historical UTC.
+4. **Cache continuity:** a failed or unavailable online update does not invalidate a still-valid local profile. The active validated version remains in use until its validity policy says otherwise.
+5. **Fail-closed expiry:** when the required profile or transition data is missing, expired, stale, ambiguous, conflicting or invalid for the event date, dependent new exposure and pending fills are blocked. No guessed offset or silent fallback is permitted.
+6. **Atomic activation and rollback:** updates must not be read while partially written. Activation is atomic; retain a previously validated version for rollback. A failed candidate update must never corrupt or replace the active validated version.
+7. **Reproducibility:** each clock/profile snapshot and relevant diagnostic must identify the profile key, profile version, dataset version and provenance used. Strategy Tester runs must pin the exact dataset version so identical inputs produce deterministic results.
+8. **Strategy isolation:** online synchronization may update only validated broker/profile reference data. It must not change strategy logic, locked parameters, optimizer settings, GS-PARAM-HASH-V2, CSV schema, or Owner-approved trading decisions.
+9. **Security and privacy:** no account credentials, account login identifiers or other personal account data may be stored in the profile dataset or update package.
+
+**Failure behavior:**
+
+| Condition | Required behavior |
+|---|---|
+| Online source unavailable; local cache valid | Continue using validated local cache |
+| Candidate update fails validation | Reject candidate; retain active validated version |
+| Local cache missing or corrupted | Mark required profile/time data UNKNOWN or INVALID; block dependent new exposure |
+| Required dataset expired for event date | Block dependent new exposure and pending fills |
+| Version/schema conflict | Reject ambiguous candidate; emit diagnostic |
+| Strategy Tester dataset version not pinned | Test is not reproducible; do not claim deterministic validation |
+
+**Not yet decided:** designated online source/operator, transport, signature or checksum scheme, update cadence, exact local storage path, profile schema, transition dataset format and geographic/timezone coverage, expiry policy values, and offline recovery procedure. These require explicit engineering specification; they are not implied by this Owner decision.
+
+**Implementation boundary:** This approval records the high-level architecture only. It does not authorize B1 source implementation before the PR #8 acceptance/merge gate and B1 implementation-plan gate are satisfied.
