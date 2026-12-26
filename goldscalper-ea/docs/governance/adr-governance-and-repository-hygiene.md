@@ -75,3 +75,9 @@ This file remains the historical governance/repository-hygiene register for L-14
 The active source-of-truth map, document owner assignments, responsibility boundaries, and same-PR synchronization procedure are maintained in [Document Control and Source of Truth](document-control-and-source-of-truth.md). Operational roles and workflow are maintained in [Project Roles and Workflow](project-roles-and-workflow.md); contributor-facing PR requirements are in [CONTRIBUTING](../../CONTRIBUTING.md).
 
 When this dated register and the active document-control policy differ on process, follow the active policy. When any summary differs from ADR-002 on strategy/architecture, ADR-002 governs. This register remains preserved as an audit/governance history record and must not be treated as a live status register.
+
+## 9. Review governance supersession — GOV-01 Revised (2026-12-26)
+
+The Project Owner approved [Owner-Led Review Policy](owner-led-review-policy.md). This supersedes any prior non-author human approval requirement as a universal PR gate. The project has no external review team; technical quality is maintained through exact-SHA ChatGPT audit, applicable CI, scope verification, documented findings, Owner acceptance, and explicit merge authorization.
+
+Historical records and audit reports remain immutable. This section changes only the current review/acceptance workflow; it does not change strategy rules, technical specifications, or the evidence required for MetaEditor/MT5/Strategy Tester validation. ChatGPT audit must not be represented as a GitHub human approval. GitHub branch protection settings must be inspected separately and must not be described as updated unless verified.

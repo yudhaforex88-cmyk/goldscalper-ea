@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "exceptions": [
+    {
+      "path": "docs/audit/chat-technical-review-pr-8-f01-f02-a12-2026-12-25-4a785b8a07a4.md",
+      "initial_addition_commit": "7e85161b90282d7ab2a1b2d4c66b27983e054b0a9c78f30c2af276a786017725",
+      "permitted_modification_commits": [
+        "c95dfb5c594433c227119670d5b37a95bc4cfe1ba293e0c53c43210276e0051b",
+        "6eafe39500dc2527d22023c7f6f6534f6e2343a57ddc34df332117bccb0cc7e8"
+      ],
+      "final_content_sha256": "b41ec3c429f9eb596c57faee4d7f3b2f27705d07bf697993a0bc8793c1b4c38d",
+      "reason": "Project Owner-approved, one-time compatibility exception for two pre-existing historical edits. This does not authorize future edits; all future corrections require a new dated audit file."
+    }
+  ]
+}
