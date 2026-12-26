@@ -82,3 +82,5 @@ scripts/                   Integrasi repo dengan folder data MT5
 - Hasil compile MT5 hanya dinyatakan terverifikasi jika tersedia bukti dari MetaEditor. Pemeriksaan statis atau tes Python bukan pengganti compile/runtime MT5.
 
 Lihat [Project Roles and Workflow](docs/governance/project-roles-and-workflow.md) untuk ketentuan lengkap.
+
+Matriks RACI hanya memiliki satu sumber kanonik di `docs/governance/project-roles-and-workflow.md` §3. Dokumen governance lain dan CONTRIBUTING harus menautkan matriks tersebut, bukan menyalinnya.

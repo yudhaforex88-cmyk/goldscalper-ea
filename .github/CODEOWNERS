@@ -1,0 +1,10 @@
+# Ownership metadata for sensitive repository paths.
+# GOV-01 Revised: do not enable "Require review from Code Owners" as a mandatory
+# merge gate. The project uses Owner-Led Review; see
+# goldscalper-ea/docs/governance/owner-led-review-policy.md.
+# The Project Owner retains final acceptance and merge authority.
+.github/CODEOWNERS @yudhaforex88-cmyk
+.github/workflows/ci.yml @yudhaforex88-cmyk
+goldscalper-ea/scripts/lint_docs.py @yudhaforex88-cmyk
+goldscalper-ea/tests/python/test_lint_docs.py @yudhaforex88-cmyk
+goldscalper-ea/docs/audit/** @yudhaforex88-cmyk

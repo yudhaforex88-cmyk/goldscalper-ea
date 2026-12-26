@@ -1,4 +1,4 @@
-> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. A01–A04 dan A06 tetap DRAFT/PROPOSED sebagai dokumen utuh. Pada A05, hanya lingkup G-22 yang telah disetujui dan diinkorporasikan; skala numerik per parameter serta toleransi tetap OPEN. Pada A02, hanya keputusan G-14 yang telah disetujui dan diinkorporasikan ke ADR-002 §5.3; lingkup A02 lainnya tetap Proposed. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. Pada A02, hanya keputusan G-14 yang telah disetujui dan diinkorporasikan ke ADR-002 §5.3; lingkup A02 lainnya tetap DRAFT/PROPOSED. G-22 identity hierarchy serta skala dan aturan binary64 maksimum 1 ULP telah disetujui dan diinkorporasikan ke ADR-002 §8.4 melalui A05/A07. A01, A03, A04, dan A06 tetap DRAFT/PROPOSED untuk lingkup yang belum disetujui/diinkorporasikan. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002.
 
 # State Machine — Ringkasan ADR-002
 
