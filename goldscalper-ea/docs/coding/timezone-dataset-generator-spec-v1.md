@@ -387,48 +387,48 @@ Before implementation:
 **No MQL5 source implementation is authorized by this document. No strategy, parameter, optimizer, hash, or CSV schema change is authorized. PR #8 is untouched.**
 
 
-## 15. Proposed toolchain baseline — DG-O01 / DG-O02 (pending Owner decision)
+## 15. Owner-approved toolchain baseline — DG-O01 / DG-O02
 
-**Status:** TECHNICAL RECOMMENDATION — NOT YET OWNER-APPROVED  
+**Status:** OWNER-APPROVED BASELINE  
 **Recorded:** 2026-12-26
 
 ### 15.1 DG-O01 — Python interpreter
 
-**Recommendation:** Pin Python **3.14.11** for the v1 generator baseline.
+**Owner-approved baseline:** Python **3.14.11** for the v1 generator.
 
-Rationale:
-- Python 3.14.11 is a current bugfix release on an actively maintained branch.
-- The generator's required operations do not justify adopting the newest feature series solely for language features.
-- A conservative, exact interpreter pin reduces avoidable toolchain movement.
-
-Required controls if approved:
+Required controls:
 - Pin the complete interpreter version (3.14.11), not a floating `3.14` or `latest` selector.
 - Record interpreter build/platform identity in the build manifest.
 - Upgrade only through an explicit toolchain change with full golden, property, determinism and offline-build regression tests.
 - Do not automatically change the pinned interpreter when a new patch release appears.
 
-This is a proposed baseline, not an assertion that Python 3.15 is unstable or unsuitable.
-
 ### 15.2 DG-O02 — Python dependencies
 
-**Recommendation:** Python standard library only for generator runtime dependencies in v1.
+**Owner-approved baseline:** Python standard library only for generator runtime dependencies in v1.
 
-Required controls if approved:
-- No third-party Python package is required to execute the generator.
+Required controls:
+- No third-party Python package may be required to execute the generator.
 - The generator must not use host-local timezone data or locale-dependent behavior.
 - Build inputs and external compiler/tooling, if any, must still be separately pinned and recorded; “stdlib only” does not make those external inputs disappear.
 - Any later proposal to add a Python package must document why the standard library is insufficient, pin the exact package and transitive dependency set, and pass offline/reproducibility tests.
 
-**Important technical constraint:** Python's public `zoneinfo` API supports timezone conversion but does not expose a public API for enumerating the complete transition table. Therefore, stdlib-only is a dependency recommendation, not a completed TZif extraction design. Before implementation, the generator design must explicitly choose and test one of:
+**Important technical constraint:** Python's public `zoneinfo` API supports timezone conversion but does not expose a public API for enumerating the complete transition table. The stdlib-only decision therefore does not itself settle the TZif extraction design. Before implementation, the generator design must explicitly choose and test one of:
 1. a narrowly scoped, reviewed TZif parser implemented with the standard library; or
 2. a separately pinned tzdb compilation step/tool whose output is consumed by the Python generator.
 
 No private CPython `zoneinfo` internals may be treated as a stable public contract.
 
-### 15.3 Owner disposition required
+### 15.3 Formal Owner decision record
 
-DG-O01 and DG-O02 remain **OPEN** until the Project Owner explicitly approves or changes these recommendations. Approval of this section would settle only the Python interpreter/dependency baseline; it would not select the tzdb release, timezone coverage, output encoding, integrity/signature policy, or authorize generator implementation.
+**Decision date:** 2026-12-26  
+**Authority:** Project Owner  
+**DG-O01:** **APPROVED** — Python 3.14.11 is the exact v1 generator interpreter baseline.  
+**DG-O02:** **APPROVED** — Python standard library only for generator runtime dependencies.  
+**Owner note:** No additional note supplied.
 
+These decisions settle only the interpreter/dependency baseline. They do not select the tzdb release, timezone coverage, output encoding, manifest serialization, integrity/signature policy, or authorize generator implementation. A separately pinned external tzdb source/compiler artifact, if required by the eventual extraction design, remains subject to its own specification and reproducibility controls.
+
+**Implementation constraint:** Do not rely on private CPython `zoneinfo` internals. The TZif extraction method must be designed and reviewed before generator coding begins.
 
 ## 16. Proposed tzdb baseline — DG-O03 (pending Owner decision)
 
