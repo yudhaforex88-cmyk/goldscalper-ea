@@ -2072,9 +2072,9 @@ Each excluded capability requires its own design, security review, authorization
 - **Decision ID:** DG-O13
 - **Decision date:** 2026-12-26
 - **Authority:** Project Owner
-- **Decision:** **PENDING — OWNER DECISION REQUIRED**
-- **Owner note:** Belum diberikan.
+- **Decision:** **APPROVED — entire recommendation**
+- **Owner note:** Tidak ada.
 
-The Project Owner is asked to review the complete proposed runtime-loader contract in Sections 26.1–26.15. Approval, if granted, establishes policy and interface requirements only. It does not establish runtime implementation acceptance, verifier approval, package release eligibility, Broker Profile acceptance, Strategy Tester acceptance or B1 acceptance.
+The Project Owner approves the complete proposed runtime-loader contract in Sections 26.1–26.15 without modification. This approval establishes policy and interface requirements only. It does not establish runtime implementation acceptance, verifier approval, package release eligibility, Broker Profile acceptance, Strategy Tester acceptance or B1 acceptance.
 
 **Implementation boundary:** No loader source code, conversion implementation, verifier component, DLL/executable, dataset release, signing, publication, installation, activation/rollback, Profile change, Strategy Tester baseline change or broker deployment is authorized by this proposal. DG-O01 through DG-O12 remain unchanged.
