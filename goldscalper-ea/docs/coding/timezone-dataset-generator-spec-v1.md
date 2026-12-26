@@ -348,7 +348,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O04 | Timezone coverage | **OWNER-APPROVED** (2026-12-26): all named IANA Zone/Link identifiers from tzdb 2026f default build inputs, excluding `Factory`; explicit versioned Link alias-to-target map; UTC coverage `[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`. |
 | DG-O05 | Physical output format | **OWNER-APPROVED:** one UTF-8 (ASCII-only byte subset), no-BOM, semicolon-delimited CSV data file with CRLF records; typed `Z` baseline, `L` alias, and `T` transition records; baseline offsets stored as signed integer seconds. Apply this as the common format baseline, while each broker's validated profile and observed server-time behavior remain separately configured and validated. |
 | DG-O06 | Manifest format | **OWNER-APPROVED:** separate UTF-8 ASCII-subset, no-BOM, semicolon-delimited CRLF manifest; fixed `V`, `M`, `Z`, and `L` record types; fixed metadata-key order, sorted zone/alias inventory, strict lexical rules, and canonical byte representation as specified in Section 19. |
-| DG-O07 | Digest/signature policy | Select mandatory digest algorithm and whether signed releases are required |
+| DG-O07 | Digest/signature policy | **PROPOSED — PENDING OWNER DECISION:** SHA-256 mandatory for source/config/data integrity; detached Ed25519 signature mandatory over exact canonical manifest bytes for bundled and synchronized releases; pinned trusted public-key registry, explicit key IDs and fail-closed verification as specified in Section 20. |
 | DG-O08 | Dataset versioning | Define immutable version naming and compatibility/upgrade rules |
 | DG-O09 | Build integration | Select repository paths, command entry point, CI/release stages and artifact retention |
 | DG-O10 | Golden corpus governance | Approve fixture locations, update procedure and Owner baseline authority |
@@ -844,3 +844,136 @@ Before DG-O06 can be marked accepted:
 **Owner note:** Tidak ada.
 
 The Owner approval settles the manifest's proposed physical serialization and canonicalization rules. The approval does not settle the digest algorithm or signature policy, which remain DG-O07. The acceptance evidence in Section 19.9 remains mandatory before implementation/runtime acceptance. This decision does not authorize generator, manifest-writer, or MQL5 runtime implementation and does not approve any broker profile, timezone mapping, symbol mapping, schedule, or runtime integration.
+
+
+## 20. Proposed digest and digital-signature policy — DG-O07
+
+**Status:** TECHNICAL RECOMMENDATION — PENDING OWNER DECISION  
+**Recorded:** 2026-12-26
+
+### 20.1 Recommendation summary
+
+Adopt a two-layer trust model:
+
+1. **SHA-256 digests** detect accidental corruption and bind exact source/configuration/data bytes to their declared identities.
+2. **A detached Ed25519 digital signature** authenticates the canonical manifest and binds the manifest's declared data digest, dataset metadata, coverage, and inventories to a trusted release-signing key.
+
+A digest alone is not proof of authenticity: an actor able to replace both a data file and its manifest can calculate a new digest. Therefore, a manifest must not be trusted for activation solely because its internal SHA-256 fields match.
+
+**Recommendation:** SHA-256 is mandatory for all byte-integrity fields. A valid Ed25519 signature is mandatory before any bundled or synchronized dataset can be accepted for runtime activation. No unsigned fallback is allowed.
+
+### 20.2 SHA-256 digest scope
+
+Use SHA-256 with lowercase hexadecimal output for:
+
+- the exact pinned IANA tzdb source archive bytes;
+- the exact generation configuration bytes;
+- the exact DG-O05 transition-data file bytes, including every CRLF terminator;
+- any separately pinned generator input or release artifact for which the build/release process requires a content identity.
+
+Digest values use the exact form `sha256:<64 lowercase hexadecimal characters>` wherever the manifest schema carries an algorithm-qualified digest. For the source archive field `source_archive_sha256`, use exactly 64 lowercase hexadecimal characters because the field name already fixes the algorithm.
+
+The digest is computed from final on-disk bytes. No newline conversion, text decoding/re-encoding, whitespace normalization, or other transformation may occur before hashing. The measured byte length must be recorded and checked independently.
+
+SHA-256 is used for integrity and content identity, not for authenticity or secrecy. No encryption of timezone data is required by this policy.
+
+### 20.3 Signed release artifact
+
+Use a detached signature sidecar named `timezone-manifest-v1.sig`, separate from the manifest and transition-data files.
+
+The signature sidecar uses the same DG-O05/DG-O06 physical text constraints: UTF-8 ASCII subset, no BOM, semicolon delimiter, CRLF final terminator, no blank lines, no whitespace, and exact field count. It contains exactly one record:
+
+```text
+S;ed25519;key_id;signature_hex
+```
+
+Where:
+
+- `S` is the signature record discriminator.
+- `ed25519` is the exact algorithm identifier.
+- `key_id` identifies one trusted public key in the runtime trust registry.
+- `signature_hex` is the Ed25519 signature encoded as 128 lowercase hexadecimal characters (64 signature bytes).
+
+The Ed25519 signature input is the **exact complete byte sequence of the canonical manifest file**, including its final CRLF. It does not sign a reserialized object or a normalized text representation. Because the manifest contains the transition-data digest, signature verification authenticates the manifest-to-data binding.
+
+The signature sidecar itself is not included in the signed manifest bytes, avoiding recursive signing. Its record syntax and signature bytes are validated before verification.
+
+### 20.4 Trust anchor and key management
+
+- The runtime must contain or securely receive a pinned trust registry whose integrity is protected by the EA release/configuration governance. A public key supplied only by the candidate dataset or its manifest is not trusted.
+- Every trusted key has a stable, unique `key_id`, algorithm identifier, public-key bytes, activation status, and applicable validity/revocation policy.
+- The signature's `key_id` must resolve to exactly one active trusted public key. Unknown, duplicated, revoked, not-yet-valid, expired, or algorithm-mismatched keys fail closed.
+- Private signing keys must never be embedded in the EA, generator source, repository, test fixtures, manifest, signature sidecar, or runtime logs.
+- Private keys must be held by a controlled release-signing environment with restricted access and auditable use. The signing process must not modify the already generated manifest or data file.
+- Key rotation requires a separately authorized trust-registry update, overlap/transition policy, test evidence, and immutable release record. A candidate dataset cannot authorize its own signing-key rotation.
+- Compromise/revocation handling must reject signatures made by revoked keys according to the protected trust registry. Historical Strategy Tester reproducibility must preserve the trust-policy snapshot needed to explain prior acceptance.
+
+Exact public-key encoding, trust-registry storage location, key custody system, validity interval policy, revocation distribution, and emergency rotation process remain engineering details to be specified before implementation.
+
+### 20.5 Verification and activation sequence
+
+The runtime/release validator MUST perform these checks in order:
+
+1. Read the complete manifest and signature sidecar without accepting partial files.
+2. Validate the signature sidecar's encoding, exact field count, algorithm identifier, key ID and signature length.
+3. Resolve the key ID against the trusted registry; reject unknown, inactive, revoked or conflicting keys.
+4. Verify the Ed25519 signature over the exact manifest bytes.
+5. Only after successful signature verification, parse and validate the manifest schema and canonicalization rules.
+6. Validate the manifest's source/configuration provenance fields and supported dataset/schema versions.
+7. Resolve the data filename within the designated dataset directory; reject path traversal, unexpected paths, symlinks/reparse-point escapes where applicable, or ambiguous files.
+8. Verify data-file byte length and SHA-256 against the authenticated manifest.
+9. Fully parse DG-O05 records and cross-check Zone, Link, transition and count inventories against DG-O06 manifest records.
+10. Make the candidate eligible for atomic activation only after every check succeeds.
+
+Any failure returns an explicit invalid/untrusted status and MUST NOT activate, partially load, silently downgrade, or fall back to an unsigned copy. Existing last-known-good validated data may remain active under the already approved offline-cache policy; it must not be overwritten by a failed candidate.
+
+### 20.6 Python generator and release-signing boundary
+
+The approved Python generator runtime remains Python 3.14.11 with standard-library-only dependencies under DG-O01/DG-O02.
+
+The generator is responsible for deterministic generation and SHA-256 calculation using the standard library. Ed25519 signing is a separate controlled release operation, not a generator runtime dependency. The release-signing implementation/tool and its exact version, dependencies, execution environment, and audit evidence must be separately pinned before signing implementation begins.
+
+The signing operation takes the finalized canonical manifest bytes and produces the detached signature sidecar. It MUST NOT rewrite or normalize the manifest or data file. Reproducibility tests compare unsigned deterministic data/manifest outputs independently from the signature operation; signature bytes may differ only if the signing scheme or release key/input changes, and all such changes must be traceable.
+
+No private key or signing credential may be needed for ordinary generation, validation-only builds, or Strategy Tester runs. Verification requires only the authenticated public trust registry.
+
+### 20.7 Algorithm and compatibility constraints
+
+- SHA-256 and Ed25519 are the only algorithms proposed for DG-O07 v1.
+- No automatic algorithm negotiation, downgrade, fallback, or acceptance of unknown algorithm identifiers is allowed.
+- Ed25519 verification must be performed by a reviewed implementation with known test vectors and independently verified behavior on the supported runtime platform.
+- The MQL5 runtime must not assume that a built-in cryptographic API supports Ed25519 until that exact support is demonstrated on the supported MetaTrader 5 build. If native verification is unavailable, the architecture must explicitly settle a reviewed, supported verification component before runtime implementation; it must not silently omit signature verification.
+- A platform-dependent DLL, external executable, or network verification service is not implicitly authorized by this proposal.
+- FIPS or jurisdiction-specific cryptographic requirements, if applicable to a deployment, require a separate explicit compatibility decision; no compliance claim is made here.
+
+### 20.8 Required security and acceptance evidence
+
+Before DG-O07 can be marked accepted:
+
+1. Verify SHA-256 against published known-answer test vectors and independent tooling.
+2. Verify source archive, configuration and data-file digests from exact bytes, including CRLF behavior.
+3. Verify Ed25519 signatures against authoritative positive and negative test vectors.
+4. Test modified manifest bytes, modified signature bytes, wrong keys, unknown key IDs, revoked keys, malformed signatures, and algorithm mismatch.
+5. Test a validly signed manifest with a modified data file and confirm digest rejection.
+6. Test a replaced manifest/data pair with internally consistent digests but no valid trusted signature and confirm rejection.
+7. Test partial/truncated signature files, invalid encoding, wrong field counts, and missing final CRLF.
+8. Test trust-registry integrity, key rotation, revocation and recovery cases.
+9. Demonstrate Ed25519 verification on the exact supported runtime platform/build using the selected reviewed implementation.
+10. Demonstrate that failed verification cannot replace or partially load the last-known-good active dataset.
+11. Record signer identity/key ID, signing operation provenance, artifact digests, verifier version, trust-registry version, and verification result without exposing private key material.
+12. Keep the Python generator dependency set standard-library-only; separately document and pin any signing/verifying component that is not part of the generator.
+
+### 20.9 Owner disposition required
+
+DG-O07 remains **OPEN** until the Project Owner explicitly approves or changes:
+
+- mandatory SHA-256 and its byte scopes;
+- mandatory detached Ed25519 signature for bundled and synchronized releases;
+- the `timezone-manifest-v1.sig` sidecar and exact `S` record layout;
+- signature over exact canonical manifest bytes including final CRLF;
+- trusted public-key registry and fail-closed key lookup;
+- signing operation separated from the Python generator;
+- verification-before-parse/activation sequence and no unsigned fallback;
+- algorithm compatibility and required security acceptance evidence.
+
+This is a security-policy proposal only. It does not authorize signing/verifying implementation, generator implementation, MQL5 runtime implementation, key generation, or deployment of any broker dataset.
