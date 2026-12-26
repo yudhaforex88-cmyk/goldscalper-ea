@@ -350,7 +350,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O06 | Manifest format | **OWNER-APPROVED:** separate UTF-8 ASCII-subset, no-BOM, semicolon-delimited CRLF manifest; fixed `V`, `M`, `Z`, and `L` record types; fixed metadata-key order, sorted zone/alias inventory, strict lexical rules, and canonical byte representation as specified in Section 19. |
 | DG-O07 | Digest/signature policy | **OWNER-APPROVED:** SHA-256 mandatory for source/config/data integrity; detached Ed25519 signature mandatory over exact canonical manifest bytes for bundled and synchronized releases; pinned trusted public-key registry, explicit key IDs and fail-closed verification as specified in Section 20. |
 | DG-O08 | Dataset versioning | **OWNER-APPROVED:** immutable dataset IDs, version-scoped artifact directories, schema compatibility, Broker Profile/Strategy Tester pinning, and atomic activation/eligible rollback policy in Section 21. |
-| DG-O09 | Build integration | Select repository paths, command entry point, CI/release stages and artifact retention |
+| DG-O09 | Build integration | **PROPOSED — PENDING OWNER DECISION:** repository paths, stable CLI entry point, isolated Python 3.14.11 CI validation, manually authorized release validation/publication boundary, and immutable artifact/CI evidence retention in Section 22. |
 | DG-O10 | Golden corpus governance | Approve fixture locations, update procedure and Owner baseline authority |
 | DG-O11 | Validity/expiry policy | Define how data coverage/expiry interacts with profile validity and offline cache |
 | DG-O12 | Runtime packaging boundary | Define how dataset artifact is bundled, pinned by Strategy Tester and handed to the runtime loader |
@@ -1133,3 +1133,188 @@ Before DG-O08 can be marked accepted:
 **Owner note:** Tidak ada.
 
 The Owner approval settles the DG-O08 versioning and artifact-governance policy only. All acceptance evidence in Section 21.9 remains mandatory before implementation acceptance. This decision does not authorize dataset generation, release packaging, signing/verifying implementation, active-pointer implementation, Broker Profile implementation, MQL5 runtime implementation, or broker dataset deployment.
+
+
+## 22. Proposed build integration and artifact-retention policy — DG-O09
+
+**Status:** TECHNICAL RECOMMENDATION — PENDING OWNER DECISION  
+**Recorded:** 2026-12-26
+
+### 22.1 Recommendation summary
+
+Adopt a repository-local generator layout with one stable command-line entry point, a dedicated timezone-dataset CI job using the exact Owner-approved Python 3.14.11 toolchain, and a separate manually authorized release-validation path. Keep generation and verification reproducible and offline after the pinned source archive is provisioned.
+
+CI MUST validate candidate generation but MUST NOT sign, activate, deploy, or publish a production dataset. Release signing remains a separate controlled operation under DG-O07. A signed dataset becomes a canonical immutable repository artifact only through a reviewed change that adds a new version directory; no workflow may overwrite an existing dataset version.
+
+This policy is limited to build/release integration. It does not authorize generator, signer, verifier, Broker Profile, runtime loader, or activation implementation.
+
+### 22.2 Repository paths
+
+Use the following proposed repository layout:
+
+~~~text
+goldscalper-ea/
+  config/
+    timezone-dataset-v1.json
+    timezone-source-lock-v1.json
+  data/
+    timezone-source/
+      tzdb-2026f.tar.lz
+  tools/
+    timezone_dataset/
+      ... generator modules ...
+  scripts/
+    generate_timezone_dataset.py
+  tests/
+    timezone_dataset/
+      ... generator and validation tests ...
+    fixtures/
+      timezone_dataset/
+        2026f/
+          ... immutable golden fixtures ...
+timezone-datasets/
+  tzds1-2026f-19700101-20510101-r001/
+    timezone-transitions-v1.csv
+    timezone-manifest-v1.csv
+    timezone-manifest-v1.sig
+~~~
+
+Path responsibilities:
+
+- **config/timezone-source-lock-v1.json** records the exact upstream release, archive filename, measured byte length, SHA-256, and source identity. The digest and byte length MUST be measured from the acquired official archive; they MUST NOT be guessed or copied from an unverified source.
+- **data/timezone-source/tzdb-2026f.tar.lz** is the proposed immutable, version-controlled source input for the approved baseline. CI consumes these exact repository bytes and MUST NOT download a moving or replacement archive.
+- **config/timezone-dataset-v1.json** contains the explicit generation configuration and approved coverage/identifier policy. Semantic changes require review and a new dataset revision under DG-O08.
+- **tools/timezone_dataset/** contains the standard-library-only generator implementation. It MUST NOT contain signing private keys or signing credentials.
+- **scripts/generate_timezone_dataset.py** is the single stable CLI entry point. It delegates to the implementation under tools/timezone_dataset/; callers and CI MUST NOT invoke internal modules directly.
+- **tests/timezone_dataset/** contains generator tests. **tests/fixtures/timezone_dataset/<tzdb-release>/** contains immutable golden and negative fixtures tied to their source, configuration, generator and schema identities.
+- **timezone-datasets/<dataset_version>/** is the canonical repository location for a fully accepted, signed, immutable dataset release and MUST contain exactly the three DG-O08 files.
+
+Temporary build and candidate output MUST be written to an explicitly supplied external staging directory (for example, the operating system temporary directory or CI runner temporary directory), not into a published version directory. The generator MUST refuse to write to an existing published dataset-version directory.
+
+### 22.3 Stable command-line entry point
+
+Use this command shape for a normal candidate build:
+
+~~~powershell
+python scripts/generate_timezone_dataset.py --source data/timezone-source/tzdb-2026f.tar.lz --source-lock config/timezone-source-lock-v1.json --config config/timezone-dataset-v1.json --output-dir <candidate-staging-directory> --check-reproducibility
+~~~
+
+The exact CLI contract MUST support the explicit arguments required by Section 10 and MUST expose:
+
+- **--source:** exact pinned source archive path;
+- **--source-lock:** source identity/digest lock file;
+- **--config:** generation configuration path;
+- **--output-dir:** new candidate staging directory;
+- **--validate-only:** validate an existing unsigned generator candidate without regenerating it;
+- **--check-reproducibility:** run two clean generations from identical pinned inputs and compare deterministic data/manifest bytes and digests.
+
+The entry point MUST reject missing arguments, unknown options, conflicting modes, an existing non-empty output directory, and paths escaping the designated staging/output boundary. It MUST return non-zero on any failure. The reproducibility mode MUST use clean isolated output directories and MUST NOT use or mutate the published dataset directory.
+
+Generator --validate-only is limited to the generator's data/manifest structural, semantic and digest checks. It is NOT proof of Ed25519 signature validity, trusted-key status, runtime compatibility, or activation eligibility. Signature verification remains a separate DG-O07 release/runtime gate.
+
+The command MUST work without network access once the pinned archive and configuration are provisioned. It MUST NOT invoke an implicit package installation, fetch an alternate archive, or infer a source version from a URL.
+
+### 22.4 Continuous-integration stages
+
+Add a dedicated timezone-dataset validation job to the existing .github/workflows/ci.yml; do not change the existing general EA CI Python baseline solely to accommodate this tool.
+
+The dedicated job MUST:
+
+1. Check out the exact PR head or pushed commit being validated.
+2. Provision Python **3.14.11** exactly, recording interpreter build and platform identity.
+3. Install no third-party generator runtime dependencies and perform no network source acquisition.
+4. Verify the source archive against the source-lock's release identity, byte length and SHA-256.
+5. Validate the explicit generation configuration and source-lock.
+6. Run timezone generator unit, negative, golden, boundary and property tests.
+7. Generate twice into separate clean staging directories and compare deterministic data/manifest bytes and digests.
+8. Run the generator's independent output validation.
+9. Confirm that no published dataset directory, existing fixture, EA source, strategy, parameter, ADR, or CSV schema was modified by the job.
+10. Emit a concise machine-readable CI evidence summary containing commit SHA, Python/platform identity, source/config digests, generator identity, schema versions, candidate dataset identity, output digests, test result and reproducibility result.
+
+The existing general CI workflow currently provisions Python 3.13 for its existing Python/source-lint job. DG-O09 proposes a separate exact-version job for timezone-dataset generation; it does not silently change that existing job or the broader EA toolchain baseline.
+
+The timezone CI job MUST run for pull requests and relevant pushes, with a manual workflow_dispatch path for repeat validation. It MUST use read-only repository permissions. Pull-request CI MUST NOT access signing credentials, mutate repository contents, publish a dataset, or activate a runtime version.
+
+### 22.5 Release-validation and publication boundary
+
+Use a separate workflow, proposed at .github/workflows/timezone-dataset-release.yml, with manual workflow_dispatch only. It MUST accept an explicit immutable source commit and exact dataset_version; it MUST NOT resolve a floating branch, latest, or an implicit current version.
+
+The release workflow is a validation/publication gate, not the signing service:
+
+1. It may run only against a reviewed commit on the protected release base after the required Owner authorization to prepare that dataset release.
+2. It verifies the exact source/configuration/toolchain identities and regenerates the candidate in clean staging.
+3. It verifies the signed manifest, trusted key ID, exact manifest signature input, data digest/byte length, DG-O05/DG-O06 cross-artifact consistency, and DG-O08 version/directory rules using a separately selected and reviewed verifier.
+4. It checks that the target version directory does not already exist and rejects any collision or attempted overwrite.
+5. It checks the full DG-O08 and DG-O09 acceptance evidence before the dataset can be considered release-eligible.
+6. The canonical dataset is added through a reviewed repository change containing a new immutable timezone-datasets/<dataset_version>/ directory. The workflow MUST NOT force-push, bypass branch protections, replace an existing version, or mutate an older dataset.
+
+No release workflow may sign artifacts or hold signing private keys. The DG-O07 signing operation remains outside ordinary CI in a controlled signing environment. Until the signing/verifying components, trusted-key registry handling, and exact runtime verification evidence are separately selected and accepted, the signed-release workflow MUST remain disabled or non-publishing. A CI-generated unsigned candidate is never a production release and MUST NOT be represented as one.
+
+### 22.6 Artifact and evidence retention
+
+Adopt the following retention distinction:
+
+- **Canonical source input:** retain the exact pinned tzdb archive and source-lock in version control for as long as any dataset or test baseline depends on them. Do not replace the archive in place.
+- **Published dataset releases:** retain every accepted timezone-datasets/<dataset_version>/ directory indefinitely in repository history. No automatic garbage collection, pruning, rewrite, or overwrite is permitted under this policy.
+- **Golden fixtures and Strategy Tester references:** retain old fixture bytes and exact dataset references for reproducibility. A new tzdb release or dataset revision MUST NOT rewrite a prior baseline.
+- **CI candidate outputs and diagnostic evidence:** these are non-canonical, temporary evidence only. If uploaded as GitHub Actions artifacts, propose a 30-day retention period. Their expiration MUST NOT affect canonical dataset or fixture retention.
+- **Logs:** record enough non-secret information to reproduce and audit a build. Never record private signing keys, credentials, or unrelated account information.
+
+GitHub Actions artifacts MUST NOT be the only retained copy of a published dataset, source archive, golden fixture, or Strategy Tester dependency. No retention policy may delete a dataset still referenced by a retained test, Broker Profile, release record, or runtime package.
+
+### 22.7 Failure, permissions and immutability controls
+
+- PR and ordinary CI jobs use read-only repository permissions and have no signing secrets.
+- A failed generation, validation, reproducibility comparison, signature check, or version collision MUST fail the job and MUST NOT create or replace a published dataset directory.
+- Candidate staging directories are isolated from canonical dataset directories.
+- A release workflow MUST reject an existing dataset-version path even when the candidate bytes appear identical; an existing release is immutable and must be referenced, not rewritten.
+- A correction to a published dataset requires a new DG-O08 revision and a reviewed release record.
+- No workflow may activate a dataset in MetaTrader, alter a Broker Profile, deploy to a broker, or change a Strategy Tester baseline automatically.
+- Logs and CI evidence MUST preserve exact commit, toolchain, source, config, generator, schema, dataset, digest, signature key ID and verification-result identities without exposing secret material.
+
+### 22.8 Proposed build/release sequence
+
+The intended sequence is:
+
+1. Owner-approved source lock and configuration are committed.
+2. Dedicated CI verifies source identity and runs deterministic generator/test gates under Python 3.14.11.
+3. A candidate is generated only in isolated staging.
+4. The candidate's canonical manifest is signed separately in the controlled DG-O07 signing environment.
+5. A release-validation process verifies the signature, trust registry, digests, schema, semantic coverage, version identity and cross-artifact consistency.
+6. The exact three-file immutable version directory is submitted through a reviewed repository change.
+7. After acceptance, Strategy Tester fixtures and Broker Profiles may reference the exact immutable dataset version only through their own approved changes and validation gates.
+
+This sequence does not authorize any runtime activation or broker deployment. It also does not select an archive packaging format or runtime handoff mechanism; those remain under DG-O12.
+
+### 22.9 Acceptance evidence required for DG-O09
+
+Before DG-O09 can be marked accepted:
+
+1. Verify every proposed repository path exists in the implementation and has one unambiguous responsibility.
+2. Demonstrate that the stable CLI entry point accepts the explicit source, lock, config, output and validation/reproducibility arguments.
+3. Demonstrate that the CLI rejects malformed arguments, path escapes, non-empty output directories and writes targeting published versions.
+4. Verify Python 3.14.11 exact interpreter/build/platform identity in local and CI evidence.
+5. Verify generator runtime uses only the Python standard library and generation runs without network access after source provisioning.
+6. Verify the dedicated CI job runs on pull requests, relevant pushes and manual dispatch, and does not change the existing general EA CI Python baseline.
+7. Demonstrate two-clean-build byte identity for deterministic transition and manifest artifacts.
+8. Demonstrate PR CI has no signing credentials, no write permission and no dataset publication/activation capability.
+9. Verify the release workflow requires an explicit immutable commit and dataset version and rejects floating references.
+10. Demonstrate release validation checks DG-O07 signature/trust evidence and DG-O05/DG-O06/DG-O08 cross-artifact rules before release eligibility.
+11. Demonstrate existing dataset-version directories cannot be overwritten and failed candidates cannot change canonical artifacts.
+12. Verify canonical source, dataset and golden fixture retention is independent of expiring CI artifacts.
+13. Verify CI diagnostic artifacts, if enabled, use the approved retention period and contain no secret material.
+14. Verify the workflow cannot deploy, activate, or alter Broker Profiles/Strategy Tester baselines.
+15. Produce a scope/diff audit proving no strategy, parameter, EA runtime, CSV schema, prior fixture, or previously published dataset was changed by the build-integration work.
+
+### 22.10 Owner disposition required
+
+DG-O09 remains **OPEN** until the Project Owner explicitly approves or changes:
+
+- the repository paths and source-archive version-control location in Section 22.2;
+- the single stable CLI entry point and its argument/mode contract in Section 22.3;
+- the dedicated Python 3.14.11 CI job and its relationship to the existing Python 3.13 general CI job;
+- the manual release-validation workflow and its signing/publication boundary;
+- the canonical immutable dataset retention policy and proposed 30-day retention for non-canonical CI artifacts;
+- the permissions, failure behavior, and acceptance evidence in Sections 22.7–22.9.
+
+**No implementation is authorized by this proposal.** In particular, it does not authorize adding generator code, source archives, configuration files, fixtures, workflow changes, signing/verifying tools, release artifacts, runtime integration, dataset activation, or broker deployment.
