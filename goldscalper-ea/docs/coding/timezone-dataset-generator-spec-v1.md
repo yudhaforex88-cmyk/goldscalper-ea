@@ -2709,3 +2709,216 @@ Any implementation, compiler/toolchain operationalization, artifact release, run
 - **Owner statement:** “Ya setuju kandidat A, Saya setuju rekomendasi DG-018”
 - **Selected method:** pinned IANA tzdb 2026f source compiled by a pinned build-time `zic` compiler, followed by a narrowly scoped Python standard-library TZif parser and validated normalization into the existing canonical CSV and Manifest.
 - **Implementation boundary:** policy/method approval only. No generator, compiler deployment, dataset release, runtime integration, EA, or strategy implementation is authorized by this decision.
+
+
+## 32. Proposed zic Build Provenance and Reproducibility Evidence Plan — DG-O19
+
+**Status:** PROPOSED — Project Owner decision required. This section is a design/evidence plan only.
+
+### 32.1 Purpose and boundary
+
+DG-O19 defines the evidence package required to establish the provenance, integrity, and reproducibility of the pinned build-time `zic` compiler selected in DG-O18. It closes the planning gap between the DG-O18 compiler-pinning requirement and a future implementation-ready build procedure.
+
+DG-O19 preserves the DG-O18 Candidate A pipeline:
+
+`Pinned IANA tzdb 2026f source → pinned zic compiler → TZif → Python standard-library TZif parser → validated canonical CSV + Manifest`
+
+The compiler is a build/release-time tool only. It is not an EA runtime dependency. The compiler's identity and provenance MUST be independently verifiable and MUST NOT be inferred merely from a version string, executable filename, host package-manager listing, or the fact that a build command succeeded.
+
+This plan does not select a compiler distribution, operating system, build host, bootstrap compiler, compiler source repository/revision, toolchain, flags, build command, container image, or binary digest. Those are evidence-backed implementation inputs to be proposed separately. No candidate values are silently pre-approved.
+
+### 32.2 Provenance chain and identity model
+
+The evidence package MUST establish an auditable chain with explicit relationships among:
+
+1. **Upstream tzdb source:** exact IANA tzdb 2026f source archive or approved immutable source snapshot; release identity; acquisition reference; byte length; cryptographic digest; and evidence that the source is the expected upstream release.
+2. **zic source:** exact source files/revision used to produce the compiler, with a documented relationship to the pinned tzdb 2026f source. If the compiler source is included in the tzdb source release, identify the exact files and revision. If a separate source repository or snapshot is used, justify and pin it explicitly and demonstrate compatibility with the selected tzdb source. No arbitrary host/system `zic` binary qualifies.
+3. **Bootstrap/build tools:** compiler(s), linker, assembler, make/build system, SDK, and other tools that materially affect the result. Record names, versions, source/distribution identity, digests where obtainable, and provenance. Identify any bootstrap stage and its trust assumptions.
+4. **Build environment:** operating system/distribution and version, architecture/ABI, relevant environment variables, locale, filesystem/path assumptions, build isolation boundary, and all material environment inputs. Record a container/VM image digest only if such an environment is later selected; DG-O19 does not mandate containers.
+5. **Build configuration:** exact build scripts/configuration, compiler options, preprocessor definitions, linker options, target architecture, and command sequence. Preserve the canonical command transcript and configuration bytes/digest.
+6. **Compiler output:** produced `zic` executable(s), version/help output, file format/architecture, byte length, cryptographic digest, and any separately produced libraries or runtime files required for build-time execution.
+7. **Build record:** immutable linkage from every input identity to the exact output binary digest, with build timestamp as provenance metadata only. Timestamps MUST NOT be allowed to conceal nondeterminism or become an undocumented semantic input.
+
+Every identity MUST be content-addressable where applicable. A name/version is descriptive metadata, not a substitute for a digest. The evidence MUST distinguish source identity, build-tool identity, configuration identity, environment identity, and output identity rather than collapsing them into one version label.
+
+### 32.3 Compiler-source relationship to tzdb 2026f
+
+The build plan MUST prove that the selected `zic` implementation is derived from or demonstrably compatible with the exact pinned IANA tzdb 2026f source selected under DG-O03.
+
+Required evidence:
+
+- source archive identity and digest match the DG-O03 pinned source;
+- the `zic` source revision and relevant source-file inventory are identified;
+- any source overlay, patch, generated file, or local modification is enumerated and justified;
+- source-to-binary build relationship is documented;
+- the produced compiler's reported version/release metadata is consistent with the pinned source, while recognizing that version text alone is insufficient proof;
+- no host-installed timezone database, host `zic`, host `zoneinfo` data, or machine-local timezone configuration is read as an alternate semantic input.
+
+If the proposed build uses a bootstrap compiler or prebuilt tool, its provenance and role MUST be recorded. The bootstrap tool is a build input, not proof that the resulting compiler was built reproducibly. Any trust assumption that cannot be independently verified MUST be explicitly identified as a limitation and must not be described as independently reproduced.
+
+### 32.4 Build isolation and controlled inputs
+
+The future build procedure MUST run in a controlled, documented environment. It MUST:
+
+- begin from a clean source/work directory and clean output directory;
+- use only declared, pinned inputs;
+- reject unexpected source modifications and untracked build inputs;
+- avoid ambient host timezone data and machine-local timezone configuration;
+- define relevant locale, path, environment variables, permissions, and target architecture explicitly;
+- prevent unrecorded network retrieval during the controlled build;
+- keep generated build products separate from source inputs;
+- capture complete build command output and exit status;
+- fail closed on missing, changed, or unverifiable required inputs.
+
+Network access policy for provisioning pinned inputs is separate from the offline build itself. Once all required source and tool inputs are provisioned, the build/rebuild procedure SHOULD execute without network access. Any exception MUST be explicitly identified and justified before implementation.
+
+The plan does not require a particular container, VM, operating system, or sandbox product. The eventual design MUST select the simplest isolation mechanism whose evidence demonstrates controlled inputs and repeatability.
+
+### 32.5 Reproducibility levels and claims
+
+Evidence MUST label the level actually demonstrated. The following claims are distinct and MUST NOT be conflated:
+
+- **P0 — Provenance recorded:** inputs, tools, configuration, environment, commands, and output digest are recorded. This is traceability, not reproducibility.
+- **P1 — Same-environment repeatability:** the same pinned inputs and materially identical environment produce equivalent output in repeated clean builds. This is a useful baseline but does not prove environment independence.
+- **P2 — Independent rebuild:** a second clean build is performed independently from the pinned inputs and documented procedure, preferably by a separate operator or isolated build instance, and output identity is compared.
+- **P3 — Reproducible binary:** independent builds produce byte-identical compiler executable bytes and matching cryptographic digests under the defined reproducibility profile.
+- **P4 — Reproducible semantic compiler behavior:** where byte identity is not technically achievable or justified, independent builds produce equivalent documented compiler behavior and identical normalized TZif outputs for the complete approved fixture corpus. This is not binary reproducibility and MUST be labelled as semantic equivalence only.
+
+The target acceptance claim MUST be stated before implementation. P4 MUST NOT be presented as P3. If P3 is not achieved, the reason, variance analysis, residual trust risk, and proposed alternative evidence must be documented for explicit Owner disposition. A successful single build or matching `zic --version` output alone satisfies none of P1–P4.
+
+### 32.6 Clean rebuild and comparison protocol
+
+The evidence plan MUST define at least two clean build executions from the same immutable inputs:
+
+- Build A and Build B MUST start from separate clean work/output directories.
+- Neither build may consume the other build's generated compiler binary or generated outputs.
+- Both builds MUST verify the same source, bootstrap toolchain, toolchain, configuration, and environment identities before execution.
+- Each build MUST retain its own full logs, command transcript, exit status, input inventory, output inventory, and digests.
+- The comparison MUST report byte length and cryptographic digest for every compiler output and any material build product.
+- If outputs differ, the process MUST preserve both outputs and logs, identify differing files/sections where possible, and classify the cause; it MUST NOT overwrite one result or normalize away unexplained differences.
+- If reproducibility requires controlled timestamp, path, archive ordering, build ID, or debug metadata handling, the exact mechanism MUST be documented and justified. Reproducibility flags MUST NOT be guessed or applied without evidence.
+- A repeated build on the same machine is not automatically an independent rebuild. The independence level and shared trust assumptions MUST be stated.
+
+The build plan MUST distinguish compiler-binary reproducibility from downstream timezone-data reproducibility. Both are useful, but downstream canonical CSV equality does not by itself prove that the compiler binary was reproducibly built.
+
+### 32.7 Compiler qualification and behavior evidence
+
+Before the pinned compiler can be accepted for the DG-O18 pipeline, qualification evidence MUST show:
+
+1. The compiler executable is the exact binary identified by the provenance record.
+2. The compiler executes in the declared build-time environment and reports expected identity information.
+3. The exact pinned tzdb 2026f source is accepted as input.
+4. TZif outputs are generated only for the explicitly requested inventory and are staged in a clean, isolated output directory.
+5. A representative and risk-based fixture set covers ordinary transitions, DST gaps/folds, non-hour offsets, historical second-level offsets where present, aliases/Links, coverage-start boundaries, future recurring rules, and the 2051 coverage boundary required by DG-O04.
+6. Output differences against independent reference data are investigated; the compiler's output is not validated solely by feeding it into the same parser that generated the expected values.
+7. Repeated compiler executions with identical source inputs and options produce equivalent TZif outputs.
+8. Compiler diagnostics and exit codes are retained; warnings are classified and not silently ignored.
+9. No system timezone database, host `zic`, or ambient local timezone setting affects results.
+10. Unsupported or malformed input causes a non-zero failure and cannot leave a candidate marked successful.
+
+These tests qualify the compiler stage only. They do not replace DG-O18's independent TZif parser validation, DG-O05/DG-O06 canonical artifact validation, generator golden/property tests, or later MQL5 cross-implementation tests.
+
+### 32.8 Required provenance evidence bundle
+
+The future build evidence bundle MUST be immutable and associated with a unique build-record identifier. It MUST include, at minimum:
+
+| Evidence ID | Evidence item | Minimum content |
+|---|---|---|
+| DG19-E01 | Upstream source receipt | tzdb 2026f release identity, acquisition source, archive length and digest |
+| DG19-E02 | zic source identity | source revision/snapshot, relevant file inventory, patches/overlays and source digest |
+| DG19-E03 | Bootstrap provenance | bootstrap compiler/tool identity, version, distribution/source and digest where available; trust assumptions |
+| DG19-E04 | Toolchain inventory | compiler, linker, assembler, build system, SDK and material tool versions/identities |
+| DG19-E05 | Environment manifest | OS, architecture, ABI, locale, relevant environment, isolation boundary and image digest if used |
+| DG19-E06 | Build configuration | exact flags/options, scripts, build commands, configuration bytes and digest |
+| DG19-E07 | Build execution log | ordered command transcript, start/end metadata, exit codes, warnings and errors |
+| DG19-E08 | Compiler output identity | executable name, file type/architecture, length, cryptographic digest and version/help output |
+| DG19-E09 | Rebuild comparison | Build A/B identities, independent-workspace evidence, per-output digest comparison and variance report |
+| DG19-E10 | Functional qualification | representative TZif outputs, fixture results, independent comparisons and boundary evidence |
+| DG19-E11 | Input closure and offline evidence | declared input inventory, network-disabled or equivalent offline execution evidence, undeclared-input checks |
+| DG19-E12 | Scope and integrity audit | exact source commit, changed-file list, scope report, evidence hashes, and proof no prohibited project areas changed |
+
+The evidence bundle MUST be retained in a location and format selected under the repository's document/evidence governance. Existing `docs/audit/**` records remain append-only; DG-O19 does not authorize overwriting any prior audit/evidence file or selecting a new evidence storage policy.
+
+### 32.9 Integrity, custody, and independent verification
+
+The provenance record MUST bind the exact input digests, build configuration digest, environment identity, build procedure revision, output executable digest, and evidence-bundle digest.
+
+At least one verification path MUST recompute recorded digests from the retained bytes rather than trusting copied digest strings. A reviewer must be able to retrieve the declared source/tool/configuration evidence and confirm that the recorded hashes match.
+
+Evidence must identify who or what performed each build, whether the build was owner-supplied or independently reproduced, and which inputs or infrastructure were shared. The terms "independent", "reproducible", and "verified" MUST be used only for the level demonstrated. ChatGPT analysis of logs or hashes is not a substitute for an actual second build.
+
+No signing key, trust service, signature algorithm, remote attestation provider, artifact registry, or new transport is selected by this plan. Any such mechanism requires a separate security design and explicit Owner approval where it creates a new trust or runtime dependency.
+
+### 32.10 Acceptance gates for the zic provenance plan
+
+A future zic build implementation/evidence package MUST be evaluated against the following gates:
+
+| Gate | Acceptance condition | Required disposition |
+|---|---|---|
+| DG19-G01 Source binding | tzdb 2026f and zic source identities are pinned and their relationship is demonstrated | PASS/FAIL/NOT VERIFIED |
+| DG19-G02 Toolchain closure | every material build tool and bootstrap dependency is identified and pinned or its residual trust is explicitly accepted | PASS/FAIL/NOT VERIFIED |
+| DG19-G03 Controlled environment | material environment inputs are controlled, inventoried, and isolated from host timezone data | PASS/FAIL/NOT VERIFIED |
+| DG19-G04 Build record | exact configuration, commands, logs, exit codes, warnings, and outputs are retained | PASS/FAIL/NOT VERIFIED |
+| DG19-G05 Binary identity | executable type, architecture, length, and cryptographic digest are verified from retained bytes | PASS/FAIL/NOT VERIFIED |
+| DG19-G06 Rebuild result | at least two clean builds and a documented comparison are performed | PASS/FAIL/NOT VERIFIED |
+| DG19-G07 Claim accuracy | P0–P4 achieved level and limitations are accurately stated; no stronger claim is inferred | PASS/FAIL/NOT VERIFIED |
+| DG19-G08 Functional qualification | compiler TZif outputs pass representative boundary, alias, recurrence, and independent-reference checks | PASS/FAIL/NOT VERIFIED |
+| DG19-G09 Offline input closure | controlled build runs without undeclared network or host timezone inputs | PASS/FAIL/NOT VERIFIED |
+| DG19-G10 Scope integrity | exact diff proves no EA source, strategy, parameters, parameter hash, CSV/Manifest schema, runtime loader, Trusted UTC provider, Broker Profile, Strategy Tester baseline, or PR #8 change | PASS/FAIL/NOT VERIFIED |
+| DG19-G11 Independent evidence review | provenance chain and evidence hashes are independently recomputed/reviewed at a stated independence level | PASS/FAIL/NOT VERIFIED |
+
+A planning document or approved design cannot be marked as a completed compiler build, reproducibility test, or implementation acceptance. All gates remain NOT VERIFIED until supported by retained execution evidence.
+
+### 32.11 Failure and exception handling
+
+The build/evidence process MUST fail closed or remain NOT VERIFIED when:
+
+- source identity or digest does not match the pinned source;
+- compiler source-to-tzdb relationship cannot be established;
+- a material bootstrap/toolchain input is unknown or unrecorded;
+- the build consumes host timezone data or an arbitrary system `zic`;
+- a build command, configuration, or environment input is missing from the record;
+- required outputs are missing, malformed, or have unverifiable digests;
+- independent rebuilds differ without a fully explained and accepted cause;
+- offline execution depends on undeclared network retrieval;
+- compiler output cannot be independently qualified against expected fixtures;
+- evidence is incomplete, altered, or not traceable to the exact build inputs and outputs.
+
+Any exception, such as inability to achieve byte-identical P3 output, MUST include the technical cause, exact observed variance, impact on trust, compensating evidence, and the weaker claim being proposed. It requires explicit Owner disposition before it can be treated as an accepted alternative. There is no automatic waiver from a successful downstream CSV build.
+
+### 32.12 Explicit implementation and authorization boundary
+
+DG-O19, even if approved, establishes a provenance and reproducibility evidence plan only. It does NOT:
+
+- select the `zic` source distribution/revision, bootstrap compiler, compiler/toolchain versions, OS, architecture, build host, container/VM, build flags, or exact build commands;
+- authorize downloading, compiling, building, installing, or distributing a `zic` executable;
+- authorize implementing generator code, TZif parser code, build scripts, CI workflows, or release automation;
+- authorize generating, signing, publishing, installing, activating, or rolling back timezone datasets;
+- select a signing service, artifact registry, remote attestation mechanism, network transport, credential, or new dependency;
+- authorize any runtime installation or dependency on `zic`, Python, a shell, executable, DLL, external service, or network transport;
+- authorize MQL5 loader, Trusted UTC provider, Broker Profile, trading integration, or Strategy Tester implementation/configuration changes;
+- change DG-O01 through DG-O18, DG-O04 coverage/inventory, DG-O05 CSV format, DG-O06 Manifest serialization, DG-O07 signature policy, strategy, risk controls, parameters, parameter hash, CSV schema, EA source, PR #8, or unrelated project branches/PRs.
+
+A subsequent, separately scoped implementation proposal MUST present concrete candidate inputs, source/toolchain provenance, build isolation, exact commands/options, measured rebuild evidence, and scope controls for explicit Owner authorization. DG-O18's Candidate A remains the selected method; DG-O19 does not select a competing pipeline.
+
+### 32.13 Open implementation questions
+
+The following remain OPEN until supported by evidence and a separate implementation proposal:
+
+1. Which exact zic source revision/distribution is the best-supported match for the pinned tzdb 2026f input?
+2. Which bootstrap compiler and build toolchain can be independently identified and trusted?
+3. Which target build environment and isolation mechanism provide sufficient input closure with minimal complexity?
+4. Is byte-identical P3 binary reproducibility achievable for the selected toolchain, or is a documented P4 semantic-equivalence claim technically necessary?
+5. Which cryptographic digest algorithm and evidence bundle format align with the existing repository integrity policy without changing DG-O06 Manifest or DG-O07 signature policy?
+6. Where should immutable compiler provenance evidence be retained under existing repository evidence governance?
+7. Which independent rebuild arrangement is practical and genuinely independent enough to support the proposed claim?
+
+No numeric or toolchain values are supplied as defaults by this section.
+
+### 32.14 Proposed Owner decision record
+
+- **Decision ID:** DG-O19
+- **Decision:** PENDING — Project Owner review required.
+- **Proposal:** approve Sections 32.1–32.13 as the zic Build Provenance and Reproducibility Evidence Plan.
+- **Owner note:** Not yet provided.
+- **Implementation boundary:** design/evidence-plan approval only; no compiler build, installation, generator/parser implementation, dataset release, runtime integration, EA/strategy changes, or PR #8 changes.
