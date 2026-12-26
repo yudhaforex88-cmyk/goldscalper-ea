@@ -359,6 +359,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O15 | Trusted UTC source and provider architecture | **OWNER-APPROVED** (2026-12-26): adopt the layered Trusted UTC Authority → replaceable Provider Adapter → Validation Engine → immutable Snapshot → GoldScalper Time Context → Trading Gate architecture; keep provider acquisition separate from order authorization; require explicit source selection, monotonic continuity, trust-boundary controls, broker-agnostic Profile mapping, and the acceptance gates in Section 28. Approval does not select a production provider/transport or authorize runtime implementation, deployment, or new dependencies. |
 | DG-O16 | Trusted UTC quantitative validity thresholds and measurement protocol | **OWNER-APPROVED** (2026-12-26): adopt a measurable, evidence-based threshold model for sample age, UTC uncertainty, source disagreement, holdover drift, offline age, and monotonic continuity; define conservative uncertainty budgeting, status classification, boundary testing, and fail-closed behavior in Section 29. Approval does not assign speculative numeric limits, select a provider, or authorize runtime implementation. |
 | DG-O17 | Monotonic clock source, identity and continuity contract | **OWNER-APPROVED** (2026-12-26): adopt the provider-agnostic monotonic-clock adapter contract, explicit source/epoch identity, lifecycle and continuity validation, reset/rollback/wrap/overflow handling, no wall-clock/broker-time fallback, and platform evidence gates in Section 30. Owner note: retain design-level detail, but prefer the simplest implementation that demonstrably satisfies the contract. Approval does not select a production clock source or authorize implementation. |
+| DG-O18 | Pinned TZif compilation and extraction pipeline | **OWNER-APPROVED** (2026-12-26): select Candidate A — compile the pinned IANA tzdb 2026f source with a separately pinned `zic` build-time compiler, then extract and validate TZif output using a narrowly scoped Python standard-library parser. Pin compiler/source/toolchain/configuration and binary identity; enforce full DG-O04 coverage, recurring-rule expansion, alias integrity, TZif structural/semantic validation, independent golden tests, deterministic canonical output, and fail-closed behavior in Section 31. Approval establishes method only; it does not authorize generator implementation, dataset release, runtime integration, or EA/strategy changes. |
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -2614,3 +2615,97 @@ Any source selection, deployment, implementation, or quantitative tolerance prop
 The Project Owner approves the complete DG-O17 Monotonic Clock Source, Identity and Continuity Contract recommendation. The Owner note is addressed by retaining a testable design-level contract while explicitly preferring the simplest implementation that satisfies it. No production clock source or implementation complexity is preselected.
 
 **Implementation boundary:** DG-O17 establishes design and validation requirements only. It does not authorize production source selection, deployment, implementation, new dependencies, MQL5/trading integration, numeric DG-O16 thresholds, Profile/Strategy Tester changes, dataset release/activation, or broker deployment.
+
+
+## 31. Owner-approved Pinned TZif Compilation and Extraction Pipeline — DG-O18
+
+### 31.1 Purpose and decision
+
+DG-O18 selects the reproducible method for transforming the exact pinned IANA tzdb 2026f source into complete timezone transition tables. The Project Owner approves **Candidate A**: compile the pinned tzdb source with a pinned build-time `zic` compiler, then parse and validate the resulting TZif files using a narrowly scoped Python standard-library parser.
+
+The approved logical pipeline is:
+
+`Pinned IANA tzdb 2026f source → pinned zic compiler → TZif output → Python TZif parser → transition normalization and validation → canonical CSV + Manifest`
+
+This is a build/release-time pipeline. Neither `zic` nor the TZif parser is an EA trading-runtime dependency.
+
+### 31.2 Compiler provenance and pinning
+
+- The `zic` compiler MUST be built from, or otherwise demonstrably derived from, the same exact pinned IANA tzdb 2026f source release selected under DG-O03. An arbitrary host/system `zic` binary MUST NOT be accepted.
+- The compiler source revision, version, build toolchain, build configuration, flags, and resulting executable digest MUST be recorded as immutable build provenance.
+- Compiler acquisition/build MUST be reproducible and isolated from uncontrolled host timezone data.
+- The exact compiler flags, toolchain versions, build commands, and binary digest are evidence/prototype details to be established before implementation; DG-O18 does not invent or pre-approve their values.
+- The compiler MUST run only as a controlled build-time tool. It MUST NOT be installed as an EA runtime requirement.
+
+### 31.3 TZif parsing and extraction
+
+The Python generator MUST parse compiler-produced TZif files through a narrowly scoped parser implemented with Python standard-library facilities. It MUST NOT depend on private CPython `zoneinfo` internals or undocumented APIs.
+
+The parser MUST validate, as applicable to the supported TZif version and files:
+- magic, version, header fields, count fields, and block boundaries;
+- transition timestamps and strict ordering;
+- type indices and referenced local-time-type records;
+- UTC offsets, daylight/standard indicators, and abbreviation references;
+- leap-second records and other fields according to the explicitly selected TZif handling policy;
+- the 64-bit data block where applicable;
+- the POSIX-style footer and recurring future rules where present;
+- truncation, invalid counts, out-of-range indices, malformed values, unsupported versions, and trailing or inconsistent data.
+
+Unsupported or ambiguous TZif constructs MUST fail closed. The parser MUST NOT silently discard information that can affect the required transition semantics.
+
+### 31.4 Coverage, recurring rules, and alias integrity
+
+- Output MUST satisfy the exact DG-O04 half-open coverage interval: `[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`.
+- Future recurring rules MUST be expanded through the full coverage end. Extraction MUST NOT stop at the last explicit transition stored in the TZif transition array when a footer rule governs later instants.
+- The initial offset at coverage start and every transition strictly inside the interval MUST be derived and validated.
+- All required named IANA Zone/Link identifiers and the explicit alias-to-target mapping MUST conform to DG-O04. Aliases MUST NOT be silently collapsed, omitted, or assigned a different target.
+- Host operating-system timezone files or host-local timezone configuration MUST NOT be used as an alternate source.
+
+### 31.5 Normalization and canonical artifacts
+
+The TZif parser/extractor MUST normalize validated timezone semantics into the already Owner-approved DG-O05 transition records and DG-O06 manifest serialization. DG-O18 does not alter either format, field order, record semantics, canonicalization, or schema version.
+
+The final output MUST retain DG-O05/DG-O06 canonical ordering, encoding, newline, precision, and serialization rules. Compiler output ordering, filesystem enumeration, host locale, or build-machine paths MUST NOT affect canonical artifact bytes.
+
+### 31.6 Independent validation and test evidence
+
+Before a generator implementation can be accepted, evidence MUST include:
+1. Exact source archive identity and digest under DG-O03.
+2. Pinned `zic` source/version, toolchain, configuration, build instructions, and executable digest.
+3. A reproducible compiler build or equivalent independently verifiable provenance.
+4. TZif parser tests for valid and malformed headers, counts, block lengths, indices, timestamps, offsets, and supported versions.
+5. Footer/recurring-rule tests proving complete future expansion to the DG-O04 coverage end.
+6. Alias/Link tests against the exact DG-O04 inventory and mapping.
+7. Golden transition comparisons for representative zones, including non-hour and historical second-level offsets where present.
+8. Independent reference comparisons that do not merely reuse the parser's own extraction logic.
+9. Coverage-start, transition-boundary, and coverage-end tests.
+10. Two clean generation runs proving byte-identical deterministic canonical CSV and deterministic manifest fields for identical pinned inputs.
+11. Negative tests proving malformed, truncated, unsupported, incomplete, conflicting, or digest-mismatched inputs fail closed and do not publish a successful candidate.
+12. Scope/diff evidence proving no changes to EA source, strategy, parameters, CSV schema, manifest schema, or unrelated project modules.
+
+### 31.7 Failure behavior
+
+Any compiler failure, provenance mismatch, TZif parse error, unsupported construct, incomplete coverage, unresolved alias, reference mismatch, nondeterministic output, or canonical-artifact validation failure MUST produce a non-zero failure result. The pipeline MUST NOT publish or mark a partial or invalid dataset as a successful candidate.
+
+### 31.8 Explicit implementation boundary
+
+DG-O18 approves the build-time method and its validation requirements only. It does NOT authorize:
+- implementing the Python generator or TZif parser;
+- installing or deploying `zic` into production or any EA runtime;
+- selecting exact compiler flags, toolchain versions, build commands, or parser code without the required evidence and implementation planning;
+- changing DG-O05 CSV format, DG-O06 manifest serialization, DG-O07 signature policy, DG-O04 inventory/coverage, dataset version/baseline, or Strategy Tester fixtures;
+- generating, signing, publishing, installing, activating, or rolling back a dataset release;
+- implementing the MQL5 loader, signature verifier, Trusted UTC provider, Broker Profile, or trading integration;
+- changing strategy, parameters, risk controls, EA source, PR #8, or unrelated branches/PRs.
+
+Any implementation, compiler/toolchain operationalization, artifact release, runtime integration, or schema/baseline change requires its own scoped plan and the applicable explicit Owner authorization. DG-O01 through DG-O17 remain unchanged.
+
+### 31.9 Formal Owner decision record
+
+- **Decision ID:** DG-O18
+- **Decision date:** 2026-12-26
+- **Authority:** Project Owner
+- **Decision:** **APPROVED — Candidate A; entire recommendation**
+- **Owner statement:** “Ya setuju kandidat A, Saya setuju rekomendasi DG-018”
+- **Selected method:** pinned IANA tzdb 2026f source compiled by a pinned build-time `zic` compiler, followed by a narrowly scoped Python standard-library TZif parser and validated normalization into the existing canonical CSV and Manifest.
+- **Implementation boundary:** policy/method approval only. No generator, compiler deployment, dataset release, runtime integration, EA, or strategy implementation is authorized by this decision.
