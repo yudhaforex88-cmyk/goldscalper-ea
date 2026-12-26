@@ -354,7 +354,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O10 | Golden corpus governance | **OWNER-APPROVED** (2026-12-26): adopt the complete golden corpus taxonomy, independent expected-result provenance, immutable baseline/update controls, CI controls, Owner authority, and acceptance evidence in Section 23. |
 | DG-O11 | Validity/expiry policy | **OWNER-APPROVED** (2026-12-26): adopt the complete dataset/Profile validity separation, no automatic dataset wall-clock expiry, explicit Profile validity intervals, trusted-UTC evidence requirements, offline last-known-good/revocation controls, fail-closed exposure handling, recovery sequence, and acceptance evidence in Section 24. |
 | DG-O12 | Runtime packaging boundary | **OWNER-APPROVED** (2026-12-26): adopt the immutable three-file directory package, exact-version Strategy Tester pinning, explicit runtime-loader handoff, package isolation, pre-use validation, and the implementation boundary in Section 25 |
-| DG-O13 | Runtime loader contract | **PROPOSED — OWNER DECISION REQUIRED:** define the MQL5 loader/conversion boundary, explicit caller pin, typed status taxonomy, validation sequence, immutable handle lifecycle, strict parser/lookup semantics, diagnostics, and platform-proof gates in Section 26. No implementation or verifier-component authorization is implied. |
+| DG-O13 | Runtime loader contract | **OWNER-APPROVED** (2026-12-26): adopt the MQL5 loader/conversion boundary, explicit caller pin, typed status taxonomy, validation sequence, immutable handle lifecycle, strict parser/lookup semantics, diagnostics, and platform-proof gates in Section 26. Approval does not authorize implementation or a verifier component. |
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -1833,7 +1833,7 @@ The acceptance evidence in Section 25.10 remains mandatory. This policy approval
 
 **Implementation boundary:** DG-O12 approval establishes the runtime packaging and loader-handoff policy only. It does not authorize package generation, signing, release publication, installation, runtime-loader implementation, Strategy Tester baseline changes, activation/rollback implementation, Broker Profile changes, or broker deployment. Those activities remain subject to separate implementation authorization and their applicable acceptance gates. DG-O01 through DG-O11 remain unchanged.
 
-## 26. Proposed runtime loader contract — DG-O13
+## 26. Owner-approved runtime loader contract — DG-O13
 
 **Status:** PROPOSED — OWNER DECISION REQUIRED  
 **Recorded:** 2026-12-26  
