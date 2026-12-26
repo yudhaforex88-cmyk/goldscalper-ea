@@ -311,3 +311,9 @@ Approval authorizes execution of the work packages within this document's scope.
 - No archive move/deletion is authorized without the separate explicit decision required by WP-09.
 
 **End of ADR-CODING-REMEDIATION-B0 v0.1**
+
+## 10. Review governance addendum — GOV-01 Revised (2026-12-26)
+
+The Project Owner approved the Owner-Led Review Policy at `docs/governance/owner-led-review-policy.md`. For future PR acceptance, a non-author human reviewer is not mandatory because the project has no external review team. The former Step 4 in §8 requiring an Independent Audit Team as a separate human team is superseded by exact-SHA ChatGPT technical audit under the separate Build Chat / Audit Chat workflow.
+
+This does not weaken the technical evidence requirements in this ADR. Exact commit identity, CI, coding-contract tests, Owner-supplied MetaEditor/MT5 evidence, and documented audit findings remain distinct. The Project Owner alone accepts the result and explicitly authorizes merge. ChatGPT must not submit or claim a GitHub human APPROVE review.
