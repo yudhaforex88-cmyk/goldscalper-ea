@@ -46,10 +46,30 @@ scripts/                   Integrasi repo dengan folder data MT5
 
 ## Dokumen
 
+- `docs/adr-002-alur-logika.md`: dokumen sumber ADR-002 lengkap (acuan implementasi).
 - `docs/adr-002-alignment.md`: ringkasan penyelarasan repository terhadap ADR-002 sumber.
+- `docs/param-hash.md`: catatan implementasi legacy `GS-PARAM-HASH-V1`; bukan kontrak G-22. Identitas hash yang disetujui berada di ADR-002 §8.4; kode B0 saat ini masih menggunakan format legacy sampai migrasi dengan coding plan terpisah disetujui.
 - `docs/architecture.md`: konteks ADR-001 dan klarifikasinya oleh ADR-002.
 - `docs/state-machine.md`: ringkasan state machine.
 - `docs/csv-schema.md`: kontrak data mentah dan skema CSV.
 - `docs/parameters.md`: tingkat parameter, parameter terkunci, dan seleksi.
 - `docs/roadmap.md`: batch B0-B8.
-- `docs/open-items.md`: keputusan ADR-002 yang masih menunggu konfirmasi.
+- `docs/open-items.md`: indeks keputusan G-01 sampai G-30 beserta status OPEN/APPROVED dan dependensinya.
+- `docs/amendments/`: proposal A01-A06. Keputusan identitas G-22 dari A05 telah disetujui dan diinkorporasikan ke ADR-002 §8.4; materi proposal lain tetap non-normatif sampai disetujui dan diinkorporasikan.
+- `docs/audit/independent-audit-handoff.md`: ruang lingkup audit independen.
+- `docs/governance/`: tata kelola dan kebersihan repository.
+- `docs/governance/project-roles-and-workflow.md`: pembagian tanggung jawab Project Owner, ChatGPT, tim audit independen, serta alur persetujuan dan validasi.
+- `docs/audit/remediation-register-2026-12-20.md`: snapshot status tindak lanjut per 45 temuan audit independen pada 20 Desember 2026.
+- `docs/ADR-CODING-REMEDIATION-B0.md`: ADR remediation B0 yang disetujui, termasuk work packages, hold points, dan acceptance gates.
+- `docs/coding/ADR-CODING-B0.md`: spesifikasi coding B0 berstatus Proposed; bukan sumber aturan strategi atau bukti implementasi.
+- `docs/audit/evidence/`: catatan evidence compile, parity, CI, dan repository hygiene dengan identitas commit serta batas validasinya.
+
+## Peran, Audit, dan Validasi
+
+- **Project Owner** memegang keputusan akhir, menyetujui ADR/coding plan, dan melakukan compile serta validasi langsung melalui MetaEditor MT5.
+- **ChatGPT** mengoordinasikan ADR, spesifikasi, coding plan, dan analisis temuan audit; tidak mengubah keputusan terkunci tanpa persetujuan.
+- **Independent Audit Team** memeriksa kesesuaian terhadap baseline dan ADR, menjalankan pengujian yang tersedia, serta melaporkan temuan dengan bukti. Auditor tidak mengubah arah proyek atau aturan strategi.
+- Modul `SKELETON` dinilai berdasarkan ruang lingkup B0 yang disepakati; status tersebut tidak otomatis menjadi kegagalan audit.
+- Hasil compile MT5 hanya dinyatakan terverifikasi jika tersedia bukti dari MetaEditor. Pemeriksaan statis atau tes Python bukan pengganti compile/runtime MT5.
+
+Lihat [Project Roles and Workflow](docs/governance/project-roles-and-workflow.md) untuk ketentuan lengkap.

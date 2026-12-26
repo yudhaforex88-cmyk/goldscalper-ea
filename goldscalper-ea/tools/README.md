@@ -19,6 +19,18 @@ Dataset harus mencakup sinyal diterima dan ditolak beserta alasan, bukan hanya t
 
 EA tidak pernah mengubah parameternya sendiri saat live. Kandidat .set bukan persetujuan untuk deploy live.
 
+## Legacy parameter hash (B0)
+
+Implementasi B0 saat ini masih menggunakan GS-PARAM-HASH-V1 sebagaimana dicatat di docs/param-hash.md. Ini adalah catatan perilaku legacy untuk reproduksibilitas, bukan kontrak G-22. Kontrak identitas hash yang disetujui berada di ADR-002 §8.4; migrasi implementasi menunggu skala/toleransi numerik dan coding plan terpisah.
+
+Python `read_set` mendukung UTF-8 (dengan atau tanpa BOM) dan UTF-16 LE dengan BOM, serta menolak encoding yang tidak didukung/invalid. Untuk 11 optimized parameters, duplicate key—termasuk pengulangan key yang sama dan alias/canonical collision—ditolak sebagai parse error sesuai DEC-05 (APPROVED 2026-12-21). Hanya 11 optimized parameters dan dua input provenance yang dikenal (`InpHistorySource`, `InpTesterModel`) yang diterima; input provenance tidak masuk ke vektor `param_hash`. Assignment key lainnya ditolak sesuai DEC-06 (APPROVED 2026-12-21). Sesuai DEC-04 (APPROVED 2026-12-21), step hanya divalidasi saat membangun atau memvalidasi optimizer grid; `read_set` tidak menolak nilai `.set` hanya karena off-grid dan tidak membulatkannya. Lima fixture saat ini adalah golden test fixtures; belum diverifikasi sebagai lima ekspor asli dari MT5.
+
+```bash
+python tools/param_hash.py tests/fixtures/param_hash/case_01.set
+python -m pytest -q
+python scripts/lint_includes.py
+```
+
 ## Perintah
 
 ```bash

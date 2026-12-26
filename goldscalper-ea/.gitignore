@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+*.ex5
+*.ex4
+*.log
+*.set
+*.hcc
+*.hc
+Tester/
+Profiles/
+Logs/
+MQL5/Files/
+MQL5/Images/
+MQL5/Presets/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+
+# Official, version-controlled parameter fixtures
+!tests/fixtures/param_hash/*.set

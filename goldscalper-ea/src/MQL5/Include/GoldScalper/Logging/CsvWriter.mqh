@@ -1,14 +1,91 @@
 //+------------------------------------------------------------------+
-//| CsvWriter.mqh
-//| Lapisan        : Logging
-//| Tanggung jawab : Penulis CSV generik (header, schema_version, flush)
-//| Boleh memanggil: Core
-//| Tidak boleh    : Memengaruhi keputusan
-//| Status         : SKELETON (belum diimplementasi)
+//| Passive G0 CSV writer. Logging failure never changes trading.    |
 //+------------------------------------------------------------------+
 #ifndef GS_CSVWRITER_MQH
 #define GS_CSVWRITER_MQH
+#include <GoldScalper/Core/Types.mqh>
 
-// TODO: Folder live dan tester terpisah
+int g_gs_log_errors=0;
+string g_gs_run_id="";
+string g_gs_csv_dir="";
+
+string GS_SafeToken(string value)
+  {
+   StringReplace(value," ","_");
+   StringReplace(value,"/","_");
+   StringReplace(value,"\\","_");
+   return value;
+  }
+
+bool GS_CsvWriteRow(const string file_name,const string header,const string row)
+  {
+   string path=g_gs_csv_dir+"/"+file_name;
+   int flags=FILE_READ|FILE_WRITE|FILE_CSV|FILE_ANSI|FILE_COMMON;
+   int handle=FileOpen(path,flags,';');
+   if(handle==INVALID_HANDLE)
+     {
+      g_gs_log_errors++;
+      return false;
+     }
+   if(FileSize(handle)==0) FileWriteString(handle,header+"\r\n");
+   FileSeek(handle,0,SEEK_END);
+   FileWriteString(handle,row+"\r\n");
+   FileFlush(handle);
+   FileClose(handle);
+   return true;
+  }
+
+bool GS_CsvInit(const string run_id)
+  {
+   g_gs_run_id=GS_SafeToken(run_id);
+   g_gs_csv_dir="GoldScalper/";
+   g_gs_csv_dir+=(MQLInfoInteger(MQL_TESTER) ? "tester" : "live");
+   FolderCreate("GoldScalper",FILE_COMMON);
+   FolderCreate(g_gs_csv_dir,FILE_COMMON);
+   return true;
+  }
+
+bool GS_WriteConfigSnapshot(const Config &cfg,const string symbol,const string timeframe,
+                            const string history_source,const string tester_model)
+  {
+   string header="run_id;schema_version;symbol;timeframe;ea_version;fractal_version;param_hash;logic_hash;constants_hash;fractal_left_h1;fractal_right_h1;fractal_left_m5;fractal_right_m5;min_swing_h1_atr;min_swing_m5_atr;break_buffer_atr;score_threshold;min_rr;sl_buffer_atr;news_sl_factor;history_source;tester_model;broker;server;account_currency;account_trade_mode;account_margin_mode;symbol_digits;point;tick_size;tick_value";
+   string row=g_gs_run_id+";"+GS_CSV_SCHEMA_G0+";"+symbol+";"+timeframe+";"+
+              cfg.ea_version+";"+cfg.fractal_version+";"+cfg.param_hash+";"+
+              cfg.logic_hash+";"+cfg.constants_hash+";"+
+              IntegerToString(cfg.fractal_left_h1)+";"+IntegerToString(cfg.fractal_right_h1)+";"+
+              IntegerToString(cfg.fractal_left_m5)+";"+IntegerToString(cfg.fractal_right_m5)+";"+
+              DoubleToString(cfg.min_swing_h1_atr,2)+";"+
+              DoubleToString(cfg.min_swing_m5_atr,2)+";"+
+              DoubleToString(cfg.break_buffer_atr,2)+";"+
+              IntegerToString(cfg.score_threshold)+";"+
+              DoubleToString(cfg.min_rr,2)+";"+
+              DoubleToString(cfg.sl_buffer_atr,2)+";"+
+              DoubleToString(cfg.news_sl_factor,2)+";"+
+              history_source+";"+tester_model+";"+
+              AccountInfoString(ACCOUNT_COMPANY)+";"+
+              AccountInfoString(ACCOUNT_SERVER)+";"+
+              AccountInfoString(ACCOUNT_CURRENCY)+";"+
+              IntegerToString((int)AccountInfoInteger(ACCOUNT_TRADE_MODE))+";"+
+              IntegerToString((int)AccountInfoInteger(ACCOUNT_MARGIN_MODE))+";"+
+              IntegerToString((int)SymbolInfoInteger(symbol,SYMBOL_DIGITS))+";"+
+              DoubleToString(SymbolInfoDouble(symbol,SYMBOL_POINT),_Digits)+";"+
+              DoubleToString(SymbolInfoDouble(symbol,SYMBOL_TRADE_TICK_SIZE),_Digits)+";"+
+              DoubleToString(SymbolInfoDouble(symbol,SYMBOL_TRADE_TICK_VALUE),2);
+   return GS_CsvWriteRow("config_snapshot.csv",header,row);
+  }
+
+bool GS_WriteRunManifest(const Config &cfg,const string symbol,const string period,
+                         const string tester_model,const string history_source,
+                         const string history_from,const string history_to,
+                         const string history_quality_note)
+  {
+   string header="run_id;schema_version;symbol;period;ea_version;fractal_version;param_hash;logic_hash;constants_hash;tester_model;history_source;history_from;history_to;history_quality_note;history_gap_count;log_errors";
+   string row=g_gs_run_id+";"+GS_CSV_SCHEMA_G0+";"+symbol+";"+period+";"+
+              cfg.ea_version+";"+cfg.fractal_version+";"+cfg.param_hash+";"+
+              cfg.logic_hash+";"+cfg.constants_hash+";"+tester_model+";"+
+              history_source+";"+history_from+";"+history_to+";"+
+              history_quality_note+";-1;"+IntegerToString(g_gs_log_errors);
+   return GS_CsvWriteRow("run_manifest.csv",header,row);
+  }
 
 #endif // GS_CSVWRITER_MQH

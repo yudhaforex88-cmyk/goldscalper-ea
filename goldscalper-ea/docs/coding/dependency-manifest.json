@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "status": "PROPOSED",
+  "description": "Machine-readable dependency manifest proposal. Must be reconciled with approved ADR-002 and A01 before lint enforcement.",
+  "source_roots": [
+    "src/MQL5/Experts",
+    "src/MQL5/Include",
+    "src/MQL5/Indicators",
+    "src/MQL5/Scripts"
+  ],
+  "standard_include_roots": [
+    "MQL5/Include"
+  ],
+  "modules": {
+    "SignalContextBuilder": {
+      "layer": "Signal",
+      "allowed_dependencies": ["MarketSnapshot", "ZoneEngine:read", "ModeSwitch:read", "ScoreM30:read", "PatternM5:read", "StructureM5:read"]
+    },
+    "TradePlanner": {
+      "layer": "Signal",
+      "allowed_dependencies": ["TradeMath", "SignalContext:read"],
+      "status": "PROPOSED_A01"
+    },
+    "SignalBuilder": {
+      "layer": "Signal",
+      "allowed_dependencies": ["ModeSwitch:read", "ScoreM30:read", "PatternM5:read", "ZoneEngine:read", "TradePlanner"],
+      "status": "PROPOSED_A01"
+    },
+    "RiskGate": {
+      "layer": "Risk",
+      "allowed_dependencies": ["Filters", "EquityGuard", "LotCalculator", "AccountProfile", "ZoneEngine:read"]
+    },
+    "BasketManager": {
+      "layer": "Trade",
+      "allowed_dependencies": ["RiskGate", "OrderExecutor", "StructureM5:read", "ZoneEngine:read", "ModeSwitch:read"]
+    },
+    "ExitManager": {
+      "layer": "Trade",
+      "allowed_dependencies": ["OrderExecutor", "TradeMath", "StructureM5:read", "ZoneEngine:read", "NewsFilter", "SessionFilter", "EquityGuard"]
+    },
+    "OrderExecutor": {
+      "layer": "Trade",
+      "allowed_dependencies": ["Core"]
+    },
+    "EventLogger": {
+      "layer": "Telemetry",
+      "allowed_dependencies": ["CsvWriter"]
+    }
+  },
+  "rules": [
+    "No project module may depend on Telemetry.",
+    "RiskGate does not gate close or protective modify actions.",
+    "OrderExecutor does not own strategy or risk decisions.",
+    "The EA event dispatcher owns call order only."
+  ]
+}

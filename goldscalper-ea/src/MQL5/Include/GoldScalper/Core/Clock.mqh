@@ -1,14 +1,21 @@
 //+------------------------------------------------------------------+
-//| Clock.mqh
-//| Lapisan        : Core
-//| Tanggung jawab : TimeGMT, DST London/NY, jendela sesi, rollover, aturan Jumat
-//| Boleh memanggil: Utils
-//| Tidak boleh    : Membaca status trading/posisi
-//| Status         : SKELETON (belum diimplementasi)
+//| B0 clock interface only. Full GMT/DST/session rules are B1.     |
 //+------------------------------------------------------------------+
 #ifndef GS_CLOCK_MQH
 #define GS_CLOCK_MQH
+#include <GoldScalper/Core/Utils.mqh>
 
-// TODO: Jendela sesi otomatis diirisan dengan SymbolInfoSessionTrade
+datetime GS_NowGMT()
+  {
+   return TimeGMT();
+  }
+
+bool GS_IsNewBar(const string symbol,const ENUM_TIMEFRAMES timeframe,datetime &last_bar)
+  {
+   datetime current=iTime(symbol,timeframe,0);
+   if(current<=0 || current==last_bar) return false;
+   last_bar=current;
+   return true;
+  }
 
 #endif // GS_CLOCK_MQH

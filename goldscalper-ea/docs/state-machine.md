@@ -1,3 +1,5 @@
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. A01–A04 dan A06 tetap DRAFT/PROPOSED sebagai dokumen utuh. Pada A05, hanya lingkup G-22 yang telah disetujui dan diinkorporasikan; skala numerik per parameter serta toleransi tetap OPEN. Pada A02, hanya keputusan G-14 yang telah disetujui dan diinkorporasikan ke ADR-002 §5.3; lingkup A02 lainnya tetap Proposed. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
+
 # State Machine — Ringkasan ADR-002
 
 Dokumen normatif lengkap adalah ADR-002. Jika ringkasan ini berbeda, ADR-002 yang berlaku.
@@ -27,6 +29,8 @@ Transisi zona hanya maju: UTUH -> TERTEMBUS -> INVALID, atau UTUH -> INVALID. Mo
 ## Sinyal
 
 SignalBuilder menghasilkan satu objek Signal dengan keputusan dan alasan. Ia tidak mengirim order dan tidak menilai guard. Kandidat yang ditolak tetap dicatat; taksonomi alasan mengikuti ADR-002 §3.3.
+
+Jendela konfirmasi 12 bar M5 dibuka saat skor M30 lolos. Berdasarkan G-14 (APPROVED 2026-12-21), candle M5 yang close pada timestamp pembukaan yang sama tidak dihitung; bar 1 adalah candle pertama yang close setelah timestamp tersebut. Bar 12 termasuk dan dievaluasi; jika tidak ada pola yang memenuhi syarat setelah evaluasi bar 12, hasilnya WINDOW_EXPIRED.
 
 ## Basket dan order
 

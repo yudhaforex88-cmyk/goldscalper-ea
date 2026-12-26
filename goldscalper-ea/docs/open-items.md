@@ -1,16 +1,17 @@
-# Keputusan Terbuka — ADR-002 §11
+# Keputusan Terbuka — Indeks ADR-002
 
-Daftar ini menggantikan item lama yang tidak sinkron. Keputusan berikut belum boleh dianggap final tanpa konfirmasi eksplisit dan/atau amandemen ADR-002.
+**Status:** Non-normatif. ADR-002 adalah sumber aturan tunggal.  
+**Register lengkap:** decisions/strategy-decision-register.md  
+**Cakupan register:** G-01 sampai G-30. G-22 APPROVED dan diinkorporasikan ke ADR-002 §8.4 pada 2026-12-20; skala numerik per parameter dan toleransi tetap OPEN. G-14 APPROVED dan diinkorporasikan ke ADR-002 §5.3 pada 2026-12-21. Item lainnya mengikuti status di register.
 
-1. **Batas zona dari pivot:** rumus belum ditetapkan. Usulan ADR-002: pivot sebagai tepi luar; tebal zona = z x ATR H1; nilai z ditetapkan sebagai konstanta awal, bukan hasil optimasi.
-2. **Jendela konfirmasi:** 12 bar M5 sejak skor M30 lolos ambang.
-3. **OP1:** market order pada tick pertama setelah close M5 sinyal; sinyal kedaluwarsa pada close M5 berikutnya.
-4. **Rugi harian:** DAILY_LOCK 5% dihitung dari ekuitas awal hari terhadap ekuitas saat ini termasuk floating.
-5. **Lot di bawah minimum:** ditolak LOT_BELOW_MIN, tidak dibulatkan naik.
-6. **SESSION_OFF:** tidak menutup posisi terbuka; aturan Jumat tetap melakukan penutupan sesuai jadwal.
-7. **Zona di luar empat teratas:** dihapus kecuali masih memiliki basket/pending aktif.
-8. **Touch zona:** dihitung maksimal sekali per bar H1.
-9. **Snapshot risiko:** ekuitas dasar dan pengali DD dibekukan saat basket dibuat, termasuk perhitungan OP2/OP3.
-10. **Telemetry:** nilai awal `log_floor` skor 25 dan definisi `tolerance_used` perlu dipastikan sebelum skema v1.0 dikunci.
+Setiap keputusan harus memiliki pemilik, teks keputusan, tanggal persetujuan, bukti, dan referensi bagian ADR-002. APPROVED belum sama dengan INCORPORATED. Tidak boleh ada nilai default yang diinferensikan dari kode, fixture, parameter lama, atau usulan audit.
 
-Di luar daftar di atas, parameter sesi/broker dan validasi bobot skor harus mengikuti ADR-002 serta diuji pada broker/data target. Jangan memindahkan item lama kembali menjadi keputusan final tanpa amandemen ADR-002.
+## Pokok keputusan yang masih terbuka
+- G-01–G-06: ATR, rollover, geometri zona, TP/BE/R, komponen skor M30, sesi/spread/margin.
+- G-07–G-12: request_hash/slippage, tolerance_used, cashflow dan equity peak/day-start, retensi counter zona, INVALID lock, unit sampel OP/basket.
+- G-13, G-15–G-18: DD tier/histeresis, T5 retry/gap, orientasi/ranking zona, touch pada pivot bar, definisi pola M5. G-14 telah APPROVED dan diinkorporasikan: candle M5 yang close bersamaan dengan trigger M30 dikecualikan; candle pertama yang close setelah trigger adalah bar 1; bar 12 termasuk dan dievaluasi sebelum expiry.
+- G-19–G-24: pending saat terminal event, partial fill/retry/skip, Friday/daily flatten semantics, G-22 hash identity (approved; numeric scales/tolerance OPEN), counterfactual protocol, research-risk mode.
+- G-25–G-30: statistical criteria, absolute holdout/embargo/state reset, MT5 optimizer pass accounting, log_floor boundary, MinRR owner/stage, shared TradePlan/ExitManager formula contract.
+
+## Governance
+Temuan auditor bukan keputusan strategi. A01–A04 dan A06 tetap non-normatif; A05 untuk G-22 telah diinkorporasikan ke ADR-002 §8.4. Bila satu keputusan disetujui, catat dahulu di register dan amandemen ADR-002; baru setelah itu perubahan coding/schema dapat direncanakan.
