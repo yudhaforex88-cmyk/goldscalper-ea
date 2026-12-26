@@ -1668,9 +1668,9 @@ The acceptance evidence in Section 24.9 remains mandatory. This policy approval 
 
 
 
-## 25. Proposed runtime packaging boundary — DG-O12
+## 25. Owner-approved runtime packaging boundary — DG-O12
 
-**Status:** PROPOSED — OWNER DECISION REQUIRED  
+**Status:** OWNER-APPROVED  
 **Recorded:** 2026-12-26  
 **Decision authority:** Project Owner
 
@@ -1821,11 +1821,13 @@ Before DG-O12 can be marked accepted, provide at minimum:
 ### 25.11 Formal Owner decision record
 
 - **Decision ID:** DG-O12
-- **Decision date:** Pending Owner decision
+- **Decision date:** 2026-12-26
 - **Authority:** Project Owner
-- **Decision:** **PENDING — no approval recorded**
-- **Owner note:** Pending.
+- **Decision:** **APPROVED — entire recommendation**
+- **Owner note:** Tidak ada.
 
-The Project Owner is asked to decide whether to approve the complete recommendation in Sections 25.1–25.10. Any requested modification should be recorded explicitly before the decision is marked approved.
+The Project Owner approves the complete runtime packaging boundary policy in Sections 25.1–25.10 without modification. This approval includes the immutable three-file version-scoped directory package; byte-preserving package identity and integrity validation; explicit package-root isolation; exact-version and exact-digest Strategy Tester preflight; caller-supplied runtime-loader selection context and validated immutable dataset handle; separation from Broker Profile and trust/revocation data; offline/cache/recovery restrictions consistent with DG-O11; and the explicit exclusions and acceptance evidence defined in this section.
 
-**Implementation boundary:** recording or approving DG-O12 policy does not itself authorize package generation, signing, release publication, installation, runtime-loader implementation, Strategy Tester baseline changes, activation/rollback implementation, Broker Profile changes, or broker deployment. All Section 25.10 evidence remains mandatory at its applicable implementation gate. DG-O01 through DG-O11 remain unchanged.
+The acceptance evidence in Section 25.10 remains mandatory. This policy approval does not itself establish package implementation acceptance, runtime-loader acceptance, Strategy Tester acceptance, release eligibility, Broker Profile acceptance, or B1 acceptance. Each required evidence item must be produced and reviewed at its applicable implementation gate.
+
+**Implementation boundary:** DG-O12 approval establishes the runtime packaging and loader-handoff policy only. It does not authorize package generation, signing, release publication, installation, runtime-loader implementation, Strategy Tester baseline changes, activation/rollback implementation, Broker Profile changes, or broker deployment. Those activities remain subject to separate implementation authorization and their applicable acceptance gates. DG-O01 through DG-O11 remain unchanged.
