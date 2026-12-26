@@ -344,7 +344,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 |---|---|---|
 | DG-O01 | Exact Python version | **OWNER-APPROVED: Python 3.14.11** (2026-12-26). Exact build/platform identity remains to be recorded in the implementation plan. |
 | DG-O02 | Dependency strategy | **OWNER-APPROVED: Python standard library only** for generator runtime dependencies (2026-12-26). Any external tzdb compiler/tool remains separately pinned and governed. |
-| DG-O03 | tzdb baseline | **PROPOSED — PENDING OWNER DECISION:** IANA tzdb 2026f complete distribution (`tzdb-2026f.tar.lz`). Record the locally computed SHA-256 of the exact downloaded archive in the source lock record before any build uses it. |
+| DG-O03 | tzdb baseline | **OWNER-APPROVED: IANA tzdb 2026f**, official complete distribution archive `tzdb-2026f.tar.lz` (2026-12-26). Exact archive SHA-256 and byte length must be measured from the acquired official archive and recorded in the source lock before use. |
 | DG-O04 | Timezone coverage | Approve exact zone identifier list, aliases policy and UTC coverage interval |
 | DG-O05 | Physical output format | Select MQL5-compatible encoding/delimiter and baseline-offset representation |
 | DG-O06 | Manifest format | Select canonical JSON/other serialization and canonicalization rules |
