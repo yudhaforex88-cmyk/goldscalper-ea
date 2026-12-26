@@ -347,7 +347,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O03 | tzdb baseline | **OWNER-APPROVED: IANA tzdb 2026f**, official complete distribution archive `tzdb-2026f.tar.lz` (2026-12-26). Exact archive SHA-256 and byte length must be measured from the acquired official archive and recorded in the source lock before use. |
 | DG-O04 | Timezone coverage | **OWNER-APPROVED** (2026-12-26): all named IANA Zone/Link identifiers from tzdb 2026f default build inputs, excluding `Factory`; explicit versioned Link alias-to-target map; UTC coverage `[1970-01-01T00:00:00Z, 2051-01-01T00:00:00Z)`. |
 | DG-O05 | Physical output format | **OWNER-APPROVED:** one UTF-8 (ASCII-only byte subset), no-BOM, semicolon-delimited CSV data file with CRLF records; typed `Z` baseline, `L` alias, and `T` transition records; baseline offsets stored as signed integer seconds. Apply this as the common format baseline, while each broker's validated profile and observed server-time behavior remain separately configured and validated. |
-| DG-O06 | Manifest format | **PROPOSED — PENDING OWNER DECISION:** separate UTF-8 ASCII-subset, no-BOM, semicolon-delimited CRLF manifest; fixed `V`, `M`, `Z`, and `L` record types; fixed metadata-key order, sorted zone/alias inventory, strict lexical rules, and canonical byte representation as specified in Section 19. |
+| DG-O06 | Manifest format | **OWNER-APPROVED:** separate UTF-8 ASCII-subset, no-BOM, semicolon-delimited CRLF manifest; fixed `V`, `M`, `Z`, and `L` record types; fixed metadata-key order, sorted zone/alias inventory, strict lexical rules, and canonical byte representation as specified in Section 19. |
 | DG-O07 | Digest/signature policy | Select mandatory digest algorithm and whether signed releases are required |
 | DG-O08 | Dataset versioning | Define immutable version naming and compatibility/upgrade rules |
 | DG-O09 | Build integration | Select repository paths, command entry point, CI/release stages and artifact retention |
@@ -686,12 +686,12 @@ Before DG-O05 can be marked accepted:
 
 The Owner approval settles the physical transition-data encoding and record structure only. Acceptance evidence in Section 18.8 remains mandatory before implementation/runtime acceptance. DG-O06 manifest serialization and DG-O07 digest/signature policy remain OPEN. This approval does not authorize generator or MQL5 implementation, nor does it approve any particular broker profile, timezone mapping, symbol mapping, schedule, or runtime integration.
 
-## 19. Proposed manifest serialization and canonicalization — DG-O06
+## 19. Owner-approved manifest serialization and canonicalization — DG-O06
 
-**Status:** TECHNICAL RECOMMENDATION — PENDING OWNER DECISION  
+**Status:** OWNER-APPROVED MANIFEST FORMAT BASELINE  
 **Recorded:** 2026-12-26
 
-### 19.1 Recommendation summary
+### 19.1 Approved format summary
 
 Use one separate, canonical, line-oriented manifest file named `timezone-manifest-v1.csv`. The manifest describes and validates the associated transition-data file defined by DG-O05. It does not contain the transition series themselves.
 
@@ -836,18 +836,11 @@ Before DG-O06 can be marked accepted:
 8. Verify that malformed or incomplete manifests cannot activate or partially load a dataset.
 9. Keep digest/signature tests aligned with the separately approved DG-O07 policy.
 
-### 19.10 Owner disposition required
+### 19.10 Formal Owner decision record
 
-DG-O06 remains **OPEN** until the Project Owner explicitly approves or changes:
+**Decision date:** 2026-12-26  
+**Authority:** Project Owner  
+**DG-O06:** **APPROVED** — adopt the complete manifest serialization and canonicalization format in Sections 19.1–19.9: separate manifest file `timezone-manifest-v1.csv`; UTF-8 restricted to the ASCII byte subset with no BOM; semicolon delimiter; CRLF record terminators on every record; exact `V`, `M`, `Z`, and `L` record layouts; the 24 required metadata keys in fixed order; sorted Zone and Link inventories; strict lexical and path rules; cross-artifact consistency validation; reproducibility comparison excluding only the `generated_at_utc` record; and strict MQL5 parsing with fail-closed behavior.  
+**Owner note:** Tidak ada.
 
-- separate manifest file and proposed filename pattern;
-- UTF-8 ASCII-subset, no-BOM, semicolon-delimited CRLF physical encoding;
-- exact `V`, `M`, `Z`, and `L` record layouts;
-- required metadata keys and their fixed order;
-- canonical Zone and Link inventory records and ordering;
-- lexical, timestamp, integer, digest-field and path rules;
-- cross-artifact consistency checks;
-- reproducibility treatment of `generated_at_utc`;
-- strict MQL5 validation and fail-closed requirements.
-
-This is a format proposal only. DG-O07 digest/signature policy remains OPEN. No generator, manifest writer, or MQL5 runtime implementation is authorized by this proposal.
+The Owner approval settles the manifest's proposed physical serialization and canonicalization rules. The approval does not settle the digest algorithm or signature policy, which remain DG-O07. The acceptance evidence in Section 19.9 remains mandatory before implementation/runtime acceptance. This decision does not authorize generator, manifest-writer, or MQL5 runtime implementation and does not approve any broker profile, timezone mapping, symbol mapping, schedule, or runtime integration.
