@@ -6,7 +6,7 @@
 
 ## 1. Purpose
 
-This document assigns who prepares, implements, validates, audits, approves, and releases project changes. The Project Owner retains final decision authority. The Independent Audit Team verifies conformance but does not own project direction. The Architecture and Documentation Coordinator keeps specifications and summaries aligned but cannot approve their own strategy proposals.
+This document assigns who prepares, implements, validates, audits, approves, and releases project changes. The Project Owner retains final decision authority. ChatGPT Audit Chat performs a separate exact-SHA technical audit but does not own project direction or formal GitHub approval. The Architecture and Documentation Coordinator keeps specifications and summaries aligned but cannot approve their own strategy proposals.
 
 ## 2. Roles
 
@@ -60,12 +60,12 @@ Responsibilities:
 
 Authority limits:
 - Cannot expand strategy scope or silently alter defaults, ranges, steps, formulas, schema meanings, or locked decisions.
-- Must not self-certify an independent audit of the same change.
+- Must not claim that its own implementation has passed the separate ChatGPT technical audit.
 - Must not claim MT5 validation without actual MT5 evidence.
 
-### 2.4 Independent Audit Team
+### 2.4 ChatGPT Audit Chat — Technical Audit
 
-**Responsible for independent conformance review of a named repository snapshot.**
+**Responsible for exact-SHA technical conformance audit of a named repository snapshot. This is a separate project control, not a GitHub human review or external certification.**
 
 Responsibilities:
 - Record exact repository, branch, base SHA, head SHA, PR, and audit scope.
@@ -73,7 +73,7 @@ Responsibilities:
 - Run available static checks/tests and identify which tests could not be run.
 - For each finding, report stable ID, severity, exact path/location, evidence, impact, expected behavior, recommendation, and whether Owner approval is needed.
 - Distinguish verified facts, inferences, and proposals.
-- Submit review against the exact HEAD that was audited; re-review when the relevant source changes.
+- Record the audit disposition against the exact HEAD that was audited; re-audit when the relevant source changes.
 
 Authority limits:
 - Does not own project direction or final strategy approval.
@@ -114,7 +114,7 @@ R = performs the work; A = final accountability/approval; C = consulted; I = inf
 
 Current allocation: Project Owner saat ini merangkap MT5 Operator dan Release Maintainer. Ketiga fungsi tetap dipisahkan dalam matriks agar delegasi dan bukti pelaksanaannya eksplisit.
 
-| Aktivitas | Project Owner | Coordinator | Implementer | Independent Auditor | MT5 Operator | Release Maintainer |
+| Aktivitas | Project Owner | Coordinator | Implementer | ChatGPT Audit Chat | MT5 Operator | Release Maintainer |
 |---|---:|---:|---:|---:|---:|
 | Strategy scope and rules | A/R | C | I | C | I | I |
 | Approve OPEN strategy decisions | A/R | C | I | C | I | I |
@@ -123,11 +123,11 @@ Current allocation: Project Owner saat ini merangkap MT5 Operator dan Release Ma
 | Implement source and regression tests | A for scope | C | R | I | I | I |
 | Run CI/static/Python tests | A for acceptance | C | R | R when reproducing audit | I | I |
 | Run MetaEditor/MT5 validation | A | C | C | C | R | I |
-| Independent review of exact HEAD | A for disposition | C | C/responds | R | C | I |
+| Technical audit of exact HEAD | A for disposition | C | C/responds | R | C | I |
 | Decide finding closure requiring Owner action | A/R | C | C | evidence/verdict | C | I |
 | Merge/tag/release | A | C | I | C | I | R |
 
-**Separation rule:** the person/team that authors a change may explain and fix findings, but independent audit acceptance must come from a different audit role/team. A self-review must be labeled as self-review and cannot be presented as independent.
+**Separation rule:** Build Chat authors and implements changes; Audit Chat performs the separate technical audit. Audit Chat is not a GitHub human reviewer and cannot submit a formal APPROVE review. The Project Owner accepts or rejects the audit findings and authorizes merge.
 
 ## 4. Development and audit workflow
 
@@ -139,14 +139,14 @@ Current allocation: Project Owner saat ini merangkap MT5 Operator dan Release Ma
 6. Implementer changes source, tests, and affected implementation documents in a bounded branch/PR.
 7. CI and local checks run on the exact proposed HEAD. Failed or unavailable checks remain visible.
 8. Owner/MT5 Operator performs Windows MetaEditor/MT5 checks where required and adds a commit-bound evidence file.
-9. Independent Audit Team reviews that exact HEAD, not an older branch snapshot or a PR title.
+9. ChatGPT Audit Chat audits that exact HEAD, not an older branch snapshot or a PR title.
 10. Coordinator reconciles findings to the source-of-truth documents and prepares a remediation package; Owner decides any policy/strategy question.
 11. Implementer fixes accepted findings; new evidence and re-review refer to the new exact HEAD.
 12. Owner confirms gates, then Release Maintainer merges or tags the approved result.
 
 ## 5. MetaEditor and MT5 evidence requirements
 
-CI, Python tests, source lint, MetaEditor compilation, MT5 runtime parity, Strategy Tester, and independent audit are separate evidence types.
+CI, Python tests, source lint, MetaEditor compilation, MT5 runtime parity, Strategy Tester, and ChatGPT technical audit are separate evidence types.
 
 For each MT5 evidence record, include:
 - Repository and exact commit SHA, or SHA-256 for every tested source file when checkout SHA is unavailable.
@@ -156,7 +156,7 @@ For each MT5 evidence record, include:
 - Experts/Journal output and parity result when run.
 - Explicit limitations and tests not executed.
 
-The auditor must mark MetaEditor/MT5 checks `NOT VERIFIED` when valid environment evidence is unavailable.
+ChatGPT Audit Chat must mark MetaEditor/MT5 checks `NOT VERIFIED` when valid environment evidence is unavailable.
 
 ## 6. Change-control rules
 
@@ -176,7 +176,7 @@ No compile, hash-parity, or documentation pass implies strategy completeness, ba
 
 ## 8. Governing principle
 
-**The Owner decides. The Coordinator keeps the approved design and documents synchronized. The Implementer changes the code. The Independent Audit Team verifies conformance. The MT5 Operator supplies environment-specific evidence. The Release Maintainer merges only after gates are accepted.**
+**The Owner decides. The Coordinator keeps the approved design and documents synchronized. Build Chat implements the code. ChatGPT Audit Chat performs the separate exact-SHA technical audit. The MT5 Operator supplies environment-specific evidence. The Project Owner, acting as Release Maintainer, merges only after gates are accepted and explicit authorization is given.**
 
 ## 9. Owner approval record
 
