@@ -364,6 +364,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O20 | zic source identity and release pinning policy | **OWNER-APPROVED** (2026-12-26): select Candidate A — official IANA tzcode2026f.tar.gz as the source distribution for building zic, paired with the DG-O03-approved tzdb-2026f.tar.lz data/source archive. Adopt the source identity, signature/checksum evidence, separate archive identities, and qualification controls in Section 33. Approval is policy-only; no archive acquisition, signing-key deployment, compiler build, toolchain/build-command selection, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada. |
 | DG-O21 | IANA release-signing key trust and source-archive signature verification policy | **OWNER-APPROVED** (2026-12-26): adopt Candidate A — independently corroborated full-fingerprint pinning through two independent channels, explicit Project Owner acceptance before trust, a dedicated isolated verification keyring, mandatory detached OpenPGP signature verification plus published SHA-512 checksum verification for the DG-O20-pinned versioned IANA source archives, and fail-closed key lifecycle/failure handling as specified in Section 34. Approval is policy-only; no fingerprint/key selection or deployment, archive acquisition, verification execution, compiler build, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada. |
 | DG-O22 | Bootstrap toolchain and build environment policy | **OWNER-APPROVED** (2026-12-26): adopt Candidate A — minimal immutable Linux OCI build image; distribution-authenticated, version-pinned bootstrap packages and material toolchain inventory; unprivileged, offline controlled build; no host/system compiler or timezone fallback; and P1 same-environment repeatability under DG-O19. Exact distribution release, image digest, package/compiler versions, architecture, commands and flags remain unselected. Approval is policy-only; no image/package/compiler acquisition or installation, toolchain pinning, zic build, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada. |
+| DG-O23 | Exact toolchain version and compatibility matrix | **PROPOSED — OWNER DECISION REQUIRED**: Candidate A proposes Debian 13.8 (Trixie) minimal OCI base, Linux `amd64`/x86_64 GNU target, GCC `14.2.0-19`, Binutils `2.44-3`, GNU Make `4.4.1-2`, and `libc6-dev` `2.41-12+deb13u6`, subject to immutable image/package snapshot and full transitive dependency lock. The exact OCI digest, package digests, snapshot identity, container-engine version, and final compiler flags remain unverified/unselected. No acquisition, provisioning, build, or implementation is authorized by this proposal.
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
 
@@ -3274,3 +3275,104 @@ Any actual provisioning, toolchain pinning, build command selection, compiler bu
 - **Owner note:** “Tidak ada.”
 - **Deferred selections:** no Linux distribution/release, OCI image/digest, container engine/version, bootstrap compiler/toolchain package versions, architecture/ABI, package snapshot, signing-key fingerprint, exact commands, flags, or scripts are selected by this approval.
 - **Implementation boundary:** policy approval only; no image/package/compiler acquisition or installation, toolchain pinning/provisioning, zic build/execution, build-script/CI implementation, dataset generation/release, runtime integration, or EA/strategy changes.
+## 36. Proposed Exact Toolchain Version and Compatibility Matrix — DG-O23
+
+**Status:** PROPOSED — Project Owner decision required. This section proposes a concrete, evidence-backed candidate set for DG-O22's approved Candidate A environment. It is a version-selection proposal, not a toolchain lock, procurement instruction, or implementation authorization.
+
+### 36.1 Selection objective and governing constraints
+
+DG-O23 narrows DG-O22's deliberately open selections into one coherent candidate set for building the `zic` executable from the DG-O20-pinned `tzcode2026f.tar.gz`, paired with the DG-O03-pinned `tzdb-2026f.tar.lz`.
+
+The candidate must:
+- use a current Debian stable release rather than testing/unstable or a floating distribution alias;
+- use the distribution's authenticated package ecosystem and a fixed package snapshot;
+- use a native Linux GNU toolchain with a clearly identified target architecture;
+- keep compiler, assembler, linker, C runtime headers, and build utility within one distribution release/package closure;
+- build only the required `zic` tool, without introducing a runtime dependency into the GoldScalper EA;
+- remain compatible with DG-O19 P1 same-environment repeatability and DG-O22's unprivileged/offline/host-isolated build policy.
+
+### 36.2 Candidate A — Debian 13.8 / GCC 14 toolchain
+
+**Recommendation:** Candidate A — Debian 13.8 (Trixie), minimal official Debian OCI image, native `linux/amd64` (x86_64) target, using the following Debian stable package versions as the proposed direct toolchain pins.
+
+| Layer | Proposed exact identity | Role / compatibility rationale | Status |
+|---|---|---|---|
+| Distribution | Debian GNU/Linux 13.8 (Trixie), stable | Current stable baseline at proposal date; fixed release family with security-maintenance lifecycle. | Proposed |
+| OCI image | Official Debian minimal `13.8-slim` image, platform `linux/amd64` | Minimal Debian userspace; must be resolved to an immutable OCI manifest/index digest and platform-specific image digest before any use. | Digest NOT VERIFIED |
+| Target | `x86_64-linux-gnu` / Debian `amd64` | Native build target; avoids cross-toolchain complexity for this bounded compiler build. | Proposed; Owner confirmation required |
+| C compiler | Debian package `gcc-14` version `14.2.0-19` | GCC 14.2 toolchain supplied by Debian 13; C compiler for `zic`. | Proposed; package digest NOT VERIFIED |
+| Assembler/linker | Debian package `binutils` version `2.44-3` | Provides GNU assembler, linker and binary utilities for amd64; aligns with the Debian 13 package set. | Proposed; package digest NOT VERIFIED |
+| Build utility | Debian package `make` version `4.4.1-2` | GNU Make used to invoke the upstream tzcode Makefile. | Proposed; package digest NOT VERIFIED |
+| C development environment | Debian package `libc6-dev` version `2.41-12+deb13u6` | glibc development headers and link-time interfaces for native amd64 build. Exact package revision must be frozen in the same snapshot as the compiler and linker. | Proposed; package digest NOT VERIFIED |
+
+The versions above are direct package candidates, not a complete package closure. Their exact transitive dependencies (including GCC base/preprocessor/target packages, runtime libraries, binutils libraries, and required system packages) MUST be resolved from one immutable Debian 13.8-compatible repository snapshot and recorded with package version, architecture, repository identity, and package digest. No package may be silently upgraded to a newer revision during either P1 build.
+
+### 36.3 Compatibility assessment
+
+| Compatibility dimension | Assessment | Evidence / remaining qualification |
+|---|---|---|
+| tzcode 2026f source to GCC 14.2 | Plausible compatible candidate | Upstream tzcode Makefile defines a conventional C compiler/build interface and a `zic` target. Actual compilation against the exact DG-O20 archive has NOT been executed or verified. |
+| GCC 14.2 to Binutils 2.44 | Distribution-coherent candidate | Both are Debian 13 stable packages; exact package dependency closure and linker invocation remain to be captured from the immutable snapshot. |
+| GCC 14.2 to glibc 2.41 headers | Distribution-coherent candidate | `libc6-dev` must match the same Debian package snapshot and architecture. Actual compile/link test remains NOT VERIFIED. |
+| GNU Make 4.4.1 to tzcode Makefile | Expected build-interface fit | Upstream Makefile uses standard Make targets and overridable compiler variables. Actual `make zic` invocation and environment must be qualified from the exact archive. |
+| Native amd64 execution | Candidate is internally aligned | Image platform, compiler target triple, package architecture and output ELF architecture must be checked for consistency. |
+| tzdb 2026f data compatibility | Version pairing is explicit | DG-O20 pairs tzcode 2026f with tzdb 2026f. The resulting `zic` behavior, warnings, generated TZif structure, and required future-rule coverage remain subject to DG-O18/DG-O19 fixtures and semantic qualification. |
+
+**Important:** this is a source/package-level compatibility assessment, not proof that this compiler set successfully builds or correctly processes the selected tzdb data. No claim of successful compilation, semantic correctness, or reproducibility is made at DG-O23 proposal time.
+
+### 36.4 Exact identities still required before a toolchain lock
+
+The following are intentionally not fabricated or inferred from version labels:
+- official OCI registry reference, immutable multi-platform index digest, and exact `linux/amd64` image manifest digest;
+- immutable Debian package snapshot identifier, signed repository metadata identity, repository signing-key trust evidence, and snapshot timestamp;
+- SHA-256 (and retained package metadata) for every direct and transitive `.deb` package;
+- complete package closure and installed-package inventory, including exact versions and architectures;
+- container engine/runtime exact version and host kernel/architecture evidence;
+- exact compiler/linker commands, `CC`/`CFLAGS`/`LDFLAGS`, Make variables, and environment normalization;
+- whether the source archive requires any additional build-time utility beyond the selected direct toolchain packages; any such utility must be justified, pinned and included in the closure.
+
+Image and package digests must be obtained from the actual official registry/repository metadata and verified during a separately authorized acquisition/verification step. A tag such as `13.8-slim`, a package version string, or a web search result is not a substitute for immutable digest evidence.
+
+### 36.5 Alternatives considered
+
+- **Candidate A — Debian 13.8 / GCC 14.2 / Binutils 2.44 / Make 4.4.1 (recommended):** one stable distribution release and a compact native toolchain with package versions identifiable in Debian's package archive.
+- **Candidate B — Debian testing/Forky or unstable/Sid:** not recommended for the baseline because the package set is moving and introduces avoidable version churn for a controlled build.
+- **Candidate C — Debian 12 / GCC 12.2 legacy toolchain:** not recommended as the new baseline because Debian 12 is oldstable and its standard support phase has ended; it remains a fallback only if a documented compatibility test demonstrates a specific issue with Candidate A.
+- **Candidate D — mixed-distribution compiler/linker/runtime packages:** rejected because mixing package ecosystems weakens dependency closure and provenance.
+
+### 36.6 Proposed acceptance gates
+
+- **DG23-G01 Distribution identity:** Debian 13.8 stable baseline is confirmed against official release records.
+- **DG23-G02 Image identity:** official OCI publisher, immutable index digest, platform manifest digest, and `linux/amd64` selection are verified.
+- **DG23-G03 Direct package pins:** GCC, Binutils, Make, and libc development package versions match the proposal or an explicitly approved revision.
+- **DG23-G04 Package closure:** every transitive package is pinned by exact version, architecture, repository snapshot and digest; no floating dependency remains.
+- **DG23-G05 Trust evidence:** OCI and Debian package provenance/signature verification satisfies DG-O21/DG-O22 trust boundaries without conflating IANA archive signing keys with Debian package-signing keys.
+- **DG23-G06 Architecture coherence:** image, compiler target triple, package architectures and produced `zic` executable architecture agree.
+- **DG23-G07 Build compatibility:** exact tzcode 2026f source successfully builds the intended `zic` target under the selected pinned environment; retain full command, logs, exit status and output digest.
+- **DG23-G08 Functional qualification:** produced `zic` passes DG-O18/DG-O19 semantic, TZif, alias, coverage and golden-fixture checks.
+- **DG23-G09 P1 repeatability:** separate clean Build A/Build B executions meet DG-O19 P1 with identical pinned inputs and materially identical environment.
+- **DG23-G10 Scope integrity:** no generator/runtime/EA/strategy/parameter/CSV/Manifest/Trusted UTC/Profile/Strategy Tester/PR #8 change is included.
+
+All gates remain NOT VERIFIED until supported by retained evidence. A future exact revision change to any direct package, transitive dependency, image, architecture, or build tool requires a documented compatibility impact assessment and Owner approval before it replaces the selected baseline.
+
+### 36.7 Explicit boundary
+
+Even if DG-O23 is approved, it approves only the proposed version-selection baseline and compatibility direction. It does NOT:
+- authorize downloading, acquiring, importing, installing, provisioning, or executing the OCI image, Debian packages, container engine, compiler, linker, or other tools;
+- authorize selecting or accepting an OCI digest, package digest, package-signing key, repository snapshot, or trust anchor based solely on this proposal;
+- authorize running `zic`, compiling tzcode, executing build commands, or creating Build A/Build B evidence;
+- authorize generator, TZif parser, build script, CI, acquisition, package provisioning, or release automation implementation;
+- authorize timezone dataset generation, signing, publication, installation, activation, or rollback;
+- authorize MQL5 loader, Trusted UTC provider, Broker Profile, Strategy Tester, EA source, trading strategy, parameter, risk-control, or PR #8 changes;
+- change DG-O01 through DG-O22, the tzdb/tzcode 2026f source selection, CSV/Manifest schema, coverage, signature policy, or DG-O19 P1/P2/P3 requirements.
+
+Any image/package acquisition, digest verification, provisioning, build execution, exact command/flag selection, implementation, or dataset release requires a separately scoped authorization from the Project Owner.
+
+### 36.8 Project Owner decision record
+
+- **Decision ID:** DG-O23
+- **Status:** PROPOSED — awaiting explicit Project Owner decision.
+- **Recommended decision:** approve Candidate A as the proposed Debian 13.8 / Linux amd64 / GCC 14.2.0-19 / Binutils 2.44-3 / GNU Make 4.4.1-2 / libc6-dev 2.41-12+deb13u6 candidate baseline, subject to the unresolved immutable image and package-snapshot evidence in Sections 36.2–36.4.
+- **Owner statement:** pending.
+- **Owner note:** pending.
+- **Implementation boundary:** proposal only; no acquisition, provisioning, installation, toolchain execution, `zic` build, implementation, dataset release, runtime integration, or EA/strategy changes are authorized.
