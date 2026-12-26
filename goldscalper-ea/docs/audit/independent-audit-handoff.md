@@ -176,11 +176,3 @@ The independent team should audit the current branch head (not the previously au
 7. Whether legacy banners, evidence labels, paths, PR text and plan tracking meet GV findings.
 
 This handoff is not a claim that the 45 findings are closed. The audit is ready for a new pass only after the exact current commit SHA is recorded and the reviewer uses the current repository snapshot.
-
----
-
-## 7. Current review-governance addendum — 2026-12-26
-
-This historical handoff originally requested an Independent Audit Team. The Project Owner has since approved a single-owner review model without an external review team. For current and future work, follow `docs/governance/owner-led-review-policy.md`: ChatGPT Audit Chat performs exact-SHA technical audit; Build Chat implements; the Project Owner accepts findings and authorizes merge. A separate non-author human GitHub approval is not a mandatory gate.
-
-This addendum does not rewrite the historical audit scope or findings in §§1–6. Historical audit reports remain immutable. ChatGPT must not claim to be a GitHub human reviewer. Existing technical evidence requirements and exact-SHA discipline remain in force.
