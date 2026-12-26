@@ -197,6 +197,7 @@ PR status and CI are volatile. At every new session, fetch the live PR, exact Ba
 ## 10. PR #8 B1 Account & Clock continuity overlay — post GOV-01 baseline (2026-12-26)
 
 This section preserves the B1 workstream context while the governance baseline above remains authoritative for review and acceptance policy.
+
 ### 10.1 Exact reconciliation starting point
 
 - Governance Base: `41bd92fc734b784ff69c77f5ed356a0123b447aec01ebabc961ce728a59e112a` on `docs/g22-document-control`.
