@@ -252,7 +252,7 @@ Any excluded implementation or deployment requires a separate technical/security
 1. Read this checkpoint, then fetch the current timezone specification branch and exact latest commit/blob before continuing.
 2. Confirm DG-O14 remains present and OWNER-APPROVED; do not assume the recorded branch head remains current.
 3. Preserve all implementation boundaries and OPEN numeric thresholds.
-4. The next suggested design topic is **DG-O15 — Trusted UTC Source and Provider Architecture**. It is a proposed next step only; it has not been approved or implemented. Do not select a production provider or transport without a separate Owner decision.
+4. DG-O15 is approved and recorded in Section 10.6 and in Section 28 of the canonical timezone specification. No production provider or transport has been selected. DG-O16 has not yet been approved; its scope is the next proposed Owner decision.
 5. Continue reporting Engineering Foundation Status and Trading Strategy Implementation Status separately.
 
 **Checkpoint update record:** DG-O14 approval and its verified specification commit/blob recorded on 2026-12-26. This checkpoint remains living continuity documentation; immutable audit/evidence files must not be rewritten.
