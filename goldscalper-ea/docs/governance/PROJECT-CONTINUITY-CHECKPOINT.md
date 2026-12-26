@@ -305,3 +305,23 @@ Any excluded implementation or deployment requires a separate technical/security
 - **Integration:** DG-O16 age/offline/holdover calculations may use only readings accepted by the DG-O17 continuity contract. Numeric thresholds remain separately OPEN under DG-O16.
 - **Implementation boundary:** DG-O17 does not authorize source selection/deployment, local service/DLL/executable/IPC/network transport/new dependency, MQL5/source implementation, Trusted UTC provider changes, numeric thresholds, Profile/Strategy Tester changes, dataset release/activation, strategy/parameter/CSV/EA source changes, or PR #8.
 - **Next work:** any implementation/source selection or numeric tolerance proposal requires target-platform evidence and a separate explicit Owner authorization. DG-O01–DG-O17 are policy approvals only; no implementation authorization is implied.
+
+
+### 10.9 DG-O18 Owner approval and verified specification state — 2026-12-26
+
+- **Decision:** DG-O18 — Pinned TZif Compilation and Extraction Pipeline — **APPROVED, Candidate A; entire recommendation**.
+- **Owner statement:** “Ya setuju kandidat A, Saya setuju rekomendasi DG-018”
+- **Selected method:** compile the exact pinned IANA tzdb 2026f source using a separately pinned build-time `zic` compiler; parse and validate its TZif output with a narrowly scoped Python standard-library parser; normalize the validated transitions into the existing DG-O05 canonical CSV and DG-O06 Manifest.
+- **Canonical specification:** `goldscalper-ea/docs/coding/timezone-dataset-generator-spec-v1.md`, branch `docs/implementation-traceability-v1`.
+- **Verified specification commit:** `8c9cb78cc60a1a2e8cf67ff582774099cb644f4a61f71c3583ba05484d54e627`.
+- **Verified specification blob SHA:** `346393e269f07aef2c9e2fb5de0f6f016850c5dbede1862442d46bdefc9b9e68`.
+- **Formal record:** Section 31.9; decision matrix row DG-O18 = OWNER-APPROVED. The exact commit was fetched after update and the Section 31 heading, formal Owner decision, and decision-matrix row were verified.
+- **Pipeline:** pinned IANA tzdb 2026f → pinned build-time `zic` compiler → TZif output → Python TZif parser → transition normalization/validation → canonical CSV + Manifest.
+- **Mandatory controls:** compiler provenance and binary digest; full DG-O04 coverage through 2051-01-01 exclusive; future recurring-rule expansion; explicit Zone/Link alias integrity; TZif structural and semantic validation; independent golden/reference tests; deterministic canonical output; fail-closed behavior.
+- **Unselected details:** exact `zic` flags, toolchain version, build commands, parser implementation, and executable digest remain to be established by evidence and implementation planning. No arbitrary host/system `zic` or host timezone data may be used.
+- **Implementation boundary:** DG-O18 approves the method and validation requirements only. It does not authorize Python generator/parser implementation, production compiler deployment, dataset generation/signing/release/activation, changes to DG-O04/DG-O05/DG-O06/DG-O07 or dataset baseline, MQL5 loader/verifier/Trusted UTC implementation, Strategy Tester production changes, strategy/parameter/EA source changes, or PR #8.
+- **Engineering Foundation Status:** DG-O01–DG-O18 are policy/design approvals. Generator, TZif parser, package loader, signature verifier, Trusted UTC provider, and monotonic-clock implementation remain NOT IMPLEMENTED / NOT ACCEPTED.
+- **Trading Strategy Implementation Status:** remains **INCOMPLETE / SKELETON**. DG-O18 does not specify, implement, or validate trading strategy behavior.
+- **Next step:** prepare a separately scoped evidence/prototype plan for the pinned `zic` build and TZif extraction method. Do not begin implementation or release work without the applicable explicit Owner authorization.
+
+**Checkpoint update record:** DG-O18 approval and exact verified specification commit/blob recorded on 2026-12-26. This checkpoint remains living continuity documentation; immutable audit/evidence files must not be rewritten.
