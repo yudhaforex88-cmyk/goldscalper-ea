@@ -401,3 +401,19 @@ Any excluded implementation or deployment requires a separate technical/security
 - **Trading Strategy Implementation Status:** remains **INCOMPLETE / SKELETON**.
 
 **Checkpoint update record:** DG-O26A Candidate A policy approval and its no-implicit-authorization boundary recorded on 2026-12-27. No trust-material retrieval, key acceptance/import, keyring creation, repository signature verification, or evidence execution is authorized by this checkpoint entry.
+
+### 10.14 DG-O26B Debian trust fingerprint evidence acquisition authorization — OWNER-APPROVED — bounded evidence acquisition only — 2026-12-27
+
+- **Decision ID:** DG-O26B.
+- **Owner statement:** “Baik setuju gunakan DG-O26B — Debian Trust Fingerprint Evidence Acquisition Authorization.”
+- **Canonical specification:** `goldscalper-ea/docs/coding/timezone-dataset-generator-spec-v1.md`, branch `docs/implementation-traceability-v1`.
+- **Verified specification commit:** `2a3e4c6804e6aefbf7ef64b34d57d261de01527c83411e5ca3b74a298c7b372e`.
+- **Verified specification blob SHA:** `48816ea60045ad69a840196041aed7277130c43f5b4440ef403b24cdcd650ce1`.
+- **Formal record:** Section 40.7; Decision Matrix row DG-O26B = OWNER-APPROVED — bounded evidence acquisition only.
+- **Approved scope:** exact allowlisted public sources and bounded retrieval/inspection of Debian 13/Trixie archive automatic, security archive automatic, and stable release key candidate material; record raw bytes, full primary/subkey fingerprints, role, validity/revocation, provenance, source independence, retrieval metadata and SHA-256 evidence.
+- **Source-independence control:** Debian-hosted publication endpoints are not two independent administrative trust channels. Third-party sources are corroboration candidates only; independence must be demonstrated. If two genuinely independent channels cannot be established, mark NOT VERIFIED and stop; do not weaken DG-O26A.
+- **Explicit boundary:** no fingerprint accepted; no key import/trust, keyring creation, trust-store modification, Debian repository signature verification, ERA-01, OCI/Debian repository metadata/package access, dependency resolution/acquisition, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes.
+- **Current trust state:** **TRUST NOT ESTABLISHED**. Accepted Debian archive fingerprints: NONE. Dedicated project keyring: NOT CREATED. Repository signature verification: NOT AUTHORIZED / NOT EXECUTED.
+- **Next stage:** execute only the DG-O26B allowlisted evidence retrieval/inspection, preserve immutable raw evidence, then submit the evidence package for a separate Project Owner fingerprint-acceptance decision. Keyring creation and signature verification remain separate later authorizations.
+
+**Checkpoint update record:** DG-O26B bounded evidence-acquisition authorization and its exact scope/no-implicit-trust boundary recorded on 2026-12-27. No key has been accepted or imported and no repository signature has been verified.
