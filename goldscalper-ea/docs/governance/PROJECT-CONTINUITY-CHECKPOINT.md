@@ -427,3 +427,14 @@ Any excluded implementation or deployment requires a separate technical/security
 - **Specification update commit:** `b2ef62556a058d9ce267ae4a0af8b8d29e703d6aa34ac2505372b98d3c8a0945`.
 - **Specification blob SHA:** `9ac22a3acddf2c34159353cada2aefe76af1611c8034ad80557e21a9d50b4e20`.
 - **Next action:** pause and request Project Owner disposition before any retry or source/tool change.
+### 10.16 DG-O26B-R1 same-URL alternate retrieval authorization — OWNER-APPROVED — 2026-12-27
+
+- **Owner statement:** “Setuju DG-O26B-R1 — same URL, alternate retrieval method.”
+- **Scope:** one narrowly scoped retry for `https://ftp-master.debian.org/keys/archive-key-13.asc` only, using the web retrieval/open capability instead of the previously failed download method.
+- **Canonical procedure:** Section 40.9 of `goldscalper-ea/docs/coding/timezone-dataset-generator-spec-v1.md`, branch `docs/implementation-traceability-v1`.
+- **Specification authorization commit:** `85f3c4a2ed40e2bb484bb8ee13730a3d2d3d978506e7e9d6d496a093bc87d319`.
+- **Specification blob SHA:** `82dc04cfb4758b25b9cdf33a41b874152fcd4d8999de389313d0a8858083cf0e`.
+- No URL/host/source/key-role change is authorized. No redirect to another target, other Debian/third-party source, mirror, keyserver, repository metadata, OCI resource or package retrieval is authorized.
+- If exact certificate bytes and required retrieval metadata cannot be preserved, mark NOT VERIFIED and stop; do not reconstruct bytes from rendered text.
+- No key import/acceptance/trust, keyring creation, trust-store modification, Debian repository signature verification, ERA-01, metadata/package access, dependency resolution/acquisition, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes.
+- **Trust status:** TRUST NOT ESTABLISHED; no fingerprint accepted; no keyring; no repository signature verification.
