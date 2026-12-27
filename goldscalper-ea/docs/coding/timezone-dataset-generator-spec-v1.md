@@ -3899,3 +3899,14 @@ DG-O26B does not issue ERA-01 and does not authorize OCI/Debian repository acces
 - **Evidence retained:** none for this attempted binary artifact; no byte length or SHA-256 can be reported.
 - **Disposition:** mandatory stop condition triggered (allowlisted artifact unavailable). Mark the attempted artifact NOT VERIFIED. Do not retry, use another URL, switch tool/source, or substitute a mirror under this authorization. Return to Project Owner for disposition or a new narrowly scoped authorization.
 - **Trust effect:** none. No key was imported or accepted, no keyring was created, and no repository signature was verified. TRUST NOT ESTABLISHED remains unchanged.
+### 40.9 DG-O26B-R1 — same-URL alternate retrieval authorization
+
+- **Decision:** OWNER-APPROVED — narrowly scoped retry using an alternate retrieval method (2026-12-27).
+- **Owner statement:** “Setuju DG-O26B-R1 — same URL, alternate retrieval method.”
+- **Exact target:** `https://ftp-master.debian.org/keys/archive-key-13.asc` only.
+- **Permitted method change:** use the web retrieval/open capability to request the exact same HTTPS URL, instead of the previously failed download method. The URL, host, path, intended certificate role and requested artifact remain unchanged.
+- **Redirect rule:** do not follow a redirect to any host or URL other than the exact allowlisted target. If the tool cannot expose the returned certificate as preservable raw bytes with sufficient retrieval metadata, mark NOT VERIFIED and stop; do not infer or reconstruct bytes from rendered text.
+- **Permitted output:** exact certificate response bytes, final URL/redirect record, timestamp, HTTP status/headers where available, content type, byte length and SHA-256, plus non-trusting local inspection of the public OpenPGP certificate as allowed by Section 40.3.
+- **No scope expansion:** no other Trixie key URL, Debian page, third-party source, mirror, keyserver, repository metadata, OCI resource or package may be retrieved under DG-O26B-R1.
+- **Prohibitions remain:** no key import/acceptance/trust, keyring creation or modification, trust-store modification, Debian repository signature verification, ERA-01, repository metadata/package access, dependency resolution/acquisition, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes.
+- **Trust effect:** none. The retry does not accept a fingerprint or establish Debian archive trust. Any subsequent trust-anchor acceptance remains a separate explicit Owner decision.
