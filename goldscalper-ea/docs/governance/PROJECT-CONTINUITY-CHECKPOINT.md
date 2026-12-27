@@ -417,3 +417,13 @@ Any excluded implementation or deployment requires a separate technical/security
 - **Next stage:** execute only the DG-O26B allowlisted evidence retrieval/inspection, preserve immutable raw evidence, then submit the evidence package for a separate Project Owner fingerprint-acceptance decision. Keyring creation and signature verification remain separate later authorizations.
 
 **Checkpoint update record:** DG-O26B bounded evidence-acquisition authorization and its exact scope/no-implicit-trust boundary recorded on 2026-12-27. No key has been accepted or imported and no repository signature has been verified.
+### 10.15 DG-O26B initial evidence retrieval attempt — STOPPED / NOT VERIFIED — 2026-12-27
+
+- The exact allowlisted public certificate URL `https://ftp-master.debian.org/keys/archive-key-13.asc` was attempted after DG-O26B approval.
+- Retrieval failed before any response body or certificate bytes were available. No HTTP status, redirect chain, byte length, or SHA-256 was obtained; no raw key artifact was retained.
+- The DG-O26B mandatory stop condition for an unavailable allowlisted artifact was applied. No retry, alternate tool, alternate URL, or mirror substitution was attempted.
+- **Current disposition:** attempted artifact NOT VERIFIED; trust remains **TRUST NOT ESTABLISHED**. No key was accepted/imported, no project keyring was created, and no Debian repository signature was verified.
+- Canonical specification execution note: Section 40.8, branch `docs/implementation-traceability-v1`, update commit recorded below.
+- **Specification update commit:** `b2ef62556a058d9ce267ae4a0af8b8d29e703d6aa34ac2505372b98d3c8a0945`.
+- **Specification blob SHA:** `9ac22a3acddf2c34159353cada2aefe76af1611c8034ad80557e21a9d50b4e20`.
+- **Next action:** pause and request Project Owner disposition before any retry or source/tool change.
