@@ -19,8 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
-          # Pin checkout to the commit delivered by this event (PR head or push SHA).
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -30,8 +30,30 @@ jobs:
         run: python -m compileall -q tools scripts tests
       - name: Lint MQL5 include dependencies
         run: python scripts/lint_includes.py
+      - name: Lint documentation, immutable audit history, and change impact
+        shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            git fetch origin "${GITHUB_BASE_REF}"
+            python scripts/lint_docs.py --base-ref "origin/${GITHUB_BASE_REF}"
+          elif [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+            if [[ -n "${BEFORE_SHA}" && ! "${BEFORE_SHA}" =~ ^0+$ ]]; then
+              git fetch origin "${BEFORE_SHA}"
+              python scripts/lint_docs.py --base-ref "${BEFORE_SHA}"
+            else
+              python scripts/lint_docs.py
+            fi
+          else
+            python scripts/lint_docs.py
+          fi
       - name: Run tests
         run: python -m pytest -q
 
+# The history/change-impact checks compare the candidate commit to the trusted
+# base commit for pull_request events and the previous branch tip for push events.
+# CODEOWNERS review and repository branch protection are required to prevent a PR
+# from weakening the linter/workflow that enforces these checks.
 # MetaEditor compilation remains a local Windows step until a self-hosted
 # Windows runner with MetaEditor64.exe is configured.

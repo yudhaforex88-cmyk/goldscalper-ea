@@ -1,8 +1,10 @@
 # GoldScalper EA: Spesifikasi Alur Logika dan Panduan Pembangunan
 
-ADR-002 | Status: Proposed | 19 Desember 2026 | Basis: repo goldscalper-ea 0.1.0-skeleton, melengkapi ADR-001
+ADR-002 | Status: Proposed (dokumen secara keseluruhan; keputusan tertentu telah diinkorporasikan per bagian) | 19 Desember 2026 | Basis: repo goldscalper-ea 0.1.0-skeleton, melengkapi ADR-001
 
 > Dokumen acuan. Temuan masalah ditangani lewat amandemen: ubah dokumen ini lebih dulu, catat di bagian 12 (Riwayat amandemen), baru ubah kode.
+
+> **Batas status:** status Proposed berlaku untuk dokumen ADR-002 secara keseluruhan, bukan pembatalan keputusan yang sudah diinkorporasikan. Hanya keputusan yang dinyatakan Approved and incorporated pada §12–13 dan teks normatifnya hadir pada bagian terkait yang mengikat. Secara khusus, keputusan G-14 pada §5.3 serta G-22/A07 pada §8.4 memiliki catatan approval/inkorporasi tersendiri; seluruh ruang lingkup A01–A06/A02/A03/A04 yang masih Proposed tetap belum menjadi aturan. Jangan membaca status satu bagian sebagai persetujuan menyeluruh atas ADR-002.
 
 ## 1. Tujuan dan prinsip
 

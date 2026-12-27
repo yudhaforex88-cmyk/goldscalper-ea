@@ -40,6 +40,10 @@ The .set reader accepts the 11 optimized inputs and the two known provenance inp
 
 GS-PARAM-HASH-V1 included constants_hash, ea_version, and fractal_version and formatted all double values to two decimals. Its five expected hashes are not comparable with V2 and must not be used for new runs. Keep old V1 results labeled with their original hash version; do not silently relabel or migrate historical hashes.
 
+## Remediation-head evidence boundary
+
+The owner-supplied MetaEditor/MT5 results in the historical evidence record are bound only to the source files/build described in that record. They do not validate the later remediation HEAD or documentation-control branch. Any MQL5 source change requires fresh compile/parity evidence tied to the exact tested commit or file SHA-256 values.
+
 ## Fixtures and evidence
 
 The five committed .set fixtures remain origin-unverified until genuine MT5 export provenance is supplied. Their use as deterministic parity inputs does not prove that they were exported by MT5. Python tests and the MQL5 parity script must use the same V2 canonical values and expected hashes. MetaEditor compile and MT5 runtime parity are separate evidence gates and cannot be inferred from CI.

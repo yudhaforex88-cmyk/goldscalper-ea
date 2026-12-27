@@ -4,6 +4,8 @@ Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
 ## [Unreleased]
 ### Added
+- Document-control policy with one canonical source-of-truth map and a single RACI matrix, module mapping, explicit role ownership, and same-PR synchronization rules.
+- Append-only audit/evidence controls using trusted-base SHA-256 pins, full `docs/audit/**` protection, documentation change-impact checks, and CODEOWNERS review declarations.
 - Kerangka repositori, dokumen desain, dan stub modul.
 - GS-PARAM-HASH-V2 migration for the 11 optimized parameter identity fields; six optimized double inputs and five integer inputs.
 - param_hash_version as the final column in both G0 CSV outputs, retaining schema 1.1.

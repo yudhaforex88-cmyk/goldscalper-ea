@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "note": "Only exact-byte restorations of pre-remediation audit/evidence records are allowed to modify historical paths. Future corrections must be new dated addenda.",
+  "restorations": [
+    {
+      "path": "docs/audit/independent-audit-report-2026-12-22-g22.md",
+      "blob_sha": "ac98d417ae9a9d18034bed5eef29b3bc65c9191bcda2ad06327ba6fc1e3df178",
+      "reason": "Restore complete original report from PR #6 base snapshot 0a106600... after a shortened addendum had replaced it."
+    },
+    {
+      "path": "docs/audit/evidence/MT5-G22-COMPILE-PARITY-2026-12-22.md",
+      "blob_sha": "1e2991fc1d0ed090150c1b687537ace8315deed964406e902e1803aa65dfba73",
+      "reason": "Restore complete owner-supplied evidence record from PR #6 base snapshot 0a106600... after a short historical label had replaced it."
+    }
+  ]
+}

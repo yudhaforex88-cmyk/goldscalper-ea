@@ -1,4 +1,4 @@
-> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. Amandemen A01–A06 saat ini DRAFT/PROPOSED dan belum berlaku sampai disetujui serta diincorporate ke ADR-002. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. G-14 telah disetujui dan diinkorporasikan ke ADR-002 §5.3. G-22 identity hierarchy, skala parameter, serta aturan binary64 maksimum 1 ULP telah disetujui dan diinkorporasikan ke ADR-002 §8.4 melalui A05/A07. A01–A04 dan A06 tetap DRAFT/PROPOSED untuk bagian yang belum disetujui/diinkorporasikan. Prasyarat batch harus mengikuti decision register dan ADR-002 terkini.
 
 # Roadmap Pembangunan — ADR-002 §9
 

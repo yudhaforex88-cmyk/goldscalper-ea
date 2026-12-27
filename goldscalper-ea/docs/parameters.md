@@ -1,8 +1,8 @@
-> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. Amandemen A01–A04 dan A06 masih DRAFT/PROPOSED. A05 telah disetujui dan diinkorporasikan ke ADR-002 §8.4 untuk G-22; skala numerik per parameter dan toleransi tetap OPEN. Jika ringkasan ini berbeda atau tertinggal, ikuti ADR-002 dan jangan mulai implementasi dari proposal yang belum disetujui.
+> **Status: RINGKASAN TURUNAN — BUKAN SUMBER NORMATIF TERPISAH.** ADR-002 adalah satu-satunya sumber normatif. G-22 identity hierarchy, skala per parameter, payload V2, dan aturan binary64 maksimum 1 ULP telah disetujui serta diinkorporasikan ke ADR-002 §8.4 melalui A05/A07. A01–A04 dan A06 tetap DRAFT/PROPOSED untuk lingkup yang belum disetujui/diinkorporasikan. Inventaris parameter terkunci tetap baseline terpisah; ringkasan ini tidak boleh mengubah nilai, range, atau step. Jika berbeda, ikuti ADR-002 dan parameter-inventory.
 
 # Parameter dan Optimasi — ADR-002 §8
 
-Inventaris lengkap input, tipe MQL5, konstanta, provenance, parameter yang belum diputuskan, serta pekerjaan penetapan skala berada di [parameter-inventory.md](parameter-inventory.md). Dokumen ini hanya ringkasan rentang optimasi.
+Inventaris lengkap input, tipe MQL5, konstanta, provenance, dan baseline range/step berada di [parameter-inventory.md](parameter-inventory.md), yang dipertahankan sebagai snapshot terkunci. Status pasca-persetujuan G-22/A07 yang lebih baru dijelaskan di [Parameter Inventory Status Addendum 2026-12-22](amendments/parameter-inventory-status-2026-12-22.md). Dokumen ini hanya ringkasan rentang optimasi.
 
 Parameter dibagi berdasarkan tingkat optimasi. EA hanya membaca konfigurasi; EA tidak melakukan optimasi mandiri dan tidak mengubah parameter live.
 
