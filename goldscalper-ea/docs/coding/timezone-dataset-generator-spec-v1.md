@@ -3910,3 +3910,12 @@ DG-O26B does not issue ERA-01 and does not authorize OCI/Debian repository acces
 - **No scope expansion:** no other Trixie key URL, Debian page, third-party source, mirror, keyserver, repository metadata, OCI resource or package may be retrieved under DG-O26B-R1.
 - **Prohibitions remain:** no key import/acceptance/trust, keyring creation or modification, trust-store modification, Debian repository signature verification, ERA-01, repository metadata/package access, dependency resolution/acquisition, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes.
 - **Trust effect:** none. The retry does not accept a fingerprint or establish Debian archive trust. Any subsequent trust-anchor acceptance remains a separate explicit Owner decision.
+### 40.10 DG-O26B-R1 execution result — STOPPED / NOT VERIFIED — 2026-12-27
+
+- **Exact target requested:** `https://ftp-master.debian.org/keys/archive-key-13.asc`.
+- **Authorized alternate method attempted:** web retrieval/open capability against the exact same URL, as specified in Section 40.9.
+- **Result:** the retrieval capability reported that the URL was not accessible. No certificate response body, HTTP status/headers, redirect chain, or raw certificate bytes were returned.
+- **Evidence retained:** no certificate bytes; no byte length or SHA-256 can be computed. The retrieval error reference is `turn788356view0`.
+- **Disposition:** DG-O26B-R1 exhausted. Mark the artifact **NOT VERIFIED** and stop. No third method, alternate URL, mirror, host, keyserver, or source has been attempted.
+- **Trust effect:** none. No fingerprint is accepted; no key was imported; no keyring was created; no Debian repository signature was verified. **TRUST NOT ESTABLISHED** remains unchanged.
+- **Next step:** Project Owner disposition is required before any further retrieval authorization or source/method change.
