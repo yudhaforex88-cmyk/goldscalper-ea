@@ -3891,3 +3891,11 @@ DG-O26B does not issue ERA-01 and does not authorize OCI/Debian repository acces
 - **Owner note:** Not provided.
 - **Trust status after approval:** **TRUST NOT ESTABLISHED**. No fingerprint is accepted; no dedicated keyring is created; no Debian repository signature is authorized or verified.
 - **Authorization boundary:** evidence acquisition only. No key import/trust, keyring creation, repository-signature verification, ERA-01, Debian/OCI repository metadata or package access, dependency resolution/acquisition, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes.
+### 40.8 Initial retrieval attempt — STOPPED / NOT VERIFIED — 2026-12-27
+
+- **Authorized target attempted:** `https://ftp-master.debian.org/keys/archive-key-13.asc`.
+- **Operation:** retrieve the exact allowlisted public certificate file only.
+- **Result:** retrieval tool returned a download failure; no response body, HTTP status, redirect chain, or certificate bytes were made available to the evidence workspace.
+- **Evidence retained:** none for this attempted binary artifact; no byte length or SHA-256 can be reported.
+- **Disposition:** mandatory stop condition triggered (allowlisted artifact unavailable). Mark the attempted artifact NOT VERIFIED. Do not retry, use another URL, switch tool/source, or substitute a mirror under this authorization. Return to Project Owner for disposition or a new narrowly scoped authorization.
+- **Trust effect:** none. No key was imported or accepted, no keyring was created, and no repository signature was verified. TRUST NOT ESTABLISHED remains unchanged.
