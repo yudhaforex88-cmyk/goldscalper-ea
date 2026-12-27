@@ -367,6 +367,7 @@ The following are intentionally unresolved. Do not infer them from this specific
 | DG-O23 | Exact toolchain version and compatibility matrix | **OWNER-APPROVED** (2026-12-26): adopt Candidate A — Debian 13.8 (Trixie) minimal official OCI image, native Linux `amd64`/x86_64 GNU target, GCC `14.2.0-19`, Binutils `2.44-3`, GNU Make `4.4.1-2`, and `libc6-dev` `2.41-12+deb13u6` as the proposed candidate baseline under Section 36. Immutable OCI image/index and platform digests, package snapshot, direct/transitive package digests and closure, container runtime version, exact build commands/flags, and actual compatibility/build evidence remain outstanding and require separately authorized evidence work. Approval selects the candidate baseline only; no acquisition, provisioning, installation, toolchain execution, `zic` build, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada.
 | DG-O24 | Immutable OCI image, Debian package snapshot and dependency-closure evidence plan | **OWNER-APPROVED** (2026-12-26): adopt the complete evidence plan and DG24-G01 through DG24-G12 in Section 37, covering OCI publisher/reference/index and `linux/amd64` manifest identity; immutable Debian snapshot and signed archive metadata trust; exact direct/transitive package closure with package identities, architectures and SHA-256 digests; separated trust domains; immutable evidence bundle; and fail-closed handling. Approval is plan-only; no registry/repository access, download, key import/trust, package resolution/acquisition, installation, provisioning, build execution, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Owner note: Tidak ada.
 | DG-O26A | Debian archive trust bootstrap policy | **OWNER-APPROVED — Candidate A** (2026-12-27): adopt Sections 39.1–39.10, including independently corroborated full-fingerprint pinning through at least two demonstrably independent channels, explicit Owner acceptance of exact fingerprint(s) and Debian archive role, dedicated project-scoped verification keyring, no ambient/global trust fallback, fail-closed key lifecycle and repository-signature verification. Policy approval only: it does not identify or accept an actual key fingerprint, authorize external access or trust-material retrieval, key import/keyring creation, repository signature verification, ERA-01, package resolution/acquisition, provisioning, installation, build execution, implementation, dataset release, runtime integration, or EA/strategy changes. Current state remains no accepted Debian archive fingerprint and no dedicated keyring. Owner statement: Setuju rekomendasi DG-O26A — Candidate A. |
+| DG-O26B | Debian trust fingerprint evidence acquisition authorization | **OWNER-APPROVED — bounded evidence acquisition only** (2026-12-27): authorize retrieval and inspection of public Debian Trixie archive-key candidate material and fingerprint/provenance records only from the exact allowlisted sources in Section 40. No fingerprint is accepted as trusted; no key import, keyring creation, trust-store modification, repository-signature verification, OCI/Debian repository metadata or package access, dependency resolution, package acquisition, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. Any source not explicitly allowlisted, redirect, or scope expansion is prohibited. Owner statement: “Baik setuju gunakan DG-O26B — Debian Trust Fingerprint Evidence Acquisition Authorization.”
 | DG-O25 | Evidence execution authorization and acquisition procedure | **OWNER-APPROVED** (2026-12-26): adopt the complete staged procedure in Section 38, including separate procedure approval and per-run Evidence Run Authorization (ERA), mandatory exact-scope allowlist, evidence custody, trust-domain separation, stop conditions, and explicit prohibition of provisioning/install/container/compiler/`zic`/Build A/Build B/implementation/runtime/EA/strategy activity. Approval is procedure-only and does not create an ERA or authorize any external access, key/trust action, metadata/artifact retrieval, package resolution/acquisition, verification execution, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes. Owner note: Tidak ada.
 
 These are engineering and release-governance decisions, not changes to G-01…G-30 or trading strategy.
@@ -3815,3 +3816,78 @@ Only a separate, explicit, complete Project Owner ERA may authorize the narrowly
 - **Owner note:** “Tidak ada.”
 - **Implementation boundary:** procedure approval only. No ERA is created by this decision record. No registry/repository access, trust-material retrieval/import/trust, metadata/artifact download, dependency resolution, package acquisition, verification execution, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes are authorized. A separate, complete, explicit ERA remains mandatory before any evidence run.
 
+## 40. Debian Trust Fingerprint Evidence Acquisition Authorization — DG-O26B
+
+**Status:** OWNER-APPROVED — bounded public evidence acquisition only (2026-12-27). This authorization implements the evidence-retrieval stage required by DG-O26A. It does not establish trust or accept any fingerprint.
+
+### 40.1 Purpose and linked decisions
+
+DG-O26B is limited to collecting candidate public-key bytes and independently published identity/fingerprint/provenance records needed for Project Owner review under DG-O26A. It is scoped to the Debian 13 (Trixie) archive trust roles relevant to the approved Debian 13.8 candidate environment:
+- Debian 13/Trixie archive automatic signing key;
+- Debian 13/Trixie security archive automatic signing key;
+- Debian 13/Trixie stable release key.
+
+The exact role applicability and whether all three keys are required for the eventual selected repository scope remain subject to evidence review. Do not add Debian roles or releases by inference.
+
+### 40.2 Exact allowlisted sources
+
+Only the following HTTPS resources may be retrieved or inspected for this evidence run:
+
+**A. Debian primary publication sources**
+- `https://ftp-master.debian.org/keys.html` — official archive-key role/fingerprint index and signing-role description.
+- `https://ftp-master.debian.org/keys/archive-key-13.asc` — public certificate bytes for the Trixie archive automatic signing key.
+- `https://ftp-master.debian.org/keys/archive-key-13-security.asc` — public certificate bytes for the Trixie security archive automatic signing key.
+- `https://ftp-master.debian.org/keys/release-13.asc` — public certificate bytes for the Trixie stable release key.
+- `https://lists.debian.org/debian-devel-announce/2025/04/msg00001.html` — original Debian announcement for the Trixie archive keys, including the published key identities, fingerprints, signing subkeys and published SHA-256 values for the two archive automatic-key files.
+
+**B. Third-party corroboration candidates — non-authoritative**
+- `https://crates.io/crates/distro-keyring/0.3.0` — third-party package publication containing Debian keyring material/fingerprint records. Inspect package provenance and exact versioned artifact only to the extent necessary to compare key identity; do not treat package inclusion as Debian authority.
+- `https://github.com/raspberrypi/pi-gen-micro` — third-party project publication containing a pinned Debian Trixie archive fingerprint. Inspect the repository's relevant source and revision metadata only; do not execute code or clone/build the project.
+
+These sources are allowlisted for retrieval/inspection, not pre-certified as independent. The evidence report MUST assess administrative ownership, infrastructure, upstream feed and derivation. Debian-hosted pages and mailing lists are separate publication endpoints but remain within the Debian project trust domain; they MUST NOT be counted as two independent administrative trust channels. Third-party republication is corroboration only unless its provenance and independence are demonstrable. If two genuinely independent channels cannot be established, record the gate NOT VERIFIED and stop for Owner review; do not weaken DG-O26A.
+
+### 40.3 Permitted operations
+
+Only these operations are authorized:
+1. Retrieve the exact allowlisted public certificate files and public text/metadata pages over HTTPS.
+2. Record final URL, redirect chain, retrieval timestamp, HTTP status/headers where available, content type, byte length and SHA-256 for every retained byte artifact.
+3. Parse public OpenPGP certificate data in an isolated, non-trusting inspection mode solely to enumerate primary and signing-subkey fingerprints, algorithms, creation/expiry data, user IDs, binding signatures and revocation information. No key may be imported into a user, system, global, ambient or project trust store.
+4. Compare the observed fingerprints and role statements across the allowlisted records; document source independence, provenance, conflicts and gaps.
+5. Preserve exact raw response bytes and produce a candidate evidence index and Owner-review report. Candidate evidence remains untrusted.
+
+### 40.4 Explicit prohibitions
+
+This authorization MUST NOT be used to:
+- retrieve keys, fingerprints or content from any URL, host, keyserver, mirror, package repository, registry or source not listed in Section 40.2;
+- follow redirects to an unlisted host; any redirect outside an allowlisted exact resource is a mandatory stop;
+- retrieve Debian/OCI repository `InRelease`, `Release`, `Release.gpg`, `Packages`, package indexes, OCI manifests/layers, `.deb` files, Debian archive snapshots, or any toolchain/build artifacts;
+- resolve package dependencies or acquire packages;
+- import, accept, trust, certify, deploy, rotate or revoke any key; create or modify a keyring; modify GnuPG, Windows, OS, application or package-manager trust stores; or invoke ambient trust fallback;
+- verify any Debian repository signature or claim that a repository or package is authenticated;
+- install/unpack/configure packages, provision/run containers, execute compilers or `zic`, or run Build A/Build B;
+- create acquisition automation, CI, generator/parser/verifier/loader/provider implementation, or make dataset/runtime/EA/strategy changes.
+
+### 40.5 Evidence requirements and stop conditions
+
+For each candidate key, the evidence package MUST record: role; exact primary fingerprint; every signing-subkey fingerprint and binding; public certificate filename/URL, byte length and SHA-256; algorithm and key size; creation, expiry and revocation status; user IDs; source timestamps; exact source URLs and revisions; retrieval metadata; and source-independence assessment. Preserve raw bytes unchanged. A source's published fingerprint or checksum is evidence to compare, not a trust anchor.
+
+Stop immediately, preserve evidence and mark the affected item NOT VERIFIED if a redirect, unexpected host, missing artifact, fingerprint/subkey mismatch, role ambiguity, malformed certificate, unverifiable revocation state, unexplained checksum discrepancy, source dependence, inaccessible evidence custody, or unapproved operation is encountered. Do not substitute a source or key without a new Owner authorization.
+
+### 40.6 Separate decisions — no implicit trust
+
+DG-O26B authorizes evidence retrieval and inspection only. The following remain separate and unauthorized:
+1. Project Owner acceptance of exact full fingerprint(s), signing-subkey binding, archive role, evidence revision and trust scope;
+2. creation of a dedicated project-scoped verification keyring and import of only the explicitly accepted certificate(s);
+3. repository signature-verification execution under a separate exact-scope authorization/ERA after the trust anchor has been established.
+
+DG-O26B does not issue ERA-01 and does not authorize OCI/Debian repository access, metadata or package acquisition, dependency resolution, package acquisition, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes.
+
+### 40.7 Project Owner decision record
+
+- **Decision ID:** DG-O26B
+- **Decision:** **OWNER-APPROVED — bounded evidence acquisition only** (2026-12-27).
+- **Approved scope:** Sections 40.1–40.6, including the exact allowlisted public sources, retrieval/inspection operations, evidence requirements, stop conditions and explicit prohibitions.
+- **Owner statement:** “Baik setuju gunakan DG-O26B — Debian Trust Fingerprint Evidence Acquisition Authorization.”
+- **Owner note:** Not provided.
+- **Trust status after approval:** **TRUST NOT ESTABLISHED**. No fingerprint is accepted; no dedicated keyring is created; no Debian repository signature is authorized or verified.
+- **Authorization boundary:** evidence acquisition only. No key import/trust, keyring creation, repository-signature verification, ERA-01, Debian/OCI repository metadata or package access, dependency resolution/acquisition, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes.
