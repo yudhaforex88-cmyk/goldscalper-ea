@@ -438,3 +438,11 @@ Any excluded implementation or deployment requires a separate technical/security
 - If exact certificate bytes and required retrieval metadata cannot be preserved, mark NOT VERIFIED and stop; do not reconstruct bytes from rendered text.
 - No key import/acceptance/trust, keyring creation, trust-store modification, Debian repository signature verification, ERA-01, metadata/package access, dependency resolution/acquisition, provisioning, installation, container/toolchain execution, `zic` build, Build A/Build B, implementation, dataset release, runtime integration, or EA/strategy changes.
 - **Trust status:** TRUST NOT ESTABLISHED; no fingerprint accepted; no keyring; no repository signature verification.
+### 10.17 DG-O26B-R1 execution result — STOPPED / NOT VERIFIED — 2026-12-27
+
+- The authorized alternate web retrieval/open method was attempted against the exact same URL `https://ftp-master.debian.org/keys/archive-key-13.asc`.
+- The retrieval capability reported that the URL was not accessible. No response body, HTTP status/headers, redirect chain or raw certificate bytes were returned. No certificate byte length or SHA-256 is available. Retrieval error reference: `turn788356view0`.
+- DG-O26B-R1 is exhausted. The attempt is **NOT VERIFIED**. No third method, alternate URL, host, mirror, keyserver or source was attempted.
+- Specification execution result: Section 40.10; update commit `db513feb65f551b9f3a4ec4e41d4ece7492d2ff0fa2ad819879e449bd46d14aa`; blob SHA `dd52563970e2e4d190b21508e080ca9fe7216dd13d802c4875cbe0d97936ec93`.
+- **Current trust state:** TRUST NOT ESTABLISHED. No fingerprint accepted, no key imported, no keyring created, no Debian repository signature verified.
+- **Next step:** await a new explicit Project Owner disposition before any further retrieval or source/method change.
