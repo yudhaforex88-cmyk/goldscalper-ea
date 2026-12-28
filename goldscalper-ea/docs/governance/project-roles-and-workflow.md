@@ -193,3 +193,71 @@ The operational separation remains:
 - The Project Owner evaluates findings, accepts residual risks, records final acceptance, and separately authorizes every merge.
 
 The RACI and role labels in earlier sections must be interpreted consistently with this update: ChatGPT technical audit is a project control, not an external human reviewer or formal GitHub approval. Exact-SHA evidence, CI, technical audit, Owner acceptance, and explicit merge authorization remain mandatory.
+
+
+## 11. Owner-approved local-first workflow — 2026-12-28
+
+This operational overlay takes precedence over earlier broad workflow sequencing where they conflict. It does not change ADR-002, approved strategy decisions, parameter contracts, CSV schema, or the Owner-Led Review policy.
+
+### 11.1 Current development objective
+
+The initial objective is to make GoldScalper EA testable using the resources already available on the Project Owner's Windows PC:
+
+- MetaEditor and the local MT5 terminal/Strategy Tester.
+- The existing repository, Git workflow, and local Python environment.
+- Existing CSV telemetry and schema contracts.
+- Local offline analysis and candidate `.set` generation from CSV.
+
+A dedicated server, Debian/OCI environment, external timezone-data build infrastructure, or production Trusted UTC service is not a prerequisite for this initial stage. Related timezone/trust work is **DEFERRED**, not cancelled or rejected. Its approved policy decisions remain binding and must not be silently replaced.
+
+### 11.2 Mandatory chat approval before every change
+
+Every bounded repository change package requires explicit Project Owner approval in chat **before implementation**, including:
+- source-code changes and bug fixes;
+- refactoring and dependency/build changes;
+- parameter, preset, hash, or CSV changes;
+- tests, scripts, and test fixtures;
+- specifications, governance, README, and other documentation.
+
+Before asking for approval, Build Chat must provide a concise proposal containing:
+1. problem and intended outcome;
+2. exact scope and files/components expected to change;
+3. technical approach and alternatives where material;
+4. strategy, risk, compatibility, and data implications;
+5. tests/evidence planned and known limitations;
+6. explicit items that will not be changed.
+
+Approval is limited to that proposal and scope. Silence, ambiguous acknowledgements, prior approval of a different task, or approval of a document alone must not be treated as authorization for implementation. If new findings require scope expansion or a materially different approach, stop and request approval again.
+
+No automatic implementation, merge, release, or deployment follows from an approval. Merge and release each require their own explicit Owner authorization.
+
+### 11.3 Lean implementation and test sequence
+
+1. **Baseline inspection:** verify exact branch/commit, source state, current parameter inventory, CSV schema/writer, available tests, and local MT5 integration.
+2. **Minimum runnable EA:** propose and implement only the bounded work needed to compile and run the currently approved behavior in local MT5. Do not invent missing strategy rules to make the EA trade.
+3. **Local Strategy Tester smoke test:** verify initialization, test execution, logs, and output files. A smoke test is not evidence of strategy completeness or profitability.
+4. **CSV integrity:** validate actual emitted CSV against the existing approved schema and parameter identity. Do not create a new schema or add fields without Owner approval.
+5. **Offline CSV analysis:** use local Python to inspect and compare runs. Generate candidate `.set` files only from the existing authorized parameter space and approved canonicalization.
+6. **Candidate retest:** run each selected candidate in MT5 Strategy Tester and retain run identity, input file/hash, tester settings, data interval, and results.
+7. **Stronger validation:** walk-forward, untouched holdout, stress, and forward/demo work remain governed by ADR-002 and the applicable evaluation decisions. Exploratory CSV analysis is not final candidate acceptance.
+
+The immediate next deliverable is a verified baseline and a proposed minimum runnable/testable implementation plan—not an assumption that all strategy modules are already complete.
+
+### 11.4 Infrastructure deferral and non-bypass rule
+
+The following workstreams are deferred from the initial local-first objective unless the Owner separately reprioritizes them:
+- Debian archive trust bootstrap and fingerprint acceptance;
+- OCI image/package acquisition and controlled toolchain provisioning;
+- timezone dataset generator, TZif build pipeline, and production package loader;
+- production Trusted UTC provider/transport and monotonic-clock implementation;
+- deployment/server automation.
+
+Deferral does not revoke DG-O01 through DG-O26B, the approved B1 decisions, or any other existing policy. It also does not authorize using broker server time, fixed-hour substitutions, hard-coded schedules, or unvalidated timezone assumptions where an approved rule requires validated UTC/timezone evidence. If a required strategy/test path is blocked by a deferred dependency, report the exact blocker and request a bounded Owner decision.
+
+### 11.5 Status reporting
+
+Every status update must separately report:
+- **Engineering Foundation Status** — compile/integration/CSV/tooling evidence, each tied to exact SHA and environment.
+- **Trading Strategy Implementation Status** — approved rules, implemented behavior, tests, remaining skeletons, and unresolved Owner decisions.
+
+Never equate compile success, a Strategy Tester launch, CSV generation, or parameter optimization with strategy completeness, statistical validity, profitability, or live readiness.
