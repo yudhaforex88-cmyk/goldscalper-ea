@@ -37,13 +37,21 @@ tests/                     Skenario tester dan unit test Python
 scripts/                   Integrasi repo dengan folder data MT5
 ```
 
-## Alur data dan pengembangan
+## Alur kerja tahap awal — local-first
 
-1. Backtest historis di MT5 Strategy Tester (dataset awal target 3-5 tahun, sesuai ketersediaan/kualitas data).
-2. EA dan indikator merekam konteks pasar, pivot, zona, mode, skor, pola, sinyal diterima/ditolak, guard, risiko, basket, order, dan hasil.
-3. CSV mentah menjadi input pipeline Python terpisah untuk validasi, join ID, pelabelan IS/OOS/holdout, dan evaluasi.
-4. Hasil evaluasi dipakai untuk memilih parameter dan menghasilkan kandidat file `.set`.
-5. Kandidat harus melalui walk-forward, holdout, dan forward test; hasil optimasi tidak otomatis siap live.
+**Arah Owner (2026-12-28):** fokus pertama adalah membuat EA dapat di-compile dan diuji secara lokal, menghasilkan CSV yang dapat diperiksa, lalu menggunakan hasil CSV untuk mengevaluasi dan menyiapkan kandidat parameter `.set`. Infrastruktur server, Debian, OCI, dan generator timezone terpisah bukan prasyarat tahap awal.
+
+Alur kerja praktis:
+
+1. Verifikasi kondisi source, parameter, CSV writer/schema, dan integrasi MT5 pada exact commit.
+2. Selesaikan hambatan minimum agar EA dapat di-compile di MetaEditor dan menjalankan smoke test di MT5 Strategy Tester. Status ini hanya membuktikan runnable/test harness, bukan strategi selesai.
+3. Verifikasi telemetry CSV yang benar-benar dihasilkan EA. Pertahankan kontrak G0 schema 1.1 dan GS-PARAM-HASH-V2; perubahan schema/hash bukan bagian dari pekerjaan rutin.
+4. Gunakan Python lokal untuk membaca, memvalidasi, menggabungkan, dan menganalisis CSV. Kandidat `.set` hanya menggunakan parameter yang memang diizinkan oleh keputusan dan kontrak saat ini.
+5. Uji ulang setiap kandidat `.set` di MT5 Strategy Tester dan simpan provenance hasilnya. Hasil eksplorasi tidak otomatis menjadi kandidat final atau izin live.
+
+**Kontrol perubahan:** setiap paket perubahan—termasuk bug fix, refactor, test, dokumentasi, parameter, atau CSV—harus diajukan lebih dahulu oleh Build Chat dan memperoleh persetujuan eksplisit Owner melalui chat sebelum implementasi. Persetujuan hanya berlaku untuk scope yang dijelaskan. Perluasan scope atau perubahan berikutnya harus dimintakan persetujuan lagi. Tidak ada implementasi atau merge otomatis.
+
+**Batas penting:** jangan mengubah aturan strategi, default/range/step parameter, hash contract, atau arti/schema CSV tanpa keputusan Owner yang sesuai. Keputusan B1 tentang UTC, broker/session, dan risk tetap berlaku; penundaan infrastruktur hanya menunda pelaksanaannya, bukan membatalkan atau mengganti aturannya. Jika ketentuan yang disetujui menghalangi test lokal, catat blocker dan minta keputusan Owner—jangan menggantinya diam-diam dengan waktu server, jam tetap, atau asumsi lain.
 
 ## Mulai
 
@@ -61,7 +69,9 @@ scripts/                   Integrasi repo dengan folder data MT5
 - `docs/state-machine.md`: ringkasan state machine.
 - `docs/csv-schema.md`: kontrak data mentah dan skema CSV.
 - `docs/parameters.md`: tingkat parameter, parameter terkunci, dan seleksi.
-- `docs/roadmap.md`: batch B0-B8.
+- `docs/roadmap.md`: ringkasan batch B0-B8 dan prioritas local-first.
+- `docs/coding/implementation-roadmap.md`: urutan implementasi dan tahap runnable EA → CSV → optimasi lokal.
+- `docs/evaluation/csv-evaluation-protocol.md`: aturan evaluasi CSV dan batas seleksi kandidat.
 - `docs/open-items.md`: indeks keputusan G-01 sampai G-30 beserta status OPEN/APPROVED dan dependensinya.
 - `docs/amendments/`: rekaman proposal dan keputusan. A07 untuk skala parameter/binary64 telah disetujui dan diinkorporasikan ke ADR-002 §8.4; materi proposal lain tetap non-normatif sampai disetujui dan diinkorporasikan.
 - `docs/audit/independent-audit-handoff.md`: ruang lingkup audit independen.
@@ -75,12 +85,12 @@ scripts/                   Integrasi repo dengan folder data MT5
 
 ## Peran, Audit, dan Validasi
 
-- **Project Owner** memegang keputusan akhir, menyetujui ADR/coding plan, dan melakukan compile serta validasi langsung melalui MetaEditor MT5.
-- **ChatGPT** mengoordinasikan ADR, spesifikasi, coding plan, dan analisis temuan audit; tidak mengubah keputusan terkunci tanpa persetujuan.
-- **Independent Audit Team** memeriksa kesesuaian terhadap baseline dan ADR, menjalankan pengujian yang tersedia, serta melaporkan temuan dengan bukti. Auditor tidak mengubah arah proyek atau aturan strategi.
+- **Project Owner** memegang keputusan akhir dan memberikan persetujuan eksplisit melalui chat sebelum setiap paket perubahan; Owner juga melakukan/menyetujui validasi MT5, acceptance, dan merge secara terpisah.
+- **Build Chat** menyiapkan proposal perubahan, mengimplementasikan hanya scope yang disetujui, menjalankan tes yang tersedia, dan menyinkronkan dokumentasi terkait.
+- **Audit Chat** melakukan technical audit internal pada exact SHA dan menerbitkan laporan audit append-only; Audit Chat tidak mengubah source, strategi, atau keputusan Owner.
 - Modul `SKELETON` dinilai berdasarkan ruang lingkup B0 yang disepakati; status tersebut tidak otomatis menjadi kegagalan audit.
 - Hasil compile MT5 hanya dinyatakan terverifikasi jika tersedia bukti dari MetaEditor. Pemeriksaan statis atau tes Python bukan pengganti compile/runtime MT5.
 
-Lihat [Project Roles and Workflow](docs/governance/project-roles-and-workflow.md) untuk ketentuan lengkap.
+Lihat [Project Roles and Workflow](docs/governance/project-roles-and-workflow.md) untuk alur persetujuan, pembagian Build/Audit Chat, dan batas validasi.
 
 Matriks RACI hanya memiliki satu sumber kanonik di `docs/governance/project-roles-and-workflow.md` §3. Dokumen governance lain dan CONTRIBUTING harus menautkan matriks tersebut, bukan menyalinnya.
