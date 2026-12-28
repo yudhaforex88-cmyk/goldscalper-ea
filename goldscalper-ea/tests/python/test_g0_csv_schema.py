@@ -209,7 +209,6 @@ def test_csv_error_counter_is_incremented_for_each_observable_failure():
  ("config_snapshot_v1_1.csv",CONFIG_SNAPSHOT_FIELDS),
  ("run_manifest_v1_1.csv",RUN_MANIFEST_FIELDS),
 ])
-
 def test_validator_accepts_delimiter_quote_and_newline_fields(tmp_path,filename,fields):
     path=tmp_path/filename
     row=valid_row(fields)
