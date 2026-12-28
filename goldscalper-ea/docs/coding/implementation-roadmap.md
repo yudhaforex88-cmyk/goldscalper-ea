@@ -4,6 +4,30 @@
 **Normative source:** ADR-002.  
 **Decision prerequisites:** Individual G-01 through G-30 statuses follow the decision register. G-22 identity and numeric canonicalization are approved and incorporated; unrelated G decisions remain OPEN unless separately approved.
 
+## Current Owner-approved execution priority — 2026-12-28
+
+This local-first execution overlay sets the immediate delivery priority. It does not rewrite ADR-002 batch dependencies, approve OPEN strategy decisions, change parameter ranges/steps, or authorize code changes by itself. Each bounded change package must first receive explicit Project Owner approval in chat.
+
+### Initial local sequence
+
+1. **Repository and runtime baseline:** inspect exact source/branch/HEAD, current compile state, MT5 link target, existing test scripts, parameter inventory, CSV writer/schema, and current CI evidence.
+2. **Minimum runnable EA:** identify the smallest approved implementation slice needed to compile and run in local MetaEditor/MT5. Preserve all approved behavior; do not fill missing strategy rules with inferred defaults.
+3. **Strategy Tester smoke test:** establish that the EA initializes, executes a bounded test, and emits expected logs/files. Label this as smoke-test evidence only.
+4. **CSV verification:** validate actual emitted G0 CSV against existing schema 1.1 and GS-PARAM-HASH-V2. Do not change schema, hash membership, canonicalization, parameter defaults, ranges, or steps in this stage.
+5. **Offline CSV analysis:** use local Python to validate and compare runs and prepare candidate `.set` files from the already permitted parameter space. No server or Debian/OCI infrastructure is required for this local workflow.
+6. **Candidate retest:** run candidates through MT5 Strategy Tester and preserve exact input, data interval, tester settings, source identity, and result provenance.
+7. **Later validation:** apply ADR-002 and the evaluation protocol for walk-forward, holdout, stress, and forward/demo evidence before any final candidate or deployment claim.
+
+### Deferred infrastructure
+
+Debian trust bootstrap, OCI/package acquisition, controlled Debian toolchain, timezone dataset generation, production TZif loader, production Trusted UTC provider/transport, and server/deployment automation are deferred from this initial objective. Existing approvals and normative requirements remain in force. Deferral is not cancellation and does not authorize a substitute such as unvalidated broker time or hard-coded timezone/session rules.
+
+If an approved strategy requirement cannot be tested without one of these deferred dependencies, stop at that dependency, explain the blocker and propose the smallest bounded Owner decision. Do not bypass the dependency.
+
+### Immediate next gate
+
+Complete the read-only baseline inspection and present a minimum runnable EA plan with affected files, prerequisites, risks, tests, and explicit exclusions. Wait for Owner approval before editing source or test files.
+
 ## B0 — Foundation remediation
 
 Prerequisites: G-22 hash identity/precision decision approved and incorporated through A05/A07; ADR-CODING-B0 and the G-22 implementation plan approved; current code audit D-01..D-09 incorporated into implementation tasks.
