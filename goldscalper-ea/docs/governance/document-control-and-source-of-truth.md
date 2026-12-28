@@ -99,6 +99,14 @@ Matriks RACI tunggal berada di [Project Roles and Workflow, §3](project-roles-a
 - PR mencantumkan base SHA, head SHA, file yang diubah, tes yang benar-benar dijalankan, evidence yang terkait, temuan yang masih OPEN, dan gate yang belum diverifikasi.
 - ChatGPT technical audit dilakukan pada exact HEAD, bukan pada nama branch saja.
 
+### 4.5 Persetujuan Owner sebelum setiap paket perubahan
+
+Setiap paket perubahan repository wajib memperoleh persetujuan eksplisit Project Owner melalui chat sebelum implementasi, termasuk perubahan kecil, bug fix, refactor, test, tooling, parameter/preset, CSV, dan dokumentasi. Persetujuan harus merujuk proposal yang menyebut tujuan, scope/file terdampak, pendekatan, risiko, tes/evidence, dan pengecualian.
+
+Persetujuan berlaku hanya untuk scope proposal tersebut. Perluasan scope, perubahan pendekatan yang material, atau kebutuhan keputusan baru mengharuskan Build Chat berhenti dan meminta persetujuan baru. Persetujuan dokumen tidak otomatis mengotorisasi perubahan source; persetujuan implementasi tidak otomatis mengotorisasi merge, release, atau deployment.
+
+Owner approval through chat is the change authorization gate. CI, technical audit, and MT5 evidence are subsequent verification controls; none substitutes for prior Owner approval.
+
 ## 5. Status dokumen, keputusan, dan evidence
 
 Ketiga jenis status ini berbeda dan tidak boleh saling menggantikan.

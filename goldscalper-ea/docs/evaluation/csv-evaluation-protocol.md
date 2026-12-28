@@ -8,6 +8,21 @@
 
 MT5 Strategy Tester generates actual EA decisions and raw telemetry. Python validates provenance, joins records, constructs datasets, computes evaluation metrics and manages experiment accounting. Python must not fabricate missing EA decisions or infer fills that were not recorded. CSV logging is passive and must never be read back by the EA as a decision input.
 
+## 1A. Local-first operating mode — Owner direction 2026-12-28
+
+The initial workflow is intentionally local:
+- MT5 Strategy Tester on the Project Owner's Windows PC produces the actual EA decisions and raw CSV telemetry.
+- The existing local Python environment validates and analyzes those CSV files and may prepare candidate `.set` files.
+- No dedicated server, Debian/OCI image, remote database, or hosted pipeline is required for this initial workflow.
+
+This operational simplification does not change the normative CSV contract, schema version, parameter identity, strategy rules, or evaluation acceptance criteria. Use the existing approved G0 schema 1.1 and GS-PARAM-HASH-V2 contract unless the Owner separately approves a change. Do not add, remove, rename, or reinterpret columns to make a local tool easier to use.
+
+Distinguish two uses:
+1. **Exploratory analysis:** local CSV analysis may help inspect run behavior and prepare provisional parameter candidates. Label such candidates exploratory when required provenance, trial accounting, split protection, or unresolved G-23/G-25/G-26/G-27 controls are not satisfied.
+2. **Final candidate selection:** remains subject to the complete applicable ADR-002 and evaluation-protocol requirements, including frozen splits/holdout, trial accounting, required outcome conventions, approved metrics, and independent exact-SHA review. A CSV ranking or generated `.set` alone is not final acceptance.
+
+Every code, test, data-contract, parameter, preset, or documentation change needed for this workflow must be proposed and explicitly approved by the Project Owner in chat before implementation. A change to parameter values/ranges/steps, hash membership/canonicalization, or CSV semantics requires its applicable normative Owner decision and synchronized migration/tests.
+
 ## 2. Required record families
 
 - signals: every evaluated signal candidate, accepted or rejected, with source bar and market context.

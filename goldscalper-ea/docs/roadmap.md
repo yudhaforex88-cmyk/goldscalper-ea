@@ -16,6 +16,22 @@ Satu branch dan satu issue per batch. Batch berikutnya dimulai setelah kriteria 
 | B7 Pipeline Python | ingest, validasi schema, join ID, split IS/OOS/holdout, walk-forward, make_set | konsumsi G0-G4 | pytest nyata; schema major asing ditolak |
 | B8 Optimasi dan forward | T1a -> T1b -> T2 -> T3, uji gabungan, demo forward 4 minggu, uji lot minimum | laporan seleksi + kandidat .set | kriteria ADR-002 §8 lolos pada OOS/holdout |
 
+## Prioritas eksekusi Owner — local-first (2026-12-28)
+
+Fokus tahap awal adalah membuat EA dapat diuji di PC Windows yang tersedia, memverifikasi telemetry CSV, lalu menganalisis hasil dan menyiapkan kandidat `.set` secara offline dengan Python lokal.
+
+Urutan kerja ringkas:
+1. Audit baseline source, parameter, CSV, tes, dan integrasi MT5.
+2. Selesaikan minimum runnable EA tanpa mengarang aturan strategi.
+3. Jalankan smoke test lokal di MetaEditor/MT5 Strategy Tester.
+4. Validasi CSV yang benar-benar dihasilkan terhadap schema 1.1 dan GS-PARAM-HASH-V2.
+5. Analisis CSV dan siapkan kandidat `.set` hanya dalam ruang parameter yang sudah diizinkan.
+6. Retest kandidat di MT5 dan simpan provenance.
+
+Server khusus, Debian/OCI, timezone generator, dan production Trusted UTC provider ditunda dari prioritas awal. Penundaan tidak membatalkan keputusan yang telah disetujui dan tidak mengizinkan penggantian aturan UTC/session dengan asumsi atau jam tetap. Ketergantungan yang menghalangi pengujian harus dilaporkan untuk keputusan Owner.
+
+Setiap paket perubahan memerlukan persetujuan eksplisit Owner melalui chat sebelum implementasi. Prioritas ini tidak mengubah urutan/prasyarat normatif batch B0-B8, keputusan strategi OPEN, parameter, atau kontrak CSV.
+
 ## Ketentuan dataset
 
 - Dataset awal CSV berasal dari backtest MT5 Strategy Tester target 3-5 tahun; periode aktual, kualitas data, dan gap wajib masuk manifest.

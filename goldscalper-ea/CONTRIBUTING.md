@@ -90,3 +90,18 @@ Tag rilis menggunakan `vX.Y.Z`. Perbarui VERSION dan CHANGELOG sesuai version co
 Ikuti [Owner-Led Review Policy](docs/governance/owner-led-review-policy.md). Proyek tidak mewajibkan reviewer manusia eksternal/non-author karena hanya memiliki satu Project Owner. Pengganti kontrol kualitas adalah exact-SHA diff/scope verification, applicable CI PASS pada Head SHA, ChatGPT technical audit, dokumentasi temuan/residual risk, dan explicit Owner acceptance.
 
 ChatGPT Audit Chat bukan GitHub human reviewer dan tidak boleh mengirim atau mengklaim formal `APPROVE` review. Project Owner adalah satu-satunya pihak yang menerima hasil dan memberikan instruksi merge secara eksplisit. Branch protection tidak boleh mewajibkan non-author approval atau Code Owner review; required CI checks tetap dipertahankan. Status pengaturan GitHub harus diverifikasi langsung dan tidak boleh diasumsikan dari teks kebijakan.
+
+
+## 11. Persetujuan Owner melalui chat sebelum setiap perubahan
+
+Sebelum mengubah repository, Build Chat wajib menyampaikan proposal bounded change kepada Project Owner melalui chat. Aturan ini berlaku untuk semua jenis perubahan, bukan hanya perubahan strategi:
+- source code, bug fix, refactor, dependency, build script;
+- parameter, preset `.set`, hash, CSV writer/schema/consumer;
+- tests, fixtures, CI, dan tooling;
+- ADR, spesifikasi, roadmap, README, governance, dan dokumentasi lain.
+
+Proposal minimal memuat masalah, hasil yang dituju, scope/file terdampak, pendekatan, risiko/kompatibilitas, tes/evidence, dan hal yang dikecualikan. Implementasi baru boleh dimulai setelah Owner menyetujui scope tersebut secara eksplisit melalui chat.
+
+Persetujuan tidak boleh diperluas melalui asumsi. Jika implementasi menemukan kebutuhan baru, konflik spesifikasi, atau perubahan file/scope yang material, hentikan bagian terkait dan minta persetujuan baru. Persetujuan untuk membuat atau memperbarui dokumen tidak otomatis mengizinkan implementasi source code. Persetujuan implementasi juga tidak otomatis mengizinkan merge, release, atau deployment.
+
+Untuk pekerjaan awal, utamakan alur lokal Windows + MetaEditor/MT5 Strategy Tester + Python lokal + CSV yang sudah ada. Debian, OCI, server, dan infrastruktur timezone/trusted-UTC terpisah bukan prasyarat tahap awal; semua keputusan normatif yang sudah disetujui tetap berlaku dan tidak boleh dilewati dengan asumsi pengganti.
