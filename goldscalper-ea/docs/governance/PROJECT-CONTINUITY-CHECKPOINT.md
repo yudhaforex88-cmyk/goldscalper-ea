@@ -446,3 +446,82 @@ Any excluded implementation or deployment requires a separate technical/security
 - Specification execution result: Section 40.10; update commit `db513feb65f551b9f3a4ec4e41d4ece7492d2ff0fa2ad819879e449bd46d14aa`; blob SHA `dd52563970e2e4d190b21508e080ca9fe7216dd13d802c4875cbe0d97936ec93`.
 - **Current trust state:** TRUST NOT ESTABLISHED. No fingerprint accepted, no key imported, no keyring created, no Debian repository signature verified.
 - **Next step:** await a new explicit Project Owner disposition before any further retrieval or source/method change.
+
+
+## 12. Owner-approved local-first development direction — 2026-12-28
+
+**This is the current execution-priority overlay.** It takes precedence over earlier broad infrastructure sequencing for the initial development stage, but it does not amend ADR-002, revoke approved strategy/architecture decisions, alter locked parameter/hash/CSV contracts, or authorize implementation by itself.
+
+### 12.1 Owner direction and resource constraint
+
+The Project Owner confirmed that available resources are limited and the initial objective must avoid requiring a dedicated server, Debian environment, OCI infrastructure, or other costly external infrastructure.
+
+The immediate project objective is:
+
+**Make GoldScalper EA runnable in the locally available Windows/MetaEditor/MT5 environment, verify real CSV output, and use local CSV analysis to prepare and test parameter-set candidates.**
+
+Use existing local resources:
+- Windows PC and MetaEditor/MT5 terminal/Strategy Tester.
+- Existing Git repository and approved local integration scripts.
+- Existing Python environment and CSV tooling.
+- Existing G0 CSV schema 1.1 and GS-PARAM-HASH-V2 contract.
+
+### 12.2 Simplified execution sequence
+
+1. **Read-only baseline audit:** verify exact branch/HEAD, source implementation state, parameter contract/inventory, CSV writer/schema, available tests, MT5 integration target, and current CI/audit evidence.
+2. **Minimum runnable EA:** prepare a bounded implementation plan to compile and run only the behavior already specified/approved. Do not invent strategy rules or defaults to fill missing skeleton code.
+3. **Local Strategy Tester smoke test:** verify initialization, test execution, logs, and actual CSV outputs. Label this as smoke-test evidence; it does not establish strategy completeness, profitability, or live readiness.
+4. **CSV integrity:** validate actual output against existing schema 1.1 and parameter identity. No schema/hash change is implied.
+5. **Local offline analysis:** use Python to inspect/compare CSV runs and prepare provisional `.set` candidates only within the currently authorized parameter space.
+6. **Candidate retest:** rerun candidates in MT5 Strategy Tester and preserve source identity, exact input/preset, data interval, tester model/settings, and result provenance.
+7. **Later statistical/operational validation:** walk-forward, untouched holdout, stress, and forward/demo requirements remain governed by ADR-002 and the applicable evaluation protocol. Exploratory optimization is not final candidate acceptance.
+
+### 12.3 Mandatory Owner approval through chat for every change
+
+The Project Owner requires an explicit chat approval **before every bounded repository change package**, including source changes, bug fixes, refactoring, tests, scripts, parameter/preset/hash/CSV changes, and documentation.
+
+Before implementation, Build Chat must present:
+- problem and intended result;
+- exact proposed scope and affected files/components;
+- implementation approach and material alternatives;
+- strategy/risk/compatibility/data implications;
+- tests and evidence planned;
+- explicit exclusions.
+
+Approval is limited to the stated scope. If new findings require scope expansion or a materially different approach, stop and request new Owner approval. No implementation is authorized by silence, inferred consent, or an approval given for another scope. ODP is not required for every routine change; use a concise chat change proposal for routine work and reserve formal ODP for material Owner decisions.
+
+Implementation approval does not authorize merge, release, or deployment. Those remain separate Owner decisions.
+
+### 12.4 Deferred infrastructure — not cancelled
+
+The following workstreams are deferred from the initial local-first objective:
+- Debian trust bootstrap, fingerprint evidence acquisition/acceptance, and keyring work;
+- OCI/package acquisition and controlled Debian toolchain provisioning;
+- timezone dataset generator, TZif compilation, and production loader;
+- production Trusted UTC provider/transport and monotonic-clock implementation;
+- dedicated server, hosted automation, and deployment infrastructure.
+
+All previously approved DG-O01 through DG-O26B decisions and B1 strategy/account/time policy remain recorded and binding to their approved scope. Deferral is scheduling/prioritization only; it does not revoke approvals, alter normative requirements, or authorize a shortcut.
+
+Do not replace required trusted UTC/timezone/session evidence with broker server time, fixed hours, hard-coded schedules, or unvalidated assumptions. If a required test or implementation path is blocked by a deferred dependency, record the exact blocker and request a narrowly scoped Owner decision before proceeding.
+
+DG-O26B remains **PAUSED** following the exhausted DG-O26B-R1 retrieval attempt. Trust remains **NOT ESTABLISHED**; no fingerprint is accepted, no dedicated keyring exists, no repository signature verification is authorized/executed, and no ERA-01 is issued. This local-first priority does not resume DG-O26B/R2 or authorize further retrieval.
+
+### 12.5 Reporting and current workstream status
+
+Every project update must continue to report separately:
+
+**Engineering Foundation Status**
+- State actual compile, MT5 integration, CSV, Python, and CI evidence against exact SHA and environment.
+- Do not claim a local test passed unless it was actually run and its evidence recorded.
+
+**Trading Strategy Implementation Status**
+- Remains **INCOMPLETE / SKELETON** until approved strategy behavior is implemented and validated.
+- Identify specified, approved, implemented, tested, still-skeleton, and blocked components separately.
+- CSV output or a successful Strategy Tester launch alone does not prove strategy correctness, statistical validity, profitability, or live readiness.
+
+### 12.6 Immediate next action
+
+Perform only the read-only baseline inspection and return a proposed minimum runnable EA plan. Do not edit source, parameters, CSV schema, strategy rules, or infrastructure until the exact bounded change package is explicitly approved by the Project Owner in chat.
+
+**Checkpoint update record:** Owner-approved local-first development priority and mandatory per-change chat approval recorded on 2026-12-28. This overlay changes execution priority and workflow only; historical audit/evidence remains append-only.
