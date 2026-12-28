@@ -127,11 +127,14 @@ Bagian ini adalah inventaris implementasi pada B0, bukan persetujuan atas peruba
 - history_from dan history_to hanya memiliki presisi tampilan tanggal dan menit. Kode tidak menambahkan offset atau label zona waktu. Keduanya adalah interval waktu yang diamati EA, bukan bukti kelengkapan rentang historis.
 - account_trade_mode dan account_margin_mode disimpan sebagai kode integer enum MT5. Pemetaan ke label teks tidak dilakukan oleh writer.
 - point dan tick_size menggunakan _Digits saat ini dalam DoubleToString, sedangkan tick_value menggunakan 2 digit. Jangan menafsirkan format ini sebagai presisi kanonik lintas simbol.
-- Penghitungan log_errors belum mencakup semua kemungkinan kegagalan tulis: implementasi menaikkan counter ketika FileOpen mengembalikan INVALID_HANDLE, tetapi tidak memeriksa nilai balik FileWriteString atau FileFlush. Fungsi writer mengembalikan true setelah handle berhasil dibuka dan file ditutup.
+- `GS_CsvEnsureFolder` memeriksa hasil `FolderCreate`. Jika pembuatan gagal, pemeriksaan `FileIsExist` dan error 5018 membedakan direktori yang memang sudah ada dari kegagalan pembuatan folder.
+- `GS_CsvWriteRow` memeriksa `FileOpen`, `FileSeek`, serta jumlah byte yang dikembalikan `FileWriteString` untuk header dan data. Short write atau operasi yang gagal menaikkan `log_errors`, mencatat peringatan, menutup handle yang terbuka, dan mengembalikan `false`.
+- `FileFlush` pada MQL5 bertipe `void`, sehingga tidak memiliki nilai balik untuk diperiksa. Writer memanggil `FileFlush` lalu `FileClose`; keberadaan dan integritas hasil tetap harus diverifikasi dengan membaca CSV yang benar-benar dihasilkan.
+- Kegagalan folder atau penulisan snapshot tidak menggagalkan `OnInit`. EA melanjutkan inisialisasi dalam keadaan telemetry degraded dan tetap mencoba menulis manifest pada `OnDeinit`; kegagalan tersebut tidak mengubah keputusan trading.
 - GS_SafeToken hanya menormalkan run_id; perlindungan CSV untuk field string dilakukan oleh GS_CsvEscapeField.
 
 ### Batas cakupan dokumentasi ini
 
 Daftar di atas mendeskripsikan dua header G0 yang sudah ada pada source revision yang diperiksa. Ini tidak menyatakan bahwa seluruh field normatif ADR-002 §7.2 sudah tersedia, tidak menetapkan skema untuk G1–G4, tidak mengubah aturan major/minor, serta tidak menyetujui format field baru. Field yang belum ditulis atau semantiknya belum dipastikan oleh source tidak boleh diasumsikan tersedia. Perubahan writer, escaping, nullable contract, timestamp/timezone, sentinel, atau versi skema harus melalui keputusan dan perubahan terpisah.
 
-Pemeriksaan otomatis di tests/python/test_g0_csv_schema.py menjaga kesesuaian urutan header/dokumentasi, pemetaan ekspresi nilai, delimiter, escaping, header guard, serta lifecycle. tools/csv_schema.py memvalidasi file G0 1.1 dan menolak header, versi, atau lebar row yang tidak kompatibel. Tes Python bukan bukti runtime MetaTrader 5.
+Pemeriksaan otomatis di tests/python/test_g0_csv_schema.py menjaga kesesuaian urutan header/dokumentasi, pemetaan ekspresi nilai, delimiter, escaping, header guard, pemeriksaan kegagalan operasi writer, dan lifecycle pasif. tools/csv_schema.py memvalidasi file G0 1.1 dan menolak header, versi, atau lebar row yang tidak kompatibel. Tes Python/static bukan bukti compile MetaEditor, runtime MetaTrader 5, atau keberhasilan flush/persistensi file pada Strategy Tester.
