@@ -57,25 +57,87 @@ string GS_CsvEscapeField(const string value)
    return escaped;
   }
 
+void GS_CsvRecordError(const string operation,const string path,const int error_code)
+  {
+   g_gs_log_errors++;
+   PrintFormat("GoldScalper CSV: %s failed for '%s' (error=%d, total=%d)",
+               operation,path,error_code,g_gs_log_errors);
+  }
+
+bool GS_CsvEnsureFolder(const string folder)
+  {
+   ResetLastError();
+   if(FolderCreate(folder,FILE_COMMON))
+      return true;
+
+   int create_error=GetLastError();
+   ResetLastError();
+   bool is_file=FileIsExist(folder,FILE_COMMON);
+   int probe_error=GetLastError();
+   // FileIsExist returns false and error 5018 when the path is a directory.
+   if(!is_file && probe_error==5018)
+      return true;
+
+   GS_CsvRecordError("FolderCreate",folder,create_error);
+   return false;
+  }
+
+bool GS_CsvWriteStringChecked(const int handle,const string value,const string path)
+  {
+   ResetLastError();
+   uint written=FileWriteString(handle,value);
+   int write_error=GetLastError();
+   uint expected=(uint)StringLen(value);
+   if(written!=expected)
+     {
+      GS_CsvRecordError("FileWriteString",path,write_error);
+      return false;
+     }
+   return true;
+  }
+
 bool GS_CsvWriteRow(const string file_name,const string header,const string row)
   {
    string versioned_name=GS_CsvVersionedFileName(file_name);
    string path=g_gs_csv_dir+"/"+versioned_name;
    if(FileIsExist(path,FILE_COMMON) && !GS_CsvHeaderMatches(path,header))
      {
-      g_gs_log_errors++;
+      GS_CsvRecordError("CSV header guard",path,GetLastError());
       return false;
      }
+
+   ResetLastError();
    int handle=FileOpen(path,FILE_READ|FILE_WRITE|FILE_CSV|FILE_ANSI|FILE_COMMON,';');
    if(handle==INVALID_HANDLE)
      {
-      g_gs_log_errors++;
+      GS_CsvRecordError("FileOpen",path,GetLastError());
       return false;
      }
-   if(FileSize(handle)==0)
-      FileWriteString(handle,header+"\r\n");
-   FileSeek(handle,0,SEEK_END);
-   FileWriteString(handle,row+"\r\n");
+
+   if(FileSize(handle)==0 &&
+      !GS_CsvWriteStringChecked(handle,header+"\r\n",path))
+     {
+      FileClose(handle);
+      return false;
+     }
+
+   ResetLastError();
+   if(!FileSeek(handle,0,SEEK_END))
+     {
+      int seek_error=GetLastError();
+      FileClose(handle);
+      GS_CsvRecordError("FileSeek",path,seek_error);
+      return false;
+     }
+
+   if(!GS_CsvWriteStringChecked(handle,row+"\r\n",path))
+     {
+      FileClose(handle);
+      return false;
+     }
+
+   // FileFlush() has no return value in MQL5. FileClose() follows to release
+   // the handle; actual persistence is verified by reading the produced CSV.
    FileFlush(handle);
    FileClose(handle);
    return true;
@@ -83,11 +145,14 @@ bool GS_CsvWriteRow(const string file_name,const string header,const string row)
 
 bool GS_CsvInit(const string run_id)
   {
+   g_gs_log_errors=0;
    g_gs_run_id=GS_SafeToken(run_id);
    g_gs_csv_dir="GoldScalper/";
    g_gs_csv_dir+=(MQLInfoInteger(MQL_TESTER) ? "tester" : "live");
-   FolderCreate("GoldScalper",FILE_COMMON);
-   FolderCreate(g_gs_csv_dir,FILE_COMMON);
+   if(!GS_CsvEnsureFolder("GoldScalper"))
+      return false;
+   if(!GS_CsvEnsureFolder(g_gs_csv_dir))
+      return false;
    return true;
   }
 
