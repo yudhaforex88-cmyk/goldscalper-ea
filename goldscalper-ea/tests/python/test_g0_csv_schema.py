@@ -130,8 +130,9 @@ def test_six_optimized_double_fields_keep_two_decimal_places():
 def test_writer_semicolon_delimiter_and_header_only_when_empty():
     writer=method(WRITER.read_text(encoding="utf-8"),"GS_CsvWriteRow","GS_CsvInit")
     assert re.search(r"FileOpen\(path,[^;]*FILE_CSV[^;]*,';'\)",writer)
-    assert len(re.findall(r"FileWriteString\(handle,\s*header",writer))==1
-    assert re.search(r"if\s*\(\s*FileSize\(handle\)\s*==\s*0\s*\)\s*FileWriteString\(handle,\s*header",writer)
+    assert "GS_CsvWriteStringChecked(handle,header+" in writer
+    assert re.search(r"if\s*\(\s*FileSize\(handle\)\s*==\s*0\s*&&",writer)
+    assert "GS_CsvWriteStringChecked(handle,row+" in writer
 
 
 def test_versioned_filename_and_exact_existing_header_guard():
@@ -168,6 +169,46 @@ def test_ondeinit_guard_keeps_failed_initialization_from_logging():
  ("config_snapshot_v1_1.csv",CONFIG_SNAPSHOT_FIELDS),
  ("run_manifest_v1_1.csv",RUN_MANIFEST_FIELDS),
 ])
+
+def test_writer_checks_folder_seek_and_short_write_failures():
+    source=WRITER.read_text(encoding="utf-8")
+    ensure=re.search(r"bool\s+GS_CsvEnsureFolder\s*\([^)]*\)\s*\{([\s\S]*?)\n  \}",source)
+    checked=re.search(r"bool\s+GS_CsvWriteStringChecked\s*\([^)]*\)\s*\{([\s\S]*?)\n  \}",source)
+    writer=method(source,"GS_CsvWriteRow","GS_CsvInit")
+    assert ensure and "FolderCreate(folder,FILE_COMMON)" in ensure.group(1)
+    assert "probe_error==5018" in ensure.group(1)
+    assert checked and "FileWriteString(handle,value)" in checked.group(1)
+    assert "written!=expected" in checked.group(1)
+    assert "GS_CsvRecordError(" in checked.group(1)
+    assert "if(!FileSeek(handle,0,SEEK_END))" in writer
+    assert "GS_CsvWriteStringChecked(handle,header+" in writer
+    assert "GS_CsvWriteStringChecked(handle,row+" in writer
+    assert "FileFlush(handle);" in writer
+    assert "if(!FileFlush" not in writer
+
+
+def test_csv_initialization_and_write_failures_remain_passive():
+    source=ENTRY.read_text(encoding="utf-8")
+    oninit=re.search(r"int\s+OnInit\s*\(\s*\)\s*\{([\s\S]*?)\n  \}\s*\n\nvoid\s+OnDeinit",source)
+    ondeinit=re.search(r"void\s+OnDeinit\s*\([^)]*\)\s*\{([\s\S]*?)\n  \}",source)
+    assert oninit and ondeinit
+    body=oninit.group(1)
+    assert "bool csv_ready=GS_CsvInit(run_id);" in body
+    assert "bool snapshot_written=GS_WriteConfigSnapshot(" in body
+    assert "g_initialized=true;" in body
+    assert "return INIT_FAILED;" not in body[body.index("bool csv_ready="):]
+    assert "GS_WriteRunManifest(" in ondeinit.group(1)
+    assert "run manifest write failed" in ondeinit.group(1)
+    assert re.search(r"if\s*\(\s*!g_initialized\s*\)\s*return\s*;",ondeinit.group(1))
+
+
+def test_csv_error_counter_is_incremented_for_each_observable_failure():
+    source=WRITER.read_text(encoding="utf-8")
+    record=re.search(r"void\s+GS_CsvRecordError\s*\([^)]*\)\s*\{([\s\S]*?)\n  \}",source)
+    assert record and "g_gs_log_errors++;" in record.group(1)
+    assert "PrintFormat(" in record.group(1)
+    assert "GS_CsvRecordError(" in method(source,"GS_CsvWriteRow","GS_CsvInit")
+
 def test_validator_accepts_delimiter_quote_and_newline_fields(tmp_path,filename,fields):
     path=tmp_path/filename
     row=valid_row(fields)
