@@ -165,10 +165,6 @@ def test_ondeinit_guard_keeps_failed_initialization_from_logging():
     assert body and re.search(r"if\s*\(\s*!g_initialized\s*\)\s*return\s*;",body.group(1))
 
 
-@pytest.mark.parametrize("filename,fields",[
- ("config_snapshot_v1_1.csv",CONFIG_SNAPSHOT_FIELDS),
- ("run_manifest_v1_1.csv",RUN_MANIFEST_FIELDS),
-])
 
 def test_writer_checks_folder_seek_and_short_write_failures():
     source=WRITER.read_text(encoding="utf-8")
@@ -208,6 +204,11 @@ def test_csv_error_counter_is_incremented_for_each_observable_failure():
     assert record and "g_gs_log_errors++;" in record.group(1)
     assert "PrintFormat(" in record.group(1)
     assert "GS_CsvRecordError(" in method(source,"GS_CsvWriteRow","GS_CsvInit")
+
+@pytest.mark.parametrize("filename,fields",[
+ ("config_snapshot_v1_1.csv",CONFIG_SNAPSHOT_FIELDS),
+ ("run_manifest_v1_1.csv",RUN_MANIFEST_FIELDS),
+])
 
 def test_validator_accepts_delimiter_quote_and_newline_fields(tmp_path,filename,fields):
     path=tmp_path/filename
