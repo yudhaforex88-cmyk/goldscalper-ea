@@ -49,14 +49,16 @@ int OnInit()
    g_run_started_at=TimeCurrent();
    string run_id=_Symbol+"_"+IntegerToString((int)TimeLocal())+"_"+
                  IntegerToString((int)GetTickCount());
-   if(!GS_CsvInit(run_id))
-     {
-      Print("GoldScalper: CSV initialization failed.");
-      return INIT_FAILED;
-     }
-   if(!GS_WriteConfigSnapshot(g_config,_Symbol,EnumToString(_Period),
-                              InpHistorySource,(MQLInfoInteger(MQL_TESTER) ? InpTesterModel : "LIVE")))
-      Print("GoldScalper: config snapshot write failed; telemetry is degraded.");
+   bool csv_ready=GS_CsvInit(run_id);
+   if(!csv_ready)
+      PrintFormat("GoldScalper: CSV initialization failed (log_errors=%d); continuing with telemetry degraded.",
+                  g_gs_log_errors);
+
+   bool snapshot_written=GS_WriteConfigSnapshot(g_config,_Symbol,EnumToString(_Period),
+                                                 InpHistorySource,(MQLInfoInteger(MQL_TESTER) ? InpTesterModel : "LIVE"));
+   if(!snapshot_written)
+      PrintFormat("GoldScalper: config snapshot write failed (log_errors=%d); continuing with telemetry degraded.",
+                  g_gs_log_errors);
    g_initialized=true;
    Print("GoldScalper B0 initialized. param_hash_version=",GS_PARAM_HASH_VER,
          " param_hash=",g_config.param_hash);
@@ -66,12 +68,13 @@ int OnInit()
 void OnDeinit(const int reason)
   {
    if(!g_initialized) return;
-   GS_WriteRunManifest(g_config,_Symbol,EnumToString(_Period),
-                       (MQLInfoInteger(MQL_TESTER) ? InpTesterModel : "LIVE"),
-                       InpHistorySource,
-                       TimeToString(g_run_started_at,TIME_DATE|TIME_MINUTES),
-                       TimeToString(TimeCurrent(),TIME_DATE|TIME_MINUTES),
-                       "NOT_ASSESSED_B0");
+   if(!GS_WriteRunManifest(g_config,_Symbol,EnumToString(_Period),
+                          (MQLInfoInteger(MQL_TESTER) ? InpTesterModel : "LIVE"),
+                          InpHistorySource,
+                          TimeToString(g_run_started_at,TIME_DATE|TIME_MINUTES),
+                          TimeToString(TimeCurrent(),TIME_DATE|TIME_MINUTES),
+                          "NOT_ASSESSED_B0"))
+      PrintFormat("GoldScalper: run manifest write failed (log_errors=%d).",g_gs_log_errors);
    g_initialized=false;
   }
 
